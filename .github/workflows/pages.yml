@@ -53,8 +53,9 @@ jobs:
         run: |
           (cd tools/build && npm ci)
           node tools/build/minify.js index.html
-          (cd tools/check && node run.js parse)
-          rm -rf tools/build/node_modules
+          # ...and it must START, in every mode: a page that cannot boot is never published
+          (cd tools/check && npm ci && npx playwright-core install --with-deps chromium && node run.js parse boot)
+          rm -rf tools/build/node_modules tools/check/node_modules
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

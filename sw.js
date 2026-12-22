@@ -6,8 +6,9 @@
    records themselves are not here: they are the page's own localStorage
    (see WHAT THE MARROW REMEMBERS in index.html). Bump VERSION only to
    throw away every kept copy at once. */
-const VERSION='bonepath-2';
-const KEEP=['./','index.html','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/icon-64.png'];
+const VERSION='bonepath-3';
+const HOME=new URL('./',self.location).href;   // THE ONE KEPT PAGE: every address of the game (?mode=, ?seed=) is this page, so it is kept once, under this name
+const KEEP=['./','manifest.webmanifest','icons/icon-180.png','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/icon-64.png'];
 self.addEventListener('install',e=>{
   e.waitUntil(caches.open(VERSION).then(c=>c.addAll(KEEP)).then(()=>self.skipWaiting()));
 });
@@ -19,9 +20,10 @@ self.addEventListener('fetch',e=>{
   if(r.method!=='GET'||u.origin!==self.location.origin)return;
   if(u.searchParams.has('check'))return;   // the title's check for updates: the network or nothing, never the kept copy
   // the page itself is fetched REVALIDATED, past the browser's own short-lived copy, so an update arrives on the next load
-  const page=r.mode==='navigate'||/(\/|\.html)$/.test(u.pathname);
-  e.respondWith(fetch(page?new Request(r.url,{cache:'no-cache',credentials:'same-origin'}):r).then(res=>{
-    if(res&&res.ok){const copy=res.clone();caches.open(VERSION).then(c=>c.put(r,copy));}
-    return res;
-  }).catch(()=>caches.match(r,{ignoreSearch:true}).then(m=>m||(r.mode==='navigate'?caches.match('index.html'):undefined))));
+  const at=u.href.split(/[?#]/)[0],game=at===HOME||at===HOME+'index.html';
+  const key=game?HOME:r,kept=()=>caches.match(key);
+  e.respondWith(fetch(game?new Request(r.url,{cache:'no-cache',credentials:'same-origin'}):r).then(res=>{
+    if(res&&res.ok){const copy=res.clone();e.waitUntil(caches.open(VERSION).then(c=>c.put(key,copy)).catch(()=>{}));return res;}
+    return game?kept().then(m=>m||res):res;            // (a server that answers with an error is no better than no signal)
+  }).catch(()=>kept()));
 });

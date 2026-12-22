@@ -8,7 +8,9 @@
      node run.js --file=/some/other/index.html codex
 
    Checks: parse (every inline script compiles), boot (field, path, ravine
-   and Mire each start with no error), codex (every entry of every section
+   and Mire each start with no error), ui (a stand-in controller opens the
+   Mire's shop and buys, a drag in the shop buys nothing, Restart asks twice, a
+   path left early is remembered, the end screen answers a pad), codex (every entry of every section
    shown in turn), path / ravine (walk ~70 hexes of each), road (nothing
    a hex builds stands on its own road, over 60 hexes), castle (raised
    at hex 3: the winch, the gate, the Rider's two halves, the keep, the road
@@ -20,7 +22,7 @@
 const fs=require('fs'),path=require('path');
 const argv=process.argv.slice(2);
 const FILE=path.resolve((argv.find(a=>a.startsWith('--file='))||'').slice(7)||path.join(__dirname,'../../index.html'));
-const ALL=['parse','boot','codex','path','ravine','road','castle','leak'];
+const ALL=['parse','boot','ui','codex','path','ravine','road','castle','leak'];
 const want=argv.filter(a=>!a.startsWith('--'));
 const RUN=want.length?want:ALL;
 for(const w of RUN)if(!ALL.includes(w)){console.error('unknown check '+w+' — one of '+ALL.join(', '));process.exit(2);}
@@ -85,6 +87,48 @@ async function checkBoot(){
     if(errs.length||st.mode!=='play')fail('boot',msg+' '+errs.slice(0,3).join(' | '));else ok(msg);
     await pg.close();
   }
+}
+
+/* ---- the ways in and out: the pad, the shop, the pause and the end ---- */
+const PAD_INIT=()=>{const B=()=>({pressed:false,value:0});
+  window.__pad={id:'DualSense Wireless Controller',mapping:'standard',index:0,connected:true,buttons:Array.from({length:18},B),axes:[0,0,0,0]};
+  navigator.getGamepads=()=>[window.__pad];
+  window.__hit=async i=>{const f=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+    window.__pad.buttons[i]={pressed:true,value:1};await f();window.__pad.buttons[i]={pressed:false,value:0};await f();};};
+async function checkUi(){
+  const say=(good,msg)=>good?ok(msg):fail('ui',msg);
+  const go=async(q,id)=>{const o=await page(844,390);await o.pg.addInitScript(PAD_INIT);
+    await o.pg.goto(URL0+'?seed=7&time=noon&wx=clear'+q,{waitUntil:'load'});await o.pg.waitForTimeout(3000);await enter(o.pg,id);await o.pg.waitForTimeout(800);return o;};
+  const hit=(pg,i)=>pg.evaluate(i=>window.__hit(i),i);
+  // the Mire: the shop by the pad
+  let {pg,errs}=await go('&mode=defend','modeDefend');
+  await pg.evaluate(()=>{const B=window.BP;setInterval(()=>{B.player.hp=B.player.maxHp;},60);B.DEF.round=3;B.player.marrow=2000;B.defRoundHeld();B.DEF.lullT=40;B.DEF.called=false;});
+  await pg.waitForTimeout(600);await hit(pg,13);
+  say(await pg.evaluate(()=>window.BP.DEF.shopOpen),'d-pad down opens the shop in a lull');
+  const m0=await pg.evaluate(()=>{const m=window.BP.player.marrow,b=[...document.querySelectorAll('#shop .shbuy')].find(b=>b.dataset.k==='might');document.querySelector('#shopTabs [data-t=body]').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));
+    b.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true}));return window.BP.player.marrow-m;});
+  say(m0===0,'a thumb put down on BUY (the start of a scroll) buys nothing');
+  let bought=false;for(let i=0;i<14&&!bought;i++){bought=await pg.evaluate(async()=>{const c=document.querySelector('#shop .padcur');if(c&&c.dataset.k==='might'){const m=window.BP.player.marrow;await window.__hit(0);return window.BP.player.marrow<m;}return false;});if(!bought)await hit(pg,i<10?13:12);}
+  say(bought,'the pad walks to a thing in the shop and buys it');
+  await hit(pg,1);say(await pg.evaluate(()=>!window.BP.DEF.shopOpen),'circle leaves the shop');
+  await pg.evaluate(()=>window.BP.endGame(false));await pg.waitForTimeout(1200);
+  let again=true;await Promise.all([pg.waitForNavigation({timeout:20000}).catch(()=>{again=false;}),hit(pg,0).catch(()=>{})]);
+  say(again&&/mode=defend/.test(pg.url()),'cross walks again from the end screen');
+  if(errs.length)fail('ui','errors '+errs.slice(0,3).join(' | '));await pg.close();
+  // the path: a restart asks twice, and what was walked is kept
+  ({pg,errs}=await go('&mode=path','modePath'));
+  await pg.evaluate(()=>{window.BP.player.marrow=321;window.BP.setPaused(true);});
+  await press(pg,'btnRestart');await pg.waitForTimeout(400);
+  say(await pg.evaluate(()=>document.getElementById('btnRestart').textContent==='Sure?'),'one tap on Restart only asks');
+  await press(pg,'btnLeave');await Promise.all([pg.waitForNavigation({timeout:20000}).catch(()=>fail('ui','Leave does nothing')),press(pg,'btnLeave').catch(()=>{})]);
+  const kept=await pg.evaluate(()=>JSON.parse(localStorage.getItem('bp_lore')||'{}').best);
+  say(!/mode=path/.test(pg.url())&&kept&&kept.path&&kept.path.marrow===321,'Leave goes to the title, and the path walked is kept');
+  if(errs.length)fail('ui','errors '+errs.slice(0,3).join(' | '));await pg.close();
+  // the triggers are the size they were written
+  ({pg,errs}=await go('','modeField'));
+  const w=await pg.evaluate(async()=>{window.BP.setPov(true);await new Promise(r=>setTimeout(r,400));return ['fbFireR','fbFireL','fbRoll'].map(i=>document.getElementById(i).offsetWidth);});
+  say(w[0]===78&&w[1]===60&&w[2]===52,'first person: triggers '+w.join(' / ')+' px');
+  if(errs.length)fail('ui','errors '+errs.slice(0,3).join(' | '));await pg.close();
 }
 
 /* ---- the codex: every entry ---- */
@@ -233,6 +277,7 @@ async function checkLeak(){
     try{
       if(w==='parse')checkParse();
       if(w==='boot')await checkBoot();
+      if(w==='ui')await checkUi();
       if(w==='codex')await checkCodex();
       if(w==='path')await walk('path','path','modePath',3);
       if(w==='ravine')await walk('ravine','ravine','modeRavine',3);

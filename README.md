@@ -27,13 +27,17 @@ screen, begin the same way again at once.
   fullscreen.
 - **Desktop**: just open `index.html`. WASD to move (hold R to sprint) —
   J/Space strike (repeat for the combo), hold L and release for the
-  charged double slash, K/Shift roll, E interact, Z/C orbit camera, Esc pause.
+  charged double slash, K/Shift roll, E interact, B the Mire's shop, Z/C orbit
+  camera, Esc pause.
   In first person (see *First person*, below) the first click takes the
   mouse: mouse look, left button fire, right button aim, R reload, Q and
   1–3 swap, F zoom, Shift sprint, Space dodge.
 - **Pause** — the **II** button top-right (or Esc) freezes the field and
   opens a tabbed panel — *the pilgrim*, *this run*, *controls*, *the
-  field* — one section at a time, Resume always in reach; it
+  field* — one section at a time, Resume always in reach. **Restart** walks
+  again and **Leave** goes back to the title; each asks once before it does.
+  A run you leave still keeps its record. Putting the phone down, or turning
+  to another page, pauses the game. The panel
   shows the run's stats — marrow, horrors felled, host remaining,
   deaths, time, the state of the two mini-bosses, the Warden and the
   cathedral — with the full touch and keyboard control lists, and **the
@@ -326,7 +330,8 @@ screen, begin the same way again at once.
     blade high over the head in jodan, and the release drives it into
     the ground a stride ahead — three shock waves heave out of it in a
     fan, one straight and one to either side, five metres or to the
-    first wall. Each front is the ground HEAVING UP: a standing arc of
+    first wall. A body is struck by one front a cast, however many meet on it.
+    Each front is the ground HEAVING UP: a standing arc of
     the turf's own colour a metre tall, dark earth at its foot
     dissolving to dust at its crest, that rises where the blade struck,
     runs, and sinks as it spends itself, a plume of grit off the top;
@@ -565,11 +570,13 @@ needs switching on: press a button and it is in use.
   with a gun, the trigger.
 - **Circle** — roll. **Cross** — claim the altar. **Triangle** — swap.
   **Square** — reload.
-- **L2** — the sights, in first person. **L1** (or R3) — the auto-lock.
+- **L2** — a gun's sights, in either view. **L1** (or R3) — the auto-lock.
   **Create** — first or third person. **Options** — pause.
+- **D-pad down** — the Mire's shop, in a lull.
 - On the title the d-pad or the stick walks the menu and Cross begins. On
   the pause screen and in the shop a cursor walks whatever can be pressed:
-  Cross presses it, L1 and R1 turn the tabs, Circle goes back.
+  Cross presses it, L1 and R1 turn the tabs, Circle goes back. At a run's
+  end Cross walks again and Circle leaves for the title.
 - The pad shakes where the phone would.
 - While the eye is locked to a horror the right stick does nothing, as the
   thumb does nothing: L1 lets the lock go.
@@ -2132,8 +2139,9 @@ thirty per cent more life each cycle. A held round pays a bonus
 seconds — the readout counts it down, and the prompt (E, or a tap)
 calls the next round early.
 
-**The lull is the shop.** SPEND, by the pause button, opens it (its own
-pause; Esc closes it). Everything is bought with marrow:
+**The lull is the shop.** SPEND, by the pause button, opens it (B on a
+keyboard, the d-pad's down on a controller; its own pause, and Esc or
+Circle closes it). Everything is bought with marrow:
 
 | the house | mend the worst wall (80 + 12 a round) · mend the whole house (per hurt wall) |
 | the pilgrim | eat, full heal (50) · a heart container (200, ×1.35 each) · might, +15% on everything you strike with — blade, round, shaft, bubble, bolt (160, ×1.4 each) |
@@ -2948,8 +2956,9 @@ The game keeps one record in this browser, across every run and mode.
   lists what you felled in it, most first, and the codex says of each
   horror how many you have felled, or that you have met it, or that you
   have not yet met it.
-- **The best run.** The path and the ravine keep their farthest hex, the
-  field its quickest Warden. The title's card shows the chosen way's, and the
+- **The best run.** The path and the ravine keep their farthest hex (the
+  farthest you STOOD on, so walking back costs nothing), the field its
+  quickest Warden, counted in time played and not time paused. The title's card shows the chosen way's, and the
   end screen says when you have beaten it. The house keeps its best round,
   as it did.
 
@@ -3063,7 +3072,9 @@ each one stirs only when you come near: wander wide of them and
 they let you pass, stray too far mid-chase and they give up and
 trudge home to stand guard. There are just enough of them, all
 told, to pay the toll. **Harvest 1000 marrow** from the sleeping
-host and the cathedral's veil burns away. There are no
+host and the cathedral's veil burns away. (Should death lose so much that
+what is left standing cannot make up the thousand, the cathedral asks for
+less: a field can always be finished.) There are no
 fires to rest at: die and you wake at the pilgrim's gate, your
 marrow lying where you fell.
 

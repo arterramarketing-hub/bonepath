@@ -19,6 +19,7 @@ is kept whole at the end of NOTES under "The long rules".)
   `B=$(awk 'length($0)>5000 {print NR}' index.html); grep -n X index.html | grep -v "^$B:"`
 - The game's first comment after it is a **CONTENTS list**: keep it current.
 - A syntax error anywhere kills the game. Run the checks before every push.
+- **Never add a `//` note inside a line**: it eats the rest. Use `/* */`.
 
 ## Branches, version, deploy
 
@@ -29,8 +30,8 @@ is kept whole at the end of NOTES under "The long rules".)
 - Version: `BP_MAJOR` by hand; `pages.yml` stamps the line
   `const BP_BUILD='dev',BP_BUILT='';` by `sed`. Never reformat that line.
 - The served page is `tools/build/minify.js`'s output (comments and
-  whitespace only, after the stamp); the repo file is never minified. It
-  fails the deploy if the `BP_BUILD`/`BP_MAJOR` lines do not survive.
+  whitespace only, after the stamp); the repo file is never minified. The
+  deploy boots every mode of it first, and fails if the `BP_BUILD`/`BP_MAJOR` lines do not survive.
 - Godot files (`project.godot`, `.tscn`) mean the wrong branch.
 
 ## The aesthetic is the point (a deliberate PS1 tribute)
@@ -56,6 +57,7 @@ is kept whole at the end of NOTES under "The long rules".)
   mode: a light goes through `addLight` into `lanternLights` (or
   `LPOOL.extra`), never `scene.add`. `tileCommit` skips the pool.
   `bladeLight` stays at 0 for ever. Flashes, flames, glows: never a light.
+  `syncLightPool` ranks by distance to a light's EDGE, not its middle.
 - **Folding:** `bakeStatic(root)` (a cathedral, a tile group), `bakeWorld()`
   (field and Mire, never the path: tile capture counts `world.children` by
   index). Register anything interactive
@@ -159,7 +161,8 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 
 ### The pilgrim
 - Swing weight is `seg4` and under-damped `JOINT_K`/`JOINT_D`; keep the
-  overshoot. New ways into `attack` call `player.chainIn()` (`ATK_ENTRY`),
+  overshoot. **`BODY_STATES` survive `rebuild()` and `setPov()`**: a new
+  thing done TO him goes in that list. New ways into `attack` call `player.chainIn()` (`ATK_ENTRY`),
   never `t=0`. `CHAIN_OUT`
   .88, `CAST_OUT` .80; a short arc: check `seamDur` first.
 - `seamGrab`/`seamBlend` run right before `updateRigExtras`; new joints go
@@ -237,6 +240,8 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - Harness: `fireGun` needs real frames; set `FPS.adsOn`, not `FPS.ads`.
 
 ### Audio
+- **Nothing is scheduled on a sleeping clock**: a new sound maker returns
+  unless `ac.state==='running'`.
 - Background through `musicMaster` at `BG_GAIN`. `noiseBuf` is BROWN;
   clicks use `white:true`. Reload foley `metal`/`mscrape`, no triangle
   tone; measure 10ms RMS. Hitmarker: the band, not the level. Brass:
@@ -341,8 +346,10 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
   `CX_WX`. `opts.plain` stops the red roll.
 
 ### Interface
-- Records are localStorage under `bp_` (`saveOut` copies them).
-- **`sw.js` is NETWORK FIRST, never cache first**; only over http(s); lets
+- Records are localStorage under `bp_`, and `LOADOUT_KEY` (`saveOut` copies
+  both). A run left early is kept by `runKeep()`: every way out calls it.
+- **`sw.js` is NETWORK FIRST, never cache first**, and keeps ONE page
+  (`HOME`) for every address; only over http(s); lets
   `?check` through; fetches the page `no-cache`. Never under `file://`.
 - `#toast` z-index 12. Panels tab with `panelTab`; `setPaused` refuses
   while the shop is open. Thin sliders get a 22px hit box and stopped events.
@@ -378,7 +385,7 @@ node run.js parse boot            # the quick pass, ~1 minute
 ```
 
 `parse` (scripts compile; the three line carries every name), `boot` (all
-four modes), `codex`, `path`/`ravine` (~70 hexes), `road`, `castle`,
+four modes), `ui` (the controller, the shop, the ways out), `codex`, `path`/`ravine` (~70 hexes), `road`, `castle`,
 `leak` (hex 80, ceilings). Run at least `parse boot` before every push,
 and everything after touching the path, the codex or a registry.
 `.github/workflows/check.yml` runs it all on every push. `tools/check/run.js`

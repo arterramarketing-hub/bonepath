@@ -100,7 +100,7 @@
   #pause .btn2.sm{padding:5px 11px;font-size:10px;margin-left:8px;text-indent:0;}
   @media (max-width:640px){#pause .col.hero.on{flex-direction:column;align-items:center;} #pause .selWrap{width:100%;} #heroView{width:150px;height:180px;flex-basis:150px;}}
   @media (max-height:470px){#heroView{width:150px;height:180px;flex-basis:150px;} #pause h2,#shop h2{font-size:17px;} .tabs{margin:6px 0 6px;} .tabs .tab{padding:6px 12px;} #pause .sel{margin-top:3px;} #pause .arrow{width:30px;height:30px;line-height:28px;}}
-  @media (min-width:900px){#shop .col{display:block;} #shopTabs{display:none;}}
+  @media (min-width:900px) and (min-height:600px){#shop .col{display:block;} #shopTabs{display:none;}}   /* (a big phone on its side is wide enough and not tall enough: it keeps the tabs) */
   /* A SLIDER STACKS: the label on its own line and the track under it,
      because the picker row is 104px of value and a 212px column has no
      room for both side by side. */
@@ -186,9 +186,9 @@
   .btn span.t{font-size:8px;margin-top:2px;}
   .btn.pressed{background:radial-gradient(circle at 38% 32%, rgba(120,104,70,.9), rgba(30,26,18,.9) 72%);
     color:var(--bone);border-color:var(--bone-dim);}
-  #swipeHint{position:absolute;right:calc(34px + env(safe-area-inset-right));
+  #swipeHint{padding:6px 10px;background:rgba(6,7,8,.6);position:absolute;right:calc(34px + env(safe-area-inset-right));
     bottom:calc(64px + env(safe-area-inset-bottom));pointer-events:none;text-align:center;
-    font-size:9px;letter-spacing:.22em;text-transform:uppercase;color:var(--bone-faint);
+    font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--bone);
     line-height:2;transition:opacity 1.2s;}
   #stickBase{position:absolute;width:96px;height:96px;border-radius:50%;border:1px solid rgba(133,125,104,.5);
     background:radial-gradient(circle, rgba(10,13,11,.35), rgba(10,13,11,.55));display:none;pointer-events:none;}
@@ -360,16 +360,16 @@
   #fpsCtl .btn{width:52px;height:52px;}
   #fpsCtl .btn span.g{font-size:18px;}
   #fpsCtl .btn span.t{font-size:7px;}
-  #fbFireR{right:calc(22px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:78px;height:78px;
+  #fpsCtl #fbFireR{right:calc(22px + env(safe-area-inset-right));bottom:calc(84px + env(safe-area-inset-bottom));width:78px;height:78px;
     border-color:rgba(200,190,160,.5);}
-  #fbFireR span.g,#fbFireL span.g{font-size:26px;}
-  #fbFireL{left:calc(26px + env(safe-area-inset-left));bottom:calc(196px + env(safe-area-inset-bottom));width:60px;height:60px;}
-  #fbAds{right:calc(114px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));width:56px;height:56px;}
+  #fpsCtl #fbFireR span.g,#fpsCtl #fbFireL span.g{font-size:26px;}
+  #fpsCtl #fbFireL{left:calc(26px + env(safe-area-inset-left));bottom:calc(196px + env(safe-area-inset-bottom));width:60px;height:60px;}
+  #fpsCtl #fbAds{right:calc(114px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));width:56px;height:56px;}
   #fbAds.lit{border-color:var(--ember-hi);color:var(--ember-hi);box-shadow:inset 0 0 12px rgba(208,118,43,.35),0 0 10px rgba(208,118,43,.25);}
-  #fbReload{right:calc(116px + env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));width:50px;height:50px;}
+  #fpsCtl #fbReload{right:calc(116px + env(safe-area-inset-right));bottom:calc(78px + env(safe-area-inset-bottom));width:50px;height:50px;}
   #fbReload.dim{opacity:.4;}
-  #fbRoll{right:calc(34px + env(safe-area-inset-right));bottom:calc(178px + env(safe-area-inset-bottom));width:52px;height:52px;}
-  #fbZoom{right:calc(184px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));width:46px;height:46px;display:none;}
+  #fpsCtl #fbRoll{right:calc(34px + env(safe-area-inset-right));bottom:calc(178px + env(safe-area-inset-bottom));width:52px;height:52px;}
+  #fpsCtl #fbZoom{right:calc(184px + env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));width:46px;height:46px;}
   /* THE WEAPON BAR IS THE ONE BUTTON THAT IS NOT A DISC, AND ITS SIZE HAS
      TO OUT-SPECIFY THE SET'S. `#fpsCtl .btn{width:52px;height:52px}` is
      (1,1,0) and `#fbSwap{...}` was only (1,0,0), so the bar was laid out
@@ -473,18 +473,18 @@
   body.codex #hud,body.codex #controls,body.codex #pauseBtn,body.codex #povBtn,body.codex #lockBtn,body.codex #shopBtn,body.codex #prompt,
   body.codex #banner,body.codex #toast,body.codex #title,body.codex #hurt,body.codex #poison,body.codex #lowhp{display:none!important;}
   #cxDrag{position:absolute;inset:0;pointer-events:auto;touch-action:none;cursor:grab;}
-  #codex .cx-head{position:absolute;top:calc(8px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:flex-start;gap:8px;pointer-events:none;}
+  #codex .cx-head{position:absolute;top:calc(8px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));display:flex;align-items:flex-start;gap:8px;pointer-events:none;}
   #codex .cx-tabs{flex:1;display:flex;flex-wrap:wrap;gap:4px;}
   #codex .cx-tabs div,#codex .cx-x,#codex .cx-list div,#codex .cx-b,#codex .cx-acts div{pointer-events:auto;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation;}
   #codex .cx-tabs div{padding:7px 11px;font-size:9.5px;letter-spacing:.28em;text-indent:.28em;text-transform:uppercase;color:var(--bone-dim);
     background:rgba(6,7,8,.62);border:1px solid rgba(200,190,160,.14);}
   #codex .cx-tabs div.on{color:var(--ember-hi);border-color:rgba(240,166,72,.5);background:rgba(28,18,8,.72);}
   #codex .cx-x{width:34px;height:30px;line-height:28px;text-align:center;font-size:20px;color:var(--bone);background:rgba(6,7,8,.62);border:1px solid rgba(200,190,160,.2);}
-  #codex .cx-list{position:absolute;top:calc(50px + env(safe-area-inset-top));left:12px;bottom:14px;width:176px;overflow-y:auto;pointer-events:auto;
-    background:linear-gradient(90deg,rgba(6,7,8,.7),rgba(6,7,8,.35));border-left:1px solid rgba(200,190,160,.14);scrollbar-width:thin;-webkit-overflow-scrolling:touch;}
+  #codex .cx-list{position:absolute;top:calc(50px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));bottom:calc(14px + env(safe-area-inset-bottom));width:176px;overflow-y:auto;pointer-events:auto;
+    background:rgba(6,7,8,.8);border-left:1px solid rgba(200,190,160,.14);scrollbar-width:thin;-webkit-overflow-scrolling:touch;}
   #codex .cx-list div{padding:6px 10px;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;letter-spacing:.06em;color:var(--bone-dim);border-bottom:1px solid rgba(200,190,160,.06);}
   #codex .cx-list div.on{color:var(--ember-hi);background:rgba(208,118,43,.1);}
-  #codex .cx-card{position:absolute;right:12px;bottom:14px;width:min(46vw,380px);padding:10px 14px 10px;pointer-events:none;
+  #codex .cx-card{position:absolute;right:calc(12px + env(safe-area-inset-right));bottom:calc(14px + env(safe-area-inset-bottom));width:min(46vw,380px);padding:10px 14px 10px;pointer-events:none;
     background:linear-gradient(180deg,rgba(11,13,12,.86),rgba(6,7,8,.9));border:1px solid rgba(200,190,160,.18);box-shadow:0 0 40px rgba(0,0,0,.6);}
   #codex .cx-ep{font-size:8.5px;letter-spacing:.34em;text-transform:uppercase;color:var(--ember);}
   #codex .cx-nm{font-size:clamp(15px,2.6vw,21px);letter-spacing:.2em;text-transform:uppercase;margin:3px 0 2px;color:var(--bone);text-shadow:0 2px 0 #000;}
@@ -498,8 +498,8 @@
   #codex .cx-acts div{padding:7px 10px;font-size:9px;letter-spacing:.26em;text-transform:uppercase;color:var(--ember-hi);border:1px solid rgba(240,166,72,.35);background:rgba(208,118,43,.07);}
   #codex .cx-b:active,#codex .cx-acts div:active,#codex .cx-list div:active,#codex .cx-tabs div:active{background:rgba(200,190,160,.16);}
   #codex .cx-n{font-size:9px;letter-spacing:.2em;color:var(--bone-faint);}
-  #codex .cx-hint{position:absolute;left:202px;bottom:16px;right:calc(min(46vw,380px) + 30px);font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:rgba(200,190,160,.42);text-shadow:0 1px 2px #000;}
-  @media (max-width:640px){#codex .cx-list{width:120px;} #codex .cx-card{width:calc(100vw - 156px);} #codex .cx-hint{display:none;}}
+  #codex .cx-hint{position:absolute;left:calc(202px + env(safe-area-inset-left));bottom:16px;right:calc(min(46vw,380px) + 30px);font-size:8.5px;letter-spacing:.2em;text-transform:uppercase;color:rgba(200,190,160,.42);text-shadow:0 1px 2px #000;}
+  @media (max-width:640px){#codex .cx-list{width:120px;top:calc(82px + env(safe-area-inset-top));} #codex .cx-card{width:calc(100vw - 156px);} #codex .cx-hint{display:none;}}
   @media (max-height:430px){#codex .cx-tx{max-height:26vh;font-size:10.5px;line-height:1.42;}}
   @keyframes breathe{0%,100%{opacity:.35}50%{opacity:1}}
   /* victory */
@@ -510,9 +510,14 @@
     padding-bottom:14px;background:linear-gradient(90deg,transparent,rgba(208,118,43,.6),transparent) bottom center/40% 1px no-repeat;}
   #victory .stats{margin-top:18px;font-size:11.5px;letter-spacing:.3em;text-transform:uppercase;
     color:var(--bone-dim);line-height:2.2;max-width:min(92vw,620px);}
-  #again{margin-top:26px;padding:12px 34px;border:1px solid var(--ember);color:var(--ember-hi);box-shadow:0 0 18px rgba(208,118,43,.2);
+  #victory .ends{margin-top:26px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;}
+  #again,#leave{padding:12px 34px;border:1px solid var(--ember);color:var(--ember-hi);box-shadow:0 0 18px rgba(208,118,43,.2);
     font-family:var(--serif);font-size:12px;letter-spacing:.4em;text-indent:.4em;text-transform:uppercase;
     background:transparent;}
+  #leave{border-color:rgba(200,190,160,.32);color:var(--bone-dim);box-shadow:none;}
+  #pause .btn2.sure{border-color:var(--ember-hi);color:var(--ember-hi);}
+  @media (max-width:600px){#shopBtn{top:calc(54px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));}
+    #hpwrap{max-width:calc(100vw - 186px);} #defHud{top:calc(100px + env(safe-area-inset-top));width:calc(100vw - 24px);white-space:normal;letter-spacing:.2em;line-height:1.5;}}
   @media (prefers-reduced-motion: reduce){
     #lowhp{animation:none}
   }
@@ -631,19 +636,19 @@
       <div><span class="k">J</span> or <span class="k">Space</span> — strike · repeat — the combo</div>
       <div><span class="k">L</span> (hold, release) — the charged attack</div>
       <div><span class="k">K</span> or <span class="k">Shift</span> — roll · J in the roll — rolling cut</div>
-      <div><span class="k">E</span> — claim the altar · <span class="k">Z / C</span> — turn the camera</div>
+      <div><span class="k">E</span> — claim the altar · <span class="k">B</span> — the Mire's shop · <span class="k">Z / C</span> — turn the camera · <span class="k">T</span> — the auto-lock</div>
       <div><span class="k">Esc</span> — pause</div>
       <div><span class="k">first person</span> — click to take the mouse · <span class="k">LMB / J</span> fire · <span class="k">RMB / L</span> aim · <span class="k">R</span> reload · <span class="k">Q, 1–3</span> swap · <span class="k">F</span> zoom · <span class="k">Shift</span> sprint · <span class="k">Space</span> dodge</div>
       <h3>Controller</h3>
       <div><span class="k">left stick</span> — move · push far — sprint · <span class="k">right stick</span> — look</div>
       <div><span class="k">R1</span> — strike / fire · <span class="k">R2</span> (hold, release) — the charged attack / fire</div>
       <div><span class="k">&#9675;</span> — roll · <span class="k">&#10005;</span> — claim the altar · <span class="k">&#9651;</span> — swap · <span class="k">&#9633;</span> — reload</div>
-      <div><span class="k">L2</span> — aim (first person) · <span class="k">L1</span> — the auto-lock · <span class="k">create</span> — 1st / 3rd · <span class="k">options</span> — pause</div>
+      <div><span class="k">L2</span> — aim a gun · <span class="k">L1</span> — the auto-lock · <span class="k">d-pad down</span> — the Mire's shop · <span class="k">create</span> — 1st / 3rd · <span class="k">options</span> — pause</div>
       <h3>The path</h3>
       <div>harvest 1000 marrow from the sleeping host · climb the stair · walk the nave to the altar · fell the Warden · claim it</div>
     </div>
   </div>
-  <div class="btns"><div class="btn2 primary" id="btnResume">Resume</div><div class="btn2" id="btnRestart">Restart</div></div>
+  <div class="btns"><div class="btn2 primary" id="btnResume">Resume</div><div class="btn2" id="btnRestart">Restart</div><div class="btn2" id="btnLeave">Leave</div></div>
 </div></div>
 
 <div id="shop"><div class="panel">
@@ -713,7 +718,7 @@
 <div id="victory">
   <h2>The Warden Falls</h2>
   <div class="stats" id="stats"></div>
-  <button id="again">Walk again</button>
+  <div class="ends"><button id="again">Walk again</button><button id="leave">Leave</button></div>
 </div>
 
 <div id="fade"></div>
@@ -915,6 +920,12 @@ function grime(ctx,S,fbm,scale,col,alpha){
   }
   ctx.putImageData(id,0,0);
 }
+// ...and grime that MEETS ITSELF at the edges: the noise blended with its own copy a tile over. For ground laid big, where a seam is long
+function grimeT(ctx,S,fbm,scale,col,alpha){
+  const f=(x,y)=>fbm(x/scale,y/scale,4);
+  grime(ctx,S,(X,Y)=>{const x=X*scale,y=Y*scale,u=x/S,v=y/S;
+    return (f(x,y)*(1-u)+f(x-S,y)*u)*(1-v)+(f(x,y-S)*(1-u)+f(x-S,y-S)*u)*v;},scale,col,alpha);
+}
 function speckle(ctx,S,n,cols,minR,maxR){
   for(let i=0;i<n;i++){
     ctx.fillStyle=cols[(rnd()*cols.length)|0];
@@ -1102,8 +1113,8 @@ function buildTextures(){
   makeTex('snow',256,(ctx,S)=>{
     srand(29);
     ctx.fillStyle='#8c97a6';ctx.fillRect(0,0,S,S);
-    grime(ctx,S,fbm,26,[204,212,226],.62);              // the drifts, lit
-    grime(ctx,S,fbm,9,[88,100,120],.32);                // the hollows, blue
+    grimeT(ctx,S,fbm,26,[204,212,226],.62);              // the drifts, lit
+    grimeT(ctx,S,fbm,9,[88,100,120],.32);                // the hollows, blue
     // dead stalks pushing up through the thin places
     for(let i=0;i<70;i++){
       const x=rnd()*S,y=rnd()*S;
@@ -1129,8 +1140,8 @@ function buildTextures(){
   makeTex('snowDeep',256,(ctx,S)=>{
     srand(31);
     ctx.fillStyle='#8c97a8';ctx.fillRect(0,0,S,S);
-    grime(ctx,S,fbm,54,[216,224,238],.92);              // long drifts, lit hard along the crest
-    grime(ctx,S,fbm,19,[74,86,108],.38);                // and deep blue troughs between them
+    grimeT(ctx,S,fbm,54,[216,224,238],.92);              // long drifts, lit hard along the crest
+    grimeT(ctx,S,fbm,19,[74,86,108],.38);                // and deep blue troughs between them
     for(let i=0;i<3;i++){                                // a bone or two still proud of it
       ctx.save();ctx.translate(rnd()*S,rnd()*S);ctx.rotate(rnd()*TAU);
       ctx.fillStyle='rgba(214,214,206,.42)';ctx.fillRect(-rr(4,9),-1.5,rr(8,18),3);
@@ -1764,6 +1775,7 @@ function buildTextures(){
       ctx.beginPath();ctx.arc(0,0,w,0,TAU);ctx.fill();ctx.restore();
     }
   });
+  texCache.sky.repeat.x=2;   // (a dome is twice as far round as it is high: once round, every star was a dash)
 
   /* -- THE HEART. ONE SHAPE AND ONE SHADING, and both the row in the
         corner and the drop that floats in the field are cut from it. The
@@ -2423,7 +2435,7 @@ function matNS(name,extra){
 /* ---------------- audio: tiny haunted synth ---------------- */
 const AudioSys=(()=>{
   let ac=null,master=null,noiseBuf=null,started=false;
-  let rainG=null,rainLevel=0;
+  let rainG=null,rainLfo=null,rainLevel=0;   // (`rainLfo` breathes only as deep as there is rain: a clear sky has no hiss)
   // two buses under the master: the EFFECTS on one — every blow, step,
   // swing and voice — and the BACKGROUND on the other: the music, and all
   // that is ambient with it (the wind, the drone, the far-off creaks and
@@ -2493,7 +2505,7 @@ const AudioSys=(()=>{
   }
   function start(){
     ensure();
-    if(ac.state==='suspended')ac.resume();
+    if(ac.state!=='running')ac.resume().catch(()=>{});   // (iOS: 'interrupted' after a call or a lock, and it does not always come back on its own)
     if(started)return;started=true;
     // graveyard wind: looped noise through a slowly wandering lowpass
     const src=ac.createBufferSource();src.buffer=noiseBuf;src.loop=true;
@@ -2521,7 +2533,7 @@ const AudioSys=(()=>{
       const rf2=ac.createBiquadFilter();rf2.type='lowpass';rf2.frequency.value=700;
       rainG=ac.createGain();rainG.gain.value=rainLevel*.046;
       rs.connect(rf).connect(rainG);rs2.connect(rf2).connect(rainG);rainG.connect(musicMaster);rs.start();rs2.start();
-      const rl=ac.createOscillator();rl.frequency.value=.13;const rlg=ac.createGain();rlg.gain.value=.012;rl.connect(rlg).connect(rainG.gain);rl.start();}
+      const rl=ac.createOscillator();rl.frequency.value=.13;const rlg=ac.createGain();rlg.gain.value=Math.min(1,rainLevel)*.012;rainLfo=rlg;rl.connect(rlg).connect(rainG.gain);rl.start();}
     // the field is never silent: far-off creaks, a crow, a chain — sparse and random
     const farOff=()=>{
       if(!ac)return;const t=now(),r=Math.random();
@@ -2545,8 +2557,8 @@ const AudioSys=(()=>{
     g.gain.exponentialRampToValueAtTime(.0001,t0+a+dec);
   }
   function noise(t0,{peak=.3,att=.005,dec=.15,f0=1200,f1=300,type='lowpass',Q=1,bus=null,white=false}={}){
-    if(!ac)return;
-    const s=ac.createBufferSource();s.buffer=white?whiteBuf:noiseBuf;
+    if(!ac||ac.state!=='running')return;   // (nothing is scheduled on a clock that is not going: it would all sound at once when it does)
+    const s=ac.createBufferSource();s.buffer=white?whiteBuf:noiseBuf;s.loop=true;   // (looped: a far thunder is longer than the buffer)
     s.playbackRate.value=rr2(.9,1.1);
     const fl=ac.createBiquadFilter();fl.type=type;fl.Q.value=Q;
     fl.frequency.setValueAtTime(f0,t0);
@@ -2556,7 +2568,7 @@ const AudioSys=(()=>{
     s.start(t0);s.stop(t0+att+dec+.05);
   }
   function tone(t0,{f=220,f2=null,type='sine',peak=.2,att=.005,dec=.2,bus=null}={}){
-    if(!ac)return;
+    if(!ac||ac.state!=='running')return;
     const o=ac.createOscillator();o.type=type;
     o.frequency.setValueAtTime(f,t0);
     if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(20,f2),t0+att+dec);
@@ -2627,7 +2639,7 @@ const AudioSys=(()=>{
      to a human throat, and the same throat the chant sings with */
   const VOWELS={ah:[[700,7,1],[1200,8,.5],[2600,10,.18]],oh:[[450,7,1],[800,8,.55],[2500,10,.14]],oo:[[320,7,1],[750,8,.35],[2400,10,.08]],eh:[[550,7,1],[1800,8,.45],[2500,10,.2]]};
   function voice(t0,{f=200,f2=null,dur=.3,att=.03,rel=.1,vowel='ah',peak=.3,vib=0,breath=.1,type='sawtooth',bus=null}={}){
-    if(!ac)return;
+    if(!ac||ac.state!=='running')return;
     const o=ac.createOscillator();o.type=type;o.frequency.setValueAtTime(f,t0);if(f2)o.frequency.exponentialRampToValueAtTime(Math.max(30,f2),t0+dur);
     if(vib){const vo=ac.createOscillator();vo.frequency.value=rr2(5,6.5);const vg=ac.createGain();vg.gain.value=vib;vo.connect(vg).connect(o.detune);vo.start(t0);vo.stop(t0+dur+.1);}
     const mix=ac.createGain();mix.gain.setValueAtTime(0,t0);mix.gain.linearRampToValueAtTime(peak*3,t0+att);mix.gain.setValueAtTime(peak*3,t0+Math.max(att,dur-rel));mix.gain.linearRampToValueAtTime(0,t0+dur+.02);
@@ -2838,6 +2850,7 @@ const AudioSys=(()=>{
       while(layers.heartT<now+.6){const t=layers.heartT;
         tone(t,{f:58,f2:30,type:'sine',peak:.15,att:.005,dec:.12});
         tone(t+.18,{f:52,f2:28,type:'sine',peak:.1,att:.005,dec:.1});
+        tone(t,{f:310,f2:150,type:'triangle',peak:.03,att:.004,dec:.09});tone(t+.18,{f:270,f2:130,type:'triangle',peak:.02,att:.004,dec:.08});   // the knock of it, an octave or two up: a phone's speaker has nothing at 58Hz
         layers.heartT+=.95;}
     }
   }
@@ -3218,10 +3231,11 @@ const AudioSys=(()=>{
     sfxOn(){return sfxOn;},musicOn(){return musicWanted;},
     // the world holds still: the whole graph sleeps
     pause(on){if(!ac)return;if(on)ac.suspend();else ac.resume();},
+    tick(){if(!ac)return;const t=now();noise(t,{peak:.1,att:.001,dec:.03,f0:2400,f1:1500,type:'bandpass',Q:4,white:true});tone(t,{f:620,f2:430,type:'triangle',peak:.05,att:.001,dec:.06});},   // a choice made
     tap(){if(!ac)return null;const a=ac.createAnalyser();a.fftSize=2048;master.connect(a);return a;},   // (probes: the mix at the master)
     chanting(){return !!chant;},
     // the rain's level: 0, a light rain, or a storm
-    setRain(level){rainLevel=level;if(rainG&&ac)rainG.gain.setTargetAtTime(level*.046,ac.currentTime,2);},
+    setRain(level){rainLevel=level;if(rainG&&ac){rainG.gain.setTargetAtTime(level*.046,ac.currentTime,2);rainLfo.gain.setTargetAtTime(Math.min(1,level)*.012,ac.currentTime,2);}},
     // thunder: a near bolt cracks first and rolls hard; a far one only rolls, long and low
     /* FOUR KINDS OF THUNDER, because one sound played at two volumes is a
        sound effect and not weather. A CRACK is the tearing of air directly
@@ -3942,7 +3956,13 @@ const Input=(()=>{
        down, whichever button it was. */
     const fireDown=()=>{st.firePressed=true;if(touchFireN===0)fireDownT=performance.now();touchFireN++;},
           fireUp=()=>{touchFireN=Math.max(0,touchFireN-1);};
-    fb('fbFireL',fireDown,fireUp);
+    // (one finger owns it, and losing the capture lets go of it, as on the right: a trigger that is never told is a gun that never stops)
+    {const el=$('fbFireL');if(el){let id=null;
+      el.addEventListener('pointerdown',e=>{e.preventDefault();if(id!==null)return;try{el.setPointerCapture(e.pointerId);}catch(err){}
+        id=e.pointerId;el.classList.add('pressed');st.anyPressed=true;fireDown();});
+      const rel=e=>{if(e.pointerId!==id)return;id=null;el.classList.remove('pressed');fireUp();};
+      for(const n of ['pointerup','pointercancel','lostpointercapture'])el.addEventListener(n,rel);
+      addEventListener('blur',()=>{if(id!==null){id=null;el.classList.remove('pressed');}});}}
     /* THE RIGHT TRIGGER IS A STICK AS WELL. Pressed, it fires; dragged, it
        turns the eye — the same thumb that walks the field with the left
        stick can hip-fire and track with the right, the button riding
@@ -4097,6 +4117,7 @@ const Input=(()=>{
     if(stickId!==null&&stickHeld&&!ctl.hasPointerCapture(stickId))dropStick();
     if(camId!==null&&camHeld&&!ctl.hasPointerCapture(camId))dropCam();
   }
+  function freeMouse(){if(document.pointerLockElement&&document.exitPointerLock)document.exitPointerLock();}
   function releaseAll(){dropStick();dropCam();for(const k in keys)keys[k]=false;touchCharge=false;mouseFire=false;mouseAds=false;touchFireN=0;}
   function endPtr(e){
     // a lost capture is not a lifted thumb: only an up or a cancel forgets it
@@ -4110,7 +4131,7 @@ const Input=(()=>{
         const dist=Math.hypot(dx,dy),ms=performance.now()-gesture.t0;
         if(dist>=SWIPE_DIST&&ms<=SWIPE_MS+90)
           st.swipe=classifySwipe(dx,dy);
-        else if(dist<14&&ms<=HOLD_MS)
+        else if(dist<SWIPE_DIST&&ms<=HOLD_MS)
           st.swipe={kind:'atk',atype:'tap',sx:null,sy:null}; // plain tap = quick strike
         else if(dist<14)settleHold(gesture,e.clientX,e.clientY); // held still, never moved: charge
       }
@@ -4125,7 +4146,8 @@ const Input=(()=>{
   addEventListener('pointerup',endPtr,true);
   addEventListener('pointercancel',endPtr,true);
   addEventListener('blur',releaseAll);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseAll();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseAll();runKeep();setPaused(true);AudioSys.pause(true);}else if(!G.paused||DEF.shopOpen)AudioSys.pause(false);});   // (a call, a lock, another app: the fight waits, the run so far is kept, and the sound sleeps)
+  addEventListener('pagehide',()=>runKeep());
   addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('mousemove',e=>{if(fpsMode&&document.pointerLockElement===ctl){st.camDX+=e.movementX;st.camDY+=e.movementY;}});
   function setBlade(on){fpsBlade=!!on;}
@@ -4147,6 +4169,7 @@ const Input=(()=>{
       if(e.code==='KeyK'||e.code==='ShiftLeft')st.swipe={kind:'dodge',atype:null,sx:null,sy:null};
     }
     if(e.code==='KeyE')st.interactPressed=true;
+    if(e.code==='KeyB'){if(DEF.shopOpen)setShop(false);else if(!G.paused&&$('shopBtn').classList.contains('on'))setShop(true);}
     if(e.code==='Escape')st.pausePressed=true;
   });
   addEventListener('keyup',e=>{
@@ -4196,8 +4219,8 @@ const Input=(()=>{
   function padCursor(el){
     if(PAD.cur&&PAD.cur!==el)PAD.cur.classList.remove('padcur');
     PAD.cur=el||null;
-    if(el){el.classList.add('padcur');const r=el.getBoundingClientRect();PAD.cx=r.left+r.width/2;PAD.cy=r.top+r.height/2;
-      if(el.scrollIntoView)try{el.scrollIntoView({block:'nearest'});}catch(e){}}
+    if(el){el.classList.add('padcur');if(el.scrollIntoView)try{el.scrollIntoView({block:'nearest'});}catch(e){}
+      const r=el.getBoundingClientRect();PAD.cx=r.left+r.width/2;PAD.cy=r.top+r.height/2;}
   }
   // what the cursor can stand on: whatever in the open panel can be pressed, and is showing
   function padItems(root){return [...root.querySelectorAll('.tab,.arrow,.btn2,.shbuy,input[type=range]')].filter(el=>el.offsetParent!==null&&el.getClientRects().length);}
@@ -4220,7 +4243,8 @@ const Input=(()=>{
         let best=null,bs=1e9;
         for(const el of items){if(el===cur)continue;const r=el.getBoundingClientRect();
           const ox=r.left+r.width/2-PAD.cx,oy=r.top+r.height/2-PAD.cy,along=ox*dx+oy*dy,across=Math.abs(ox*dy)+Math.abs(oy*dx);
-          if(along<6)continue;const sc=along+across*2.5;if(sc<bs){bs=sc;best=el;}}
+          // up and down, the list comes before the tabs and the foot: its rows scrolled out of sight lie BEYOND them on the screen, and were stepped over
+          if(along<6)continue;const sc=along+across*2.5+(dy&&!el.closest('.cols')?1e5:0);if(sc<bs){bs=sc;best=el;}}
         if(best)padCursor(best);
       }
     }
@@ -4258,9 +4282,10 @@ const Input=(()=>{
     if(G.mode==='title'||CODEX.on){
       if(nav)padKey({U:'ArrowUp',D:'ArrowDown',L:'ArrowLeft',R:'ArrowRight'}[nav]);
       if(G.mode==='title'&&(b(0)||b(9)))padKey('Enter');
-      if(CODEX.on){if(b(0))padKey('Space');if(b(1)||b(9))st.pausePressed=true;st.camDX+=R[0]*420*dt;st.camDY+=R[1]*420*dt;}
+      if(CODEX.on){if(b(0))padKey('Space');if(b(1)||b(9))st.pausePressed=true;if(R[0]||R[1]){CODEX.yaw-=R[0]*2.4*dt;CODEX.pitch=clamp(CODEX.pitch+R[1]*1.6*dt,-.08,1.35);CODEX.idleT=0;}}
     }else if(ui){
       padUi(ui,nav,b);
+      if(R[1]){const c=ui.querySelector('.cols');if(c)c.scrollTop+=R[1]*700*dt;}
       if(b(1)||b(9)||b(17))st.pausePressed=true;
     }else if(G.mode==='play'){
       if(b(9)||b(17))st.pausePressed=true;
@@ -4269,11 +4294,13 @@ const Input=(()=>{
       if(b(2))st.reloadPressed=true;
       if(b(3)||b(14)||b(15))st.swapPressed=true;
       if(b(12))st.zoomPressed=true;
+      if(b(13)&&$('shopBtn').classList.contains('on'))setShop(true);
       if(b(4)||b(11))setAutoLock(!G.lockAuto);
       if(b(8))setPov(!FPS.on);
       if(b(5)){if(fpsMode)st.firePressed=true;else st.swipe={kind:'atk',atype:'tap',sx:null,sy:null};}
       if(b(7)){st.firePressed=true;PAD.trigT=performance.now();}
     }
+    else if(G.mode==='victory'){if(performance.now()-G.endT>900){if(b(0)||b(9))$('again').click();else if(b(1))$('leave').click();}}   // (a beat first: a thumb still hammering the fight does not skip it)
     // what is HELD is read by `poll`, with the keys and the thumbs
     const play=G.mode==='play'&&!ui&&!CODEX.on;
     if(PAD.trig&&!(play&&now[7])&&(!fpsMode||fpsBlade))st.chargeRelease=true;
@@ -4324,7 +4351,7 @@ const Input=(()=>{
     const trigHeld=fpsMode&&fpsBlade&&((touchFireN>0&&performance.now()-fireDownT>HEAVY_HOLD)||(PAD.trig&&performance.now()-PAD.trigT>HEAVY_HOLD));
     st.chargeHeld=touchCharge||((!fpsMode||fpsBlade)&&!!keys.KeyL)||(!fpsMode&&PAD.trig)||(fpsMode&&fpsBlade&&(mouseAds||adsTouch||PAD.ads||trigHeld||!!keys.KeyJ));
     st.fireHeld=touchFireN>0||mouseFire||PAD.trig||PAD.r1||(fpsMode&&!!keys.KeyJ);
-    st.adsHeld=mouseAds||(fpsMode&&PAD.ads)||(fpsMode&&!!keys.KeyL);
+    st.adsHeld=mouseAds||PAD.ads||(fpsMode&&!!keys.KeyL);   // (L2 aims a gun in either view: `canAim` asks for the gun)
     if(fpsMode&&fpsBlade&&st.firePressed&&!st.swipe)st.swipe={kind:'atk',atype:'tap',sx:null,sy:null};   // desktop: the mouse's left button is the strike under a blade
     if(keys.KeyZ)st.camDX-=260*dt;   // Z looks left, C looks right
     if(keys.KeyC)st.camDX+=260*dt;
@@ -4335,7 +4362,7 @@ const Input=(()=>{
     st.firePressed=false;st.adsTap=false;st.adsRelease=false;st.reloadPressed=false;st.swapPressed=false;st.zoomPressed=false;st.pickGun=-1;
     st.camDX=0;st.camDY=0;st.anyPressed=false;
   }
-  return {st,poll,consume,releaseAll,setFps,setBlade,pad,rumble};
+  return {st,poll,consume,releaseAll,freeMouse,setFps,setBlade,pad,rumble};
 })();
 const IN=Input.st;
 /* ---------------- level geometry & walkable space ----------------
@@ -4512,7 +4539,7 @@ function rectSD(x,z,hw,hl){
 }
 // which cathedral is at this z on the path (the tile that holds one), and its centre
 function pathCath(z){const T=PATH.tiles;for(let k=PATH.lo||0;k<T.length;k++){const t=T[k];if(t&&!t.dead&&t.cath&&z<t.z0+2&&z>t.z1-2)return t;}return null;}   // (from the first live tile: the dead are a prefix — see teardownTile)
-function cathZ(z){if(!PATH.on)return 0;const t=pathCath(z);return t?t.czc:1e9;}   // (1e9: no cathedral anywhere near)
+function cathZ(z){if(DEF.on)return 1e9;if(!PATH.on)return 0;const t=pathCath(z);return t?t.czc:1e9;}   // (1e9: no cathedral anywhere near)
 const cathDist=(x,z)=>rectSD(x,z-cathZ(z),HW+WALLT,HL+WALLT);   // from the outer wall face
 /* STONE TAKES NO PRINT. The cathedral's flags, its stair and the apron
    round it are cut geometry standing ON the soil, so nothing presses into
@@ -4991,7 +5018,7 @@ function layPath(pts,w,tex,wig,lift,closed,opt){   // (`opt.wAt(tt)`: the half-w
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(idx);g.computeVertexNormals();
-  const rm=new THREE.Mesh(g,matNS(tex,(tex==='road'||tex==='seam')?{alphaTest:.5}:null));rm.userData.tex=tex;world.add(rm);roadMeshes.push(rm);   // (`tex`: the ravine's gravel)
+  const rm=new THREE.Mesh(g,matNS(tex,(tex==='road'||tex==='seam')?{alphaTest:.5}:null));rm.userData.tex=tex;world.add(rm);roadMeshes.push(rm);applyRoadSurface([rm]);   // (`tex`: the ravine's gravel)
   return rm;
 }
 /* where several roads start from one point (the Mire's yard), their square
@@ -5016,7 +5043,7 @@ function layHub(x,z,r,lift){
   g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
   g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
   g.setIndex(idx);g.computeVertexNormals();
-  const rm=new THREE.Mesh(g,matNS('road',{alphaTest:.5}));rm.userData.tex='road';world.add(rm);roadMeshes.push(rm);
+  const rm=new THREE.Mesh(g,matNS('road',{alphaTest:.5}));rm.userData.tex='road';world.add(rm);roadMeshes.push(rm);applyRoadSurface([rm]);
   return rm;
 }
 
@@ -5063,9 +5090,10 @@ function buildMire(M,H){
       world.add(m);addObstacle(px,pz,.4,true,heightAt(px,pz)+.95);}}
   // ---- lanterns: at the head of each lane, and either side of the door
   const lantern=(px,pz)=>{const gy=heightAt(px,pz);
-    world.add(cyl(.05,.07,2.0,5,M.iron,px,gy+1.0,pz));world.add(box(.32,.3,.32,M.iron,px,gy+1.85,pz));
+    world.add(cyl(.05,.07,2.0,5,M.iron,px,gy+1.0,pz));for(const y of[2.02,1.7])world.add(box(.36,.06,.36,M.iron,px,gy+y,pz));
+    const gl=new THREE.Mesh(new THREE.BoxGeometry(.28,.28,.28),new THREE.MeshBasicMaterial({color:0xf0a648}));gl.position.set(px,gy+1.86,pz);world.add(gl);   // (its own material: a lane's lamp turns red — see laneLamps)
     addWisp(px,gy+1.85,pz,0xf0a648,.4);const l=new THREE.PointLight(0xe8a050,1.2*RUN.lamp,11,2);l.position.set(px,gy+1.9,pz);addLight(l);
-    const L={l,ph:Math.random()*TAU,hz:addHaze(px,gy+1.85,pz,0xffd9a0,4,.2),base:1.2*RUN.lamp,lamp0:1.2};lanternLights.push(L);addObstacle(px,pz,.24,false,gy+1.85);return L;};
+    const L={l,glass:gl.material,ph:Math.random()*TAU,hz:addHaze(px,gy+1.85,pz,0xffd9a0,4,.2),base:1.2*RUN.lamp,lamp0:1.2};lanternLights.push(L);addObstacle(px,pz,.24,false,gy+1.85);return L;};
   MIRE.laneLamps=MIRE.lanes.map(a=>lantern(hx+Math.cos(a)*11-Math.sin(a)*2.2,yardZ+Math.sin(a)*11+Math.cos(a)*2.2));
   lantern(hx+3.4,hz+HOUSE.HZ+1.6);lantern(hx-3.4,hz+HOUSE.HZ+1.6);
   buildHouse(M);
@@ -5295,7 +5323,7 @@ function defSpawnBatch(){
 // the lane-head lanterns: the heavy lane's burns red for the round
 function laneLamps(heavy){
   MIRE.laneLamps.forEach((L,i)=>{const red=i===heavy;
-    L.l.color.setHex(red?0xff3a14:0xe8a050);if(L.hz&&L.hz.material)L.hz.material.color.setHex(red?0xff5a2a:0xffd9a0);
+    L.l.color.setHex(red?0xff3a14:0xe8a050);if(L.hz&&L.hz.material)L.hz.material.color.setHex(red?0xff5a2a:0xffd9a0);L.glass.color.setHex(red?0xff3a14:0xf0a648);
     L.base=(red?1.6:1.2)*RUN.lamp;L.lamp0=red?1.6:1.2;});
 }
 /* where a boss is put: `d` metres from the pilgrim, off the footing */
@@ -5322,8 +5350,8 @@ function defBoss(){
 function defSummon(){
   DEF.phase='boss';const n=DEF.round,k=DEF.tellK,cycle=Math.floor((n-1)/DEF_BOSSES.length),p=DEF.tellSpot;
   let e=null;
-  if(k==='ghoul'){e=new GraveGhoul(p.x,p.z);enemies.push(e);}
-  else if(k==='angel'){e=summonAngel();}
+  if(k==='ghoul'){e=new GraveGhoul(p.x,p.z);e.aggroR=99;enemies.push(e);}   // (it rises wherever he has got to: left at nine metres it could lie there for ever, and the round with it)
+  else if(k==='angel'){e=summonAngel(p);}
   else if(k==='bell'){e=summonBellHorror(p.x,p.z);}
   else if(k==='warden'){e=new Enemy('boss',p.x,p.z,{});
     e.mini=true;e.name='THE GRAVEWARDEN';e.engaged=true;e.state='rise';e.t=0;e.rig.root.position.y=heightAt(p.x,p.z);
@@ -5351,10 +5379,9 @@ function setShop(on){
   if(on&&!(DEF.on&&DEF.phase==='lull'&&G.mode==='play'))return;
   if(on===DEF.shopOpen)return;
   DEF.shopOpen=on;G.paused=on;
-  if(on)Input.releaseAll();
+  if(on){Input.releaseAll();Input.freeMouse();}
   $('shop').classList.toggle('on',on);
-  if(on)fillShop();
-  AudioSys.pause(on);
+  if(on)fillShop();   // (the sound is NOT put to sleep here: what is bought is heard, and a sleeping clock saved it all up for the way out)
 }
 function shopItems(){
   const n=DEF.round,m=player.marrow,it=[];
@@ -5401,7 +5428,8 @@ function shopBuy(k){
   if(it.price)AudioSys.marrow();toast(it.price?it.label+' — '+it.price+' marrow':it.label);
   fillShop();return true;
 }
-$('shop').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const b=e.target.closest('.shbuy');if(b&&b.dataset.k)shopBuy(b.dataset.k);});
+$('shop').addEventListener('pointerdown',e=>{e.stopPropagation();});
+$('shop').addEventListener('click',e=>{const b=e.target.closest('.shbuy');if(b&&b.dataset.k)shopBuy(b.dataset.k);});
 $('shopClose').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setShop(false);});
 $('shopBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setShop(true);});
 function updateDefend(dt){
@@ -5715,7 +5743,7 @@ const BAKED=new Map();
    The moon's own shadow is not baked: it would be wrong the moment the
    hour turned, and the ground is too coarse to draw it (tried: see NOTES).
    `?sky=0` turns the whole thing off, to compare. */
-const SKY={N:16,SIZE:512,off:.16,floor:.42,lo:.08,hi:.8,twins:new Map(),on:true,ms:0};
+const SKY={N:16,SIZE:512,off:.16,floor:.42,lo:.08,hi:.8,twins:new WeakMap(),on:true,ms:0};
 try{if(new URLSearchParams(location.search).get('sky')==='0')SKY.on=false;}catch(e){}
 function skyTwin(m){
   let t=SKY.twins.get(m);if(t)return t;
@@ -6707,7 +6735,7 @@ function buildWorld(){
         bakeStatic(B);return B;};   // (twenty-seven bars into one draw: the grille moves as one)
       const cs=t.cs;cs.front=port(Z(C.FZ+C.GD-.3));cs.rear=port(Z(C.KZ0+.3));
       addWall(-C.GW,Z(C.FZ+C.GD-.3),C.GW,Z(C.FZ+C.GD-.3),.3,true,gy+C.GH+.3);cs.blockF=obstacles[obstacles.length-1];
-      addWall(-C.GW,Z(C.KZ0+.3),C.GW,Z(C.KZ0+.3),.3,true,gy+C.GH+.3);cs.blockR=obstacles[obstacles.length-1];
+      addWall(-C.GW-1,Z(C.KZ0+.3),C.GW+1,Z(C.KZ0+.3),.3,true,gy+C.GH+.3);cs.blockR=obstacles[obstacles.length-1];
       {const wx=8.9,wz=Z(C.FZ+C.GD+2.3),Wg=new THREE.Group();Wg.position.set(wx,gy,wz);world.add(Wg);
         const fr=new THREE.Group();Wg.add(fr);
         for(const s2 of[1,-1]){const a=box(.16,1.9,.16,M.bark,s2*.62,.9,.35);a.rotation.x=-.3;fr.add(a);const b=box(.16,1.9,.16,M.bark,s2*.62,.9,-.35);b.rotation.x=.3;fr.add(b);}
@@ -7625,6 +7653,7 @@ function teardownTile(t){
   drop(obstacles,new Set(t.obs));drop(breakables,new Set(t.brk));drop(lanternLights,new Set(t.lamps));drop(wispSystems,new Set(t.wisps));drop(PATH.terrain,new Set(t.terrain));
   for(const e of t.foes){const i=enemies.indexOf(e);if(i<0)continue;
     if(e.hp>0&&Math.hypot(e.x-player.x,e.z-player.z)<40)continue;                // (one still on your heels comes along)
+    dowseFlames(e);if(e.metOnce&&e.engaged&&e.hp>0)AudioSys.bossMusic(0);                       // (a King or a Wyrm walked away from takes its music with it)
     if(e.rig&&e.rig.root)scene.remove(e.rig.root);enemies.splice(i,1);}
   if(t.ground){world.remove(t.ground);t.ground.geometry.dispose();t.ground=null;}
   for(const d of t.disp||[])d.dispose();                                          // (a milepost's carved face)
@@ -7668,6 +7697,9 @@ function updatePath(dt){
   if(PATH.job)stepTile();                                                       // a tile under way: one step of it a frame
   else if(PATH.tiles[PATH.far].z1>pz-75)startTile(PATH.far+1);                   // two or three tiles always stand ahead
   drainSpawns(2);
+  // whoever outlived his hex and was left behind at the drop goes with it: nothing owned them, and they were dragged along for the rest of the run
+  if(PATH.backZ!=null)for(let i=enemies.length-1;i>=0;i--){const e=enemies[i];
+    if(e.hp>0&&!e.boss&&!e.mini&&e!==G.lockTarget&&e.z>pz+45&&e.z>PATH.backZ-4){dowseFlames(e);if(e.rig&&e.rig.root)scene.remove(e.rig.root);enemies.splice(i,1);}}
   for(let k=PATH.lo||0;k<PATH.tiles.length;k++){const t=PATH.tiles[k];if(t&&!t.dead&&t.z1>pz+50&&t!==PATH.job)teardownTile(t);}   // what is fifty metres behind is gone — the first cathedral too, and the ground falls away where it stood
   if(Math.abs(pz-GP.oz)>48)movePaint(Math.round(pz/30)*30);                     // the paint sheet keeps up
   if(PATH.castle)castleTick(PATH.castle,dt);                                        // the castle's gates
@@ -7684,7 +7716,7 @@ function updatePath(dt){
      four times in ten the weather turns with it. Under a dip to dark, so
      the sky does not pop; the difficulty of the dark comes with the
      distance. */
-  if(!PATH.codex){const here=pathTileAt(pz);
+  if(!PATH.codex){const here=pathTileAt(pz);if(here&&here.k>(G.hexAt||0))G.hexAt=here.k;   // (the farthest hex STOOD on: what the record and the pause screen say)
     if(here&&here.k>0&&!here.turned&&here.k-(PATH.turnK||0)>=6&&(here.cath?Math.abs(pz-here.zc)<6:(PATH.only&&here.rav&&here.rav.i===0&&pz<here.z0-4))){here.turned=true;PATH.turnK=here.k;turnDay();}}   // (never sooner than six hexes: the runs of the ravine-only path come every three to five)
   if(G.mode==='play'&&player.marrow>=PATH.goal)endGame(true);
 }
@@ -7849,8 +7881,8 @@ function applyTime(name){
   const fogw=RUN.weather==='fog';
   const storm=RUN.weather==='storm',rain=RUN.weather==='rain',snow=RUN.weather==='snow'||bliz,overcast=storm||rain||snow||fogw;
   if(overcast&&!texCache.skyStorm)makeCloudSkies();
-  if(fogw&&!texCache.skyFog)makeTex('skyFog',8,(c,S)=>{c.fillStyle='#fff';c.fillRect(0,0,S,S);});   // (the fog's sky is no sky: white, coloured by the fog itself — see domeCol)
-  worldLights.dome.material.map=texCache[fogw?'skyFog':storm?'skyStorm':overcast?'skyRain':T.sky];worldLights.dome.material.needsUpdate=true;
+  if((fogw||bliz)&&!texCache.skyFog)makeTex('skyFog',8,(c,S)=>{c.fillStyle='#fff';c.fillRect(0,0,S,S);});   // (the fog's sky is no sky: white, coloured by the fog itself — see domeCol)
+  worldLights.dome.material.map=texCache[fogw||bliz?'skyFog':storm?'skyStorm':overcast?'skyRain':T.sky];worldLights.dome.material.needsUpdate=true;
   /* the overcast sheets are painted once and used at every hour, so at
      NIGHT a pale rain sky hung over the field like a lit ceiling. The dome
      is tinted by the hour instead — near black under a night's cloud,
@@ -7859,8 +7891,8 @@ function applyTime(name){
   worldLights.domeTint=overcast
     ?({night:.19,dusk:.5,sunrise:.62,noon:1}[name]||1)*(storm?.85:1)
     :1;
-  if(worldLights.moonSprite)worldLights.moonSprite.visible=!!T.moon&&!overcast;
-  if(worldLights.sunSprite){const s=worldLights.sunSprite;s.visible=!!T.sunSprite&&!overcast;
+  if(worldLights.moonSprite){worldLights.moonSprite.visible=!!T.moon&&!overcast;worldLights.moonSprite.material.opacity=.95;}   // (the turning of the day fades them, and may have left them at nothing)
+  if(worldLights.sunSprite){const s=worldLights.sunSprite;s.visible=!!T.sunSprite&&!overcast;s.material.opacity=.9;
     if(T.sunSprite){s.material.color.setHex(T.sunSprite.col);s.scale.set(T.sunSprite.size,T.sunSprite.size,1);s.position.set(...T.sunSprite.pos);}}
   if(storm){RUN.fog.lerp(new THREE.Color(0x3c424a),name==='night'?.35:.6);worldLights.hemiBase*=.72;worldLights.moonBase*=.5;worldLights.hemi.color.lerp(new THREE.Color(0x7d848e),.5);}
   else if(rain){RUN.fog.lerp(new THREE.Color(0x6a7078),name==='night'?.2:.4);worldLights.hemiBase*=.88;worldLights.moonBase*=.7;}
@@ -7888,7 +7920,7 @@ function applyTime(name){
   // the fill comes up off green ground, and the fog goes golden
   if(RUN.weather==='summer'){RUN.fog.lerp(new THREE.Color(0xd6cc9e),name==='night'?.06:.2);
     worldLights.hemi.color.lerp(new THREE.Color(0xf2e8bc),.22);worldLights.hemi.groundColor.lerp(new THREE.Color(0x4f6e2e),name==='night'?.15:.4);worldLights.hemiBase*=1.05;}
-  worldLights.domeCol=fogw?RUN.fog.clone():null;   // (the fog's white sky takes the fog's own colour, so the world ends in one colour)
+  worldLights.domeCol=fogw||bliz?RUN.fog.clone():null;   // (a blizzard's the same: its cloud sheet stood darker and browner than the land in front of it)   // (the fog's white sky takes the fog's own colour, so the world ends in one colour)
   worldLights.heroCol=snow?0xa9bccf:0xd9b072;worldLights.heroDim=snow?.5:1;   // (read by the frame: heroLight is not built yet at the first call)
   {const r=fogRange();if(scene.fog){scene.fog.near=r[0];scene.fog.far=r[1];}}
   if(worldLights.dust)worldLights.dust.opacity=T.dust;
@@ -7935,10 +7967,10 @@ function applyGroundSurface(){
   if(GP.ctx){GP.ctx.clearRect(0,0,GP.S,GP.S);GP.dirty=true;GP.full=true;}
   trodClear();trailClear();
 }
-function applyRoadSurface(){
+function applyRoadSurface(only){   // (`only`: a road just laid, by a hex built while it snows)
   const w=RUN.weather,snowy=w==='snow'||w==='blizzard';
   if(snowy&&!texCache.snowRoad){const rt=(w==='blizzard'?texCache.snowDeep:texCache.snow).clone();rt.needsUpdate=true;rt.repeat.set(.25,.35);texCache.snowRoad=rt;}
-  for(const rm of roadMeshes){const m=snowy?texCache.snowRoad:texCache[rm.userData.tex||'road'];if(rm.material.map!==m){rm.material.map=m;rm.material.needsUpdate=true;}}
+  for(const rm of only||roadMeshes){const m=snowy?texCache.snowRoad:texCache[rm.userData.tex||'road'];if(rm.material.map!==m){rm.material.map=m;rm.material.needsUpdate=true;}}
 }
 /* set the weather — clear, light rain, a storm, or snow — dropping whatever fell before */
 function wxDrop(){
@@ -8842,35 +8874,37 @@ function addLight(l){
 function syncLightPool(){
   if(!LPOOL.lights.length)return;
   const px=player.x,pz=player.z,live=[];
-  for(const L of lanternLights)if(L.l.pooled)live.push([Math.hypot(L.l.position.x-px,L.l.position.z-pz),L.l]);
-  for(const l of LPOOL.extra)live.push([Math.hypot(l.position.x-px,l.position.z-pz),l]);
+  // by the distance to the light's EDGE, not to its heart: a nave's one great moonlight outranks a candle's end
+  for(const L of lanternLights)if(L.l.pooled)live.push([Math.hypot(L.l.position.x-px,L.l.position.z-pz)-L.l.distance,L.l]);
+  for(const l of LPOOL.extra)live.push([Math.hypot(l.position.x-px,l.position.z-pz)-l.distance,l]);
   live.sort((a,b)=>a[0]-b[0]);
   for(let i=0;i<LPOOL.N;i++){const p=LPOOL.lights[i],s=live[i];
     if(!s){if(p.intensity){p.intensity=0;p.position.y=-50;}continue;}
     const l=s[1];p.position.copy(l.position);p.color.copy(l.color);p.intensity=l.intensity;p.distance=l.distance;p.decay=l.decay;}
 }
+let LAMP_GLASS=null;   // (one amber material and one pane for every lantern there is)
+const lampGlass=()=>LAMP_GLASS||(LAMP_GLASS={m:new THREE.MeshBasicMaterial({color:0xf0a648}),g:new THREE.BoxGeometry(.18,.25,.18)});
 function makeLantern(x,z){
-  const gy=heightAt(x,z);
+  const gy=heightAt(x,z),clear=PATH.codex&&Math.hypot(x,z-44)<9;   // (the codex's stage: the light, and no post across what is being looked at)
   const ironM=mat('iron');
   const grp=new THREE.Group();
   grp.add(cyl(.05,.08,2.7,5,ironM,0,1.35,0));            // post
   const arm=box(.5,.05,.05,ironM,.22,2.62,0);grp.add(arm); // hook arm
-  const cage=box(.2,.28,.2,ironM,.42,2.4,0);grp.add(cage); // hanging cage
-  const core=new THREE.Mesh(new THREE.BoxGeometry(.11,.15,.11),
-    new THREE.MeshBasicMaterial({color:0xf0a648}));
+  // the lamp is GLASS between two iron caps: a flame inside a closed iron box is a black box
+  for(const y of[2.55,2.25])grp.add(box(.24,.05,.24,ironM,.42,y,0));
+  const G1=lampGlass(),core=new THREE.Mesh(G1.g,G1.m);
   core.position.set(.42,2.4,0);grp.add(core);              // the flame within
   grp.rotation.y=Math.random()*TAU;
   grp.position.set(x,gy,z);
-  world.add(grp);
-  addObstacle(x,z,.18,false,gy+2.7);
+  if(!clear){world.add(grp);addObstacle(x,z,.18,false,gy+2.7);}
   // warm halo + true light, flickered in updateAmbient
   const wx=x+Math.sin(grp.rotation.y)*0+.42*Math.cos(grp.rotation.y),
         wz=z-.42*Math.sin(grp.rotation.y);
-  addWisp(wx,gy+2.4,wz,0xf0a648,.4);
+  if(!clear)addWisp(wx,gy+2.4,wz,0xf0a648,.4);
   const l=new THREE.PointLight(0xe8913c,.8*RUN.lamp,8,2);                      // (by day a lantern barely shows)
   l.position.set(wx,gy+2.45,wz);
   addLight(l);
-  const hz=addHaze(wx,gy+2.4,wz,0xffd9a0,4.4,.2*RUN.lamp);
+  const hz=addHaze(wx,clear?-60:gy+2.4,wz,0xffd9a0,4.4,.2*RUN.lamp);
   lanternLights.push({l,ph:Math.random()*TAU,hz,base:.8*RUN.lamp,lamp0:.8});
 }
 
@@ -12042,18 +12076,21 @@ function smokePuff(x,y,z,n){
   }
 }
 const DECAL_MAX=42,decals=[];
-let decalGeo=null,decalMats=null;
+let decalGeo=null,decalMats=null;const DECAL_N=new THREE.Vector3(),DECAL_Z=new THREE.Vector3(0,0,1);
 function bloodDecal(x,z,s){
   // a stain that stays on the path until the oldest are reclaimed
   if(!decalGeo){
-    decalGeo=new THREE.CircleGeometry(1,8);
+    decalGeo=new THREE.CircleGeometry(1,14);
+    {const p=decalGeo.attributes.position;for(let i=1;i<p.count-1;i++){const k=i%2?1:.74+.2*((i*7)%5)/5;p.setXY(i,p.getX(i)*k,p.getY(i)*k);}p.setXY(p.count-1,p.getX(1),p.getY(1));}   // (a splash, not a plate)
     // linear-space values chosen to DISPLAY as deep wine (#5a0f22-ish)
     // after the renderer's sRGB encode brightens them
     decalMats=[0x1a0103,0x260105,0x0f0102].map(c=>new THREE.MeshBasicMaterial({
       color:c,transparent:true,opacity:.85,depthWrite:false}));
   }
   const m=new THREE.Mesh(decalGeo,decalMats[(Math.random()*3)|0]);
-  m.rotation.x=-Math.PI/2;m.rotation.z=Math.random()*TAU;
+  // it lies along the ground it fell on: dead level, half of it was under any slope
+  DECAL_N.set(heightAt(x-.5,z)-heightAt(x+.5,z),1,heightAt(x,z-.5)-heightAt(x,z+.5)).normalize();
+  m.quaternion.setFromUnitVectors(DECAL_Z,DECAL_N);m.rotateZ(Math.random()*TAU);
   m.position.set(x,heightAt(x,z)+.07+Math.random()*.004,z);
   s*=1.4; // read through the murk at 216p
   m.scale.set(s*(0.7+Math.random()*.6),s,1);
@@ -13034,6 +13071,7 @@ function gunGiving(){
 function adsWalk(){return gunHeld()&&(FPS.ads>.12||gunGiving());}
 
 /* ---------------- the player ---------------- */
+const BODY_STATES=['free','dead','roll','hurt','floored','falling','grabbed'];   // what happens to the MAN: a new weapon or a new view does not end these
 const player={
   rig:null,x:0,z:50,facing:0,
   hp:70,maxHp:70,marrow:0,      // seven hearts
@@ -13091,10 +13129,12 @@ const player={
   dropThrown(){if(this.katThrown){const m=this.katThrown.mesh;if(m.parent)m.parent.remove(m);this.katThrown=null;if(this.rig&&this.rig.weapon)this.rig.weapon.visible=true;}},
   rebuild(){
     this.dropThrown();dropBubbles();       // a swarm does not follow him into another loadout
-    if(this.rig)scene.remove(this.rig.root);
+    if(this.rig&&this.rig.gun)this.rig.bladeMesh.material.emissive.setHex(0);   // (a gun's steel is shared: the element does not stay in the one put away)
+    if(this.rig){scene.remove(this.rig.root);for(const c of this.rig.snowCuff||[])scene.remove(c.m);}   // (the snow's collars live in the world, not on the leg)
     this.rig=makeKnightRig(LOADOUT);
     if(this.rig.weapon&&!this.rig.gun&&!this.rig.bat&&LOADOUT.weapon!=='bow'&&LOADOUT.weapon!=='wand')foldRig(this.rig,this.rig.weapon);   // (the blade's furniture only: never his body)
     this.rig.smoothPose=true;
+    if(this.rig.gunModel&&this.rig.gunModel.warhead&&gunAmmo().mag<=0)this.rig.gunModel.warhead.visible=false;
     scene.add(this.rig.root);
     if(FPS.on&&this.state!=='dead'&&gunHeld()){this.rig.root.visible=false;FPS.hidRig=true;}   // (a gun puts the body away; a blade is masked by syncFpsRig)
     this.mats=[];
@@ -13106,7 +13146,7 @@ const player={
     this.bladeLight.position.set(0,this.weapon()==='bow'?.2:this.weapon()==='wand'?-1.0:-1.1,0);
     if(this.element){this.rig.bladeMesh.material.emissive.setHex(ELEMENTS[this.element].em);this.tintBlade(ELEMENTS[this.element].steel);}
     if(this.x!==undefined){this.rig.root.position.set(this.x,heightAt(this.x,this.z),this.z);this.rig.root.rotation.y=this.facing||0;}
-    if(this.state!=='free'&&this.state!=='dead'){this.state='free';G.slowMo=1;}
+    if(!BODY_STATES.includes(this.state)){this.state='free';G.slowMo=1;}
   },
   /* AN ARROW LEAVES THE BOW — and it is no longer a flat ruled line at
      chest height. Every shaft falls: horizontal speed is held and gravity
@@ -13239,7 +13279,7 @@ const player={
     if(CUT.on)return 'immune';          // not during an introduction: see CUT
     if(CODEX.on)return 'immune';        // nor in the codex, where she is only there to be swung at
     if(this.iframes()){AudioSys.parryTick();return 'iframe';}
-    if(this.hurtGrace>0)return 'immune';
+    if(this.hurtGrace>0||this.state==='falling')return 'immune';   // (already over the edge)
     this.hp-=dmg;
     this.hurtGrace=.7;
     G.hitstop=Math.max(G.hitstop,.06);G.camShake=Math.max(G.camShake,.25);
@@ -13289,7 +13329,7 @@ const player={
     if(this.state==='dead'||G.mode!=='play')return;
     if(this.iframes()||this.state==='floored')return;
     const res=this.takeHit(dmg,fx,fz,false,'bone');
-    if(res==='dead'||res==='iframe'||res==='immune')return;
+    if(res==='dead'||res==='iframe'||res==='immune'||this.state==='grabbed')return;
     const dx=this.x-fx,dz=this.z-fz,l=Math.hypot(dx,dz)||1;
     this.state='floored';this.t=0;
     this.vx=dx/l*8.5;this.vz=dz/l*8.5;
@@ -13475,7 +13515,8 @@ const player={
       }
       else{clashSparks(stone.x,heightAt(stone.x,stone.z)+1.1,stone.z,stone.stone?14:8);
         if(stone.stone)markStone(stone.x,stone.z,opts.trail||'sweep',opts.dir);}                                // a wall: the edge scores the stone
-      if(!(stone.o&&(stone.o.tree||stone.o.wood))&&!(stone.o&&breakables.some(b=>b.obs===stone.o)))AudioSys.clang(!stone.o||stone.o.seg||stone.o.r>1?'wall':stone.o.stone?'stone':'metal');   // (a breakable already spoke for itself: stone for a grave, oak for a pew)G.camShake=Math.max(G.camShake,stone.stone?.3:.14);G.hitstop=Math.max(G.hitstop,stone.stone?.08:.04);G.vibr(stone.stone?[30,20,40]:20);
+      if(!(stone.o&&(stone.o.tree||stone.o.wood))&&!(stone.o&&breakables.some(b=>b.obs===stone.o)))AudioSys.clang(!stone.o||stone.o.seg||stone.o.r>1?'wall':stone.o.stone?'stone':'metal');   // (a breakable already spoke for itself: stone for a grave, oak for a pew)
+      G.camShake=Math.max(G.camShake,stone.stone?.3:.14);G.hitstop=Math.max(G.hitstop,stone.stone?.08:.04);G.vibr(stone.stone?[30,20,40]:20);
       // ...but whatever stands BETWEEN the blade and the stone is cut on the
       // way: the swing only stops at the wall, it doesn't pass through a
       // horror to get there. The bounce comes after the reckoning below.
@@ -13483,7 +13524,9 @@ const player={
       clashed=true;
     }
     const stoneD=bounce?Math.hypot(bounce.x-this.x,bounce.z-this.z)+.15:Infinity;  // nothing beyond the wall is touched: a horror is in the way when its middle stands short of the stone
+    const dmg0=dmg,kb0=kb;
     for(const e of enemies){
+      dmg=dmg0;kb=kb0;                                   // (each body takes the swing's own weight: the ultra's x3 and the parry's half used to carry on to the next)
       if(e.hp<=0||(e.state==='dormant'||e.untouchable)||e.state==='scatter')continue;
       // a crow is only in blade-reach when it swoops low or is grounded
       if(e.crow&&e.y-heightAt(e.x,e.z)>2)continue;
@@ -13526,6 +13569,7 @@ const player={
       if(e.crow&&this.weapon()==='bat'&&e.batted){e.batted(this.facing);hitAny=true;continue;}
       if(this.reaperT>0&&!parry){
         if(e.boss)dmg=Math.round(dmg*2.6);      // the Warden only staggers under it
+        else if(e.warded){}
         else{reaperFinish(e,hv,this.facing);hitAny=true;continue;}
       }
       const preHp=e.hp;
@@ -14217,8 +14261,9 @@ const player={
       const DUR=.5,p=this.t/DUR;                                   // the point was chambered through the charge: it goes straight out
       if(foe&&p<.08)this.facing=angLerp(this.facing,Math.atan2(foe.x-this.x,foe.z-this.z),20*dt);
       if(p<.3){ // the lunge: a long low step behind the point — three metres of it
-        const pr={x:this.x+Math.sin(this.facing)*22*dt,z:this.z+Math.cos(this.facing)*22*dt};
-        pushOut(pr,.32);this.x=pr.x;this.z=pr.z;
+        // in steps of a sixtieth: at thirty frames one step is longer than a wall is thick
+        for(let i=0,n=Math.ceil(dt/.017);i<n;i++){const pr={x:this.x+Math.sin(this.facing)*22*dt/n,z:this.z+Math.cos(this.facing)*22*dt/n};
+          pushOut(pr,.32);this.x=pr.x;this.z=pr.z;}
       }
       if(!this.sfxDone){this.sfxDone=true;AudioSys.heavySwing(this.element);G.glowFlash=.5;}
       if(!this.hitDone&&p>=.2){ // the point goes in: a narrow line, driven hard
@@ -14289,7 +14334,7 @@ const player={
         AudioSys.quake();G.camShake=Math.max(G.camShake,.7);G.hitstop=Math.max(G.hitstop,.06);G.vibr([60,30,90]);
         clashSparks(gx,gy+.1,gz,14);boneBurst(gx,gy+.1,gz,0x4a463a,12,2.4);
         const dmg=(this.chargeFull?30:24)*(this.weapon()==='sword'?1.25:1);
-        [0,-.42,.42].forEach((a,i)=>groundWave(gx,gz,this.facing+a,dmg,i*.05));   // three, fanned: one straight, one to either side
+        const met=new Set();[0,-.42,.42].forEach((a,i)=>groundWave(gx,gz,this.facing+a,dmg,i*.05,met));   // three, fanned: one straight, one to either side — and a body is thrown by ONE of them: near the blade all three overlapped, and three blows a cast held the Warden down till he died
       }
       if(p>=1)this.state='free';
     }
@@ -14623,7 +14668,7 @@ const player={
        `grabEsc` and lets go at one. See THE ARM. */
     else if(this.state==='grabbed'){
       this.vx=0;this.vz=0;this.sprinting=false;this.sprintT=0;
-      if(IN.swipe){this.grabEsc=(this.grabEsc||0)+.2;G.camShake=Math.max(G.camShake,.12);G.vibr(15);AudioSys.windup();}
+      if(IN.swipe||(gunHeld()&&IN.firePressed)){this.grabEsc=(this.grabEsc||0)+.2;G.camShake=Math.max(G.camShake,.12);G.vibr(15);AudioSys.windup();}
     }
     else if(this.state==='floored'){
       this.x+=this.vx*dt;this.z+=this.vz*dt;
@@ -14668,6 +14713,7 @@ const player={
     }
 
     // ---- pose ----
+    if(this.state!=='roll'&&r.ghostAt>0){this.dashGhost=0;dashGhost(r,0);}   // (thin only inside the dash, however it was left)
     r.armed=this.armed;
     // both hands stay planted on the grip whenever the blade is in play
     const bow=this.weapon()==='bow',kat=this.weapon()==='katana',wnd=this.weapon()==='wand';
@@ -14907,13 +14953,14 @@ function packSteer(e,dx,dz,dist){
    since the host). Only the host knows 'held' and 'down' (`isHost`); the
    Fallen One, the Unburied and the Bell-Called also know 'stagger'. */
 function isHost(e){return e instanceof Enemy;}
-function staggers(e){return !!e&&!e.crow&&(isHost(e)||e.kind==='angel'||e.kind==='ghoul'||e.kind==='hand'||e.kind==='skull');}
+function staggers(e){return !!e&&!e.crow&&!e.warded&&(isHost(e)||e.kind==='angel'||e.kind==='ghoul'||e.kind==='hand'||e.kind==='skull');}
 function alertPack(x,z,from){
   for(const e of enemies){
     if(e===from||e.hp<=0||e.state==='dead'||e.boss)continue;
     const d=Math.hypot(e.x-x,e.z-z);
     if(d>12)continue;
     if(e.state==='dormant'){if(!e.ambush&&d<8&&e.wake)e.wake();continue;}   // (the Wyrm lies 'dormant' too, and has no waking but its own)
+    if(!isHost(e))continue;
     if(e.state==='patrol'||e.state==='guard'||e.state==='return'){e.state='chase';e.t=0;continue;}
     if(e.state==='chase'&&d<7&&(e.startleCd||0)<=0){
       e.startleT=.34;e.startleCd=3.5;e.lookX=x;e.lookZ=z;
@@ -15025,11 +15072,13 @@ class Enemy{
     if(this.rig.heart){this.rig.heart.material.color.setHex(0x2a0a06);
       this.rig.heartOn=false;this.rig.heart.scale.setScalar(1);}
     this.rig.root.position.y=this.boss?heightAt(this.x,this.z):heightAt(this.x,this.z)-1.6; // under the soil
+    if(this.boss&&this.rig.eyes){this.eyeCue=false;this._eyeSaved=null;for(const e of this.rig.eyes){e.scale.setScalar(1);for(const c of e.children.slice())if(c.isSprite){e.remove(c);c.material.dispose();}}}
     if(this.boss)this.facing=0;                  // kneeling, facing the south door
     if(this.rig.eyes)for(const e of this.rig.eyes)
       e.material.color.setHex(this.boss?0x551815:this.caster?0x577a35:this.zombie?0xcfd9b8:this.frost?0x8fd0ff:0x2c4a42);
     if(this.frost)this.encase();
-    if(this.shade){this.rig.root.visible=false;this.flasks=SHADE.FLASKS;}
+    if(this.shade){this.rig.root.visible=false;this.flasks=SHADE.FLASKS;this.engaged=false;}
+    if(this.boss&&this.rig.eyes)for(const e of this.rig.eyes){e.scale.setScalar(1);for(const c of e.children.slice())if(c.isSprite){e.remove(c);c.material.dispose();}}   // (the rage goes out of its eyes: it stacked with every death)
   }
   /* THE FROSTBOUND's lump of ice and its drift: children of the root (so
      whatever takes the body takes them) and `lodKeep`. It stands, not
@@ -15070,7 +15119,7 @@ class Enemy{
       else if(this.big){boneBurst(this.x,y,this.z,0x8a7f66,7,1.5);smokePuff(this.x,y,this.z,2);}
       else boneBurst(this.x,y,this.z,0xcfc4a3,6,2.2);}
     if(this.state==='dormant')this.wake();
-    if(this.state==='flask'){this.state='chase';this.t=0;}   // (the Shade: a blow spills the flask)
+    if(this.state==='flask'||((this.state==='patrol'||this.state==='guard'||this.state==='return')&&!G.bossActive)){this.state='chase';this.t=0;}   // (the Shade: a blow spills the flask; and anything struck, from however far, comes)
     if(this.boss){$('bossfill').style.width=clamp(this.hp/this.maxHp*100,0,100)+'%';}
     if(this.hp<=0){this.die();return;}
     this.poise+=poise;
@@ -15236,6 +15285,8 @@ class Enemy{
     this.chillT=Math.max(0,this.chillT-dt);
     const baseSpeed=this.speed;
     const frozen=this.chillT>0&&this.hp>0&&!['dormant','rise','dead','scatter','down','held'].includes(this.state);
+    if(frozen)this.t-=dt;                                                       // (its state's clock stands still with it: a blow frozen in the windup has the whole of its tell left)
+    if(this.mound&&this.state!=='rise'){scene.remove(this.mound);this.mound.geometry.dispose();this.mound=null;}   // (struck down half way out of the ground)
     if(this.chillT>0){
       this.speed=0;
       if(Math.random()<dt*5)
@@ -15964,7 +16015,7 @@ class FallenAngel{
     spawnElemDrop(this.x,this.z,'health');
     boneBurst(this.x,1.2,this.z,0x3a2a44,16,3);
   }
-  begin(a){this.state=a;this.t=0;this.hitDone=false;AudioSys.windup();}
+  begin(a){this.state=a;this.t=0;this.hitDone=false;this.fan2=false;this.haloHot=0;AudioSys.windup();}
   update(dt){
     const P=player,r=this.rig;
     this.t+=dt;this.chillT=Math.max(0,this.chillT-dt);
@@ -16097,9 +16148,9 @@ class FallenAngel{
     if(r.haloM.emissive.getHex()===0x000000)r.haloM.emissive.setHex(0x2a2210);
   }
 }
-function summonAngel(){
+function summonAngel(at){
   const a=Math.random()*TAU;
-  const p={x:player.x+Math.cos(a)*8,z:player.z+Math.sin(a)*8};
+  const p=at?{x:at.x,z:at.z}:{x:player.x+Math.cos(a)*8,z:player.z+Math.sin(a)*8};
   constrain(p,false);
   if(cathDist(p.x,p.z)<4)pushOutOfCath(p,4);
   const e=new FallenAngel(p.x,p.z);enemies.push(e);
@@ -16935,7 +16986,7 @@ class FogWraith{
 let _wraithCd=6;
 function wraithTick(dt){
   const fog=RUN.weather==='fog'&&!XF.on&&!CODEX.on&&!DEF.on;
-  let n=0;for(const e of enemies)if(e.kind==='wraith'&&e.hp>0){if(!fog)e.leave();else n++;}
+  let n=0;for(const e of enemies)if(e.kind==='wraith'&&e.hp>0){if(!fog){if(!CODEX.on)e.leave();}else n++;}
   if(!fog||CUT.on||G.mode!=='play'||player.state==='dead')return;
   _wraithCd-=dt;
   if(n<WRAITH.MAX&&_wraithCd<=0){_wraithCd=WRAITH.CD*(.7+Math.random()*.6);
@@ -17030,7 +17081,7 @@ class RavineWyrm{
     if(this.state==='dead')return;
     this.hp=0;this.go('dead');this.untouchable=true;this.engaged=false;
     shedMarrow(this,this.marrow);G.kills=(G.kills||0)+1;
-    AudioSys.wyrmRoar();AudioSys.quake();G.camShake=Math.max(G.camShake,.8);G.hitstop=Math.max(G.hitstop,.25);
+    AudioSys.bossMusic(0);AudioSys.wyrmRoar();AudioSys.quake();G.camShake=Math.max(G.camShake,.8);G.hitstop=Math.max(G.hitstop,.25);
     setTimeout(()=>bannerShow('THE WYRM IS STILL','the cut is quiet'),900);
     spawnElemDrop(this.hx,this.hz,'health');spawnElemDrop(this.hx+1,this.hz+.5);
   }
@@ -17228,7 +17279,8 @@ class Hanged{
     this.state='hang';this.t=0;this.untouchable=false;this.y=this.by-.25;this.hitDone=false;this.flashUntil=0;this.crumbled=false;this.exposed=0;this.biteT=0;
   }
   spheres(){if(this.hp<=0)return [];const hy=this.state==='hang'?this.y-1.1:heightAt(this.x,this.z)+(this.state==='crawl'?.4:.8);return [{x:this.x,y:hy,z:this.z,r:.45,head:false}];}
-  reset(){}
+  reset(){if(this.hp<=0)return;if(player.grabbedBy===this){player.grabbedBy=null;player.grabY=0;}
+    this.x=this.homeX;this.z=this.homeZ;this.hp=this.maxHp;this.state='hang';this.t=0;this.exposed=0;}
   scatter(){}
   flash(){this.flashUntil=G.time+.11;for(const m of this.mats)m.emissive.setHex(0xffffff);}
   takeHit(dmg,poise,fx,fz,kb){
@@ -17981,9 +18033,10 @@ class BoneHand{
         if(hl>.4){this.x+=hx/hl*Math.min(hl*4,4.2)*dt;this.z+=hz/hl*Math.min(hl*4,4.2)*dt;
           this.facing=Math.atan2(hx,hz);this.walk+=dt*5;}
         else curl=.75;
-        if(dist<14&&G.mode==='play'){this.begin('stalk');this.engaged=true;this.cool=.7;}
+        if(dist<14&&G.mode==='play'&&!G.bossActive){this.begin('stalk');this.engaged=true;this.cool=.7;}
         break;}
       case 'stalk':{
+        if(G.bossActive){this.begin('wait');this.engaged=false;break;}
         faceP(6);
         const l=dist||1;
         const v=this.speed*(solo?1.5:1)*sp;
@@ -18045,7 +18098,7 @@ class BoneHand{
         break;}
     }
     if(this.state!=='dead'&&this.state!=='rise'){
-      const pr={x:this.x,z:this.z};pushOut(pr,this.radius);constrain(pr,G.bossActive);
+      const pr={x:this.x,z:this.z};pushOut(pr,this.radius);constrain(pr,false);
       this.x=pr.x;this.z=pr.z;
       r.root.position.y=gy;
     }
@@ -18123,10 +18176,12 @@ class GiantSkull{
     return clamp((hh/hm*.55)+(Math.max(0,this.hp)/this.maxHp*.45),0,1);
   }
   reset(){
+    if(this.jawGone){if(this.state!=='dead')this.die();return;}
     this.x=this.homeX;this.z=this.homeZ;this.hp=this.maxHp;this.poise=0;
     this.state='wait';this.t=0;this.y=heightAt(this.x,this.z)+(this.phase===1?SKULL_HIGH:SKULL_LOW);
-    this.crumbled=false;this.rig.root.visible=true;this.engaged=false;this.untouchable=this.phase===1;
+    this.crumbled=false;this.rig.root.visible=true;this.engaged=false;this.untouchable=false;
   }
+  get warded(){return this.hp>0&&(this.phase===1||this.handsLeft()>0);}
   flash(){this.flashUntil=G.time+.11;this.popUntil=G.time+.035;for(const m of this.mats)if(m.emissive)m.emissive.setHex(0xffffff);}
   scatter(){}
   takeHit(dmg,poise,fx,fz,kb){
@@ -18192,7 +18247,7 @@ class GiantSkull{
         this.y=gy-2.2+(HIGH-(gy-2.2))*q;
         this.roll=(1-q)*1.4;jawWant=.1+q*.5;faceP(2.4);
         if(!this.sfxDone&&this.t>.2){this.sfxDone=true;AudioSys.skullShriek();}
-        if(this.t>=2.8){this.begin('float');this.cool=1.4;}
+        if(this.t>=2.8){this.untouchable=false;this.begin('float');this.cool=1.4;}
         break;}
       case 'gape':{ // the hands are gone: it comes down, mouth opening
         const q=easeInOut(Math.min(1,this.t/1.8));
@@ -18207,7 +18262,7 @@ class GiantSkull{
         const hx=this.homeX-this.x,hz=this.homeZ-this.z,hl=Math.hypot(hx,hz);
         if(hl>.5){this.x+=hx/hl*5*dt;this.z+=hz/hl*5*dt;this.facing=Math.atan2(hx,hz);}
         jawWant=.06;
-        if(dist<15&&G.mode==='play'){this.begin('float');this.engaged=true;this.cool=1.2;}
+        if(dist<15&&G.mode==='play'&&!G.bossActive){this.begin('float');this.engaged=true;this.cool=1.2;}
         break;}
       case 'float':{ // it keeps its distance and watches, jaw working
         faceP(this.phase===1?4:6);
@@ -18221,7 +18276,7 @@ class GiantSkull{
         this.x+=-dz/l*Math.sin(G.time*.5)*1.4*dt;this.z+=dx/l*Math.sin(G.time*.5)*1.4*dt;
         jawWant=.18+Math.sin(G.time*5.5)*.14;                        // the chatter
         this.cool-=dt;
-        if(dist>34){this.begin('wait');this.engaged=false;break;}
+        if(dist>34||G.bossActive){this.begin('wait');this.engaged=false;break;}
         if(this.cool<=0&&G.mode==='play'&&!cutSubject(this)){   // (nothing new while it is being introduced: see CUT)
           if(this.phase===1)this.begin('shriek');
           else this.begin(dist<4.6?'bite':'chomp');
@@ -18293,7 +18348,7 @@ class GiantSkull{
     if(this.state!=='wake'&&this.state!=='gape'&&this.state!=='jawoff'&&this.state!=='throe'&&this.state!=='dead')
       this.y+=(wantY-this.y)*Math.min(1,4*dt);
     if(this.state!=='dead'){
-      const pr={x:this.x,z:this.z};constrain(pr,G.bossActive);this.x=pr.x;this.z=pr.z;
+      const pr={x:this.x,z:this.z};constrain(pr,false);this.x=pr.x;this.z=pr.z;
     }
     r.root.position.set(this.x,this.y,this.z);
     r.root.rotation.set(pitch,this.facing,this.roll);
@@ -18775,10 +18830,10 @@ function groundTintAt(x,z){
    outward off the front with real weight, tumble, land, bounce once and
    lie where they fall; the torn strip stays. It hits what it runs over. */
 let waveMat=null;
-function groundWave(x,z,facing,dmg,delay){
+function groundWave(x,z,facing,dmg,delay,hitSet=new Set()){
   const fx=Math.sin(facing),fz=Math.cos(facing),LIFE=.38;              // five metres, then it's spent
   const rx=Math.cos(facing),rz=-Math.sin(facing);                       // the front's right-hand
-  let px=x,pz=z,life=-delay,dustT=0,scarD=0,clodD=0,mesh=null,mat=null,tint=null,topM=null,earthM=null;const hitSet=new Set();
+  let px=x,pz=z,life=-delay,dustT=0,scarD=0,clodD=0,mesh=null,mat=null,tint=null,topM=null,earthM=null;
   const H=1.0,R=1.05;
   const build=()=>{
     tint=groundTintAt(px,pz);
@@ -19285,7 +19340,7 @@ function updateExecMark(){
    with everything they do, throwing light of their own. They carry it until
    it kills them, which it very often does. */
 function fireBite(e){
-  if(!e||e.hp<=0)return;
+  if(!e||e.hp<=0||e.warded)return;
   AudioSys.fireHit();
   e.fireHits=(e.fireHits||0)+1;
   e.burnT=Math.max(e.burnT||0,4);e.burnTick=Math.min(e.burnTick||0,.3);
@@ -19522,6 +19577,18 @@ function respawnWorld(){
     if(e.hp<=0){scene.remove(e.rig.root);enemies.splice(i,1);continue;}
     e.reset();e.burnT=0;e.fireHits=0;dowseFlames(e);
   }
+  fieldGoal();
+}
+/* THE CATHEDRAL NEVER ASKS FOR MORE THAN THERE IS. The host is finite and
+   the fallen stay fallen, so marrow lost for good (a second death before
+   the first was reclaimed) could leave the field short of the thousand,
+   with the door shut for ever and nothing to say so. */
+function fieldGoal(){
+  if(G.cathedralOpen||PATH.on||DEF.on)return;
+  let n=player.marrow+(G.marrowDrop?G.marrowDrop.amount:0);
+  for(const m of MARROW.motes)n+=m.v;
+  for(const e of enemies)if(e.hp>0&&!e.boss&&e.kind!=='wraith')n+=e.marrow||0;
+  if(n<G.marrowGoal){if(G.marrowGoal-n>20)toast("the cathedral asks for less: "+n);G.marrowGoal=n;}
 }
 
 /* ---------------- the sealed cathedral & the boss ---------------- */
@@ -20059,6 +20126,8 @@ let lockMarker=null;
 // unless one of you is in the portal, which looks both ways
 function inNave(x,z){return cathDist(x,z)<0;}
 function lockReach(e){
+  // ...nor through the castle's: the straight line, walked against the camera's own table of its stone
+  if(PATH.castle&&!PATH.castle.dead&&!castleStone(e.x,e.z-PATH.castle.zc)){const q=castleWalk(player.x,player.z,e.x,e.z);if(q[0]!==e.x||q[1]!==e.z)return false;}
   const pi=inNave(player.x,player.z),ei=inNave(e.x,e.z);
   if(pi===ei)return true;
   const door=(q)=>{const zl=q.z-cathZ(q.z),az=PATH.on?Math.abs(zl):zl;return Math.abs(q.x)<2.4&&az>HL-1.5&&az<HL+WALLT+3;};
@@ -20088,7 +20157,7 @@ function lockCands(){
   // back again. The heap is still the horror you are fighting.
   return enemies
     .filter(e=>e.hp>0&&e.state!=='dormant'&&e.state!=='rise'&&!e.untouchable
-      &&Math.hypot(e.x-player.x,e.z-player.z)<15&&lockReach(e))
+      &&Math.hypot(e.x-player.x,e.z-player.z)<(e===G.lockTarget?16.5:15)&&lockReach(e))   // (a little slack for the one already held, or it flickers at the edge)
     .sort((a,b)=>lockScore(a)-lockScore(b));
 }
 // how much the eye wants a horror: its distance, plus a penalty for standing
@@ -20257,7 +20326,7 @@ const GUNS=[
   {key:'m4',name:'m4a1',cal:'556',mag:30,dmg:16,head:2.2,rof:.09,auto:true,gap:5,sp:{hip:.028,walk:.02,shot:.016},
     sway:{idle:.0035,rate:1.2,look:.0009,walk:.012,bob:.009},rec:{cam:.024,yaw:.01,back:.04,up:.6,side:.18,recover:12,settle:.5},
     poise:1.1,kb:.7,reload:2.1,adsFov:46,adsSpeed:10,range:70,
-    note:'the rifle, 5.56mm: thirty at eleven a second, four to a hollow and two if they are in the skull — which a 5.56 takes off. steadier than the spray and it hits harder; the middle of everything'},
+    note:'the rifle, 5.56mm: thirty at eleven a second, six to a hollow and two if they are in the skull — which a 5.56 takes off. steadier than the spray and it hits harder; the middle of everything'},
   {key:'spas',name:'spas-12',cal:'12g',mag:8,dmg:9,head:1.6,rof:.7,auto:false,pump:true,shake:2.2,pellets:8,pellet:.048,pelletAds:.03,gap:14,sp:{hip:.02,walk:.01,shot:.03},
     sway:{idle:.005,rate:1.0,look:.0012,walk:.016,bob:.011},rec:{cam:.11,yaw:.02,back:.11,up:1.2,side:.3,recover:5,settle:.5},
     poise:4,kb:2.2,reload:2.4,adsFov:56,adsSpeed:8,range:22,
@@ -21353,9 +21422,8 @@ function buildGunModel(key,o){o=o||{};
        -0.26, a quarter of the way down from the middle; on the bracket it
        sits at -0.58, down where a launcher's body belongs. Every RPG
        carries its glass high on a bracket for exactly this reason. */
-    g.add(vmOct(.030,.044,.052,M.gunD,0,.068,-.05));                     // the bracket
-    g.add(vmOct(.020,.012,.062,M.gunD,0,.088,-.05));                     // and the rail on top of it
     g.add(iron);const rd=sightRedDot(.092,-.05),ac=sightAcog(.092,-.05);g.add(rd);g.add(ac);
+    for(const q of[rd,ac]){q.add(vmOct(.030,.044,.052,M.gunD,0,.068,-.05));q.add(vmOct(.020,.012,.062,M.gunD,0,.088,-.05));}   // the bracket and its rail: they come with the glass
     hands(0,-.065,.03);if(o.hands){g.foreHand=vmBox(.048,.05,.05,M.glove,-.005,-.02,-.14);g.add(g.foreHand);}
     grip.position.set(0,-.02,-.14);muzzle.position.set(0,.02,-.62);
     g.flash=gunFlash(g,0,.02,.4);                                        // the flash is the BACKBLAST
@@ -21464,7 +21532,7 @@ function raySphere(o,d,s){
 // a horror the eye can settle a shot on: up, alive, whole, and not behind a wall
 function shootable(e){
   return e.hp>0&&e.state!=='dormant'&&e.state!=='scatter'&&e.state!=='dead'&&!e.untouchable
-    &&!(e.state==='rise'&&e.t<1.1)&&lockReach(e);
+    &&!(e.state==='rise'&&e.t<1.1);
 }
 // where the thing IS: its skull, its trunk, its hips, and each of its limbs — a sphere each, off the rig's own bones
 function gunSpheres(e){
@@ -21521,6 +21589,10 @@ function hitscan(o,d,range){
   for(const ob of obstacles){
     if(ob.brk)continue;                                     // a breakable's own entry answers for it, below
     if(ob.seg){
+      if(ob.r>1){   // a BLOCK, not a wall (the gatehouse, the keep): its faces, not its centre line
+        const L=Math.hypot(ob.bx-ob.ax,ob.bz-ob.az)||1,sx=(ob.bx-ob.ax)/L,sz=(ob.bz-ob.az)/L,px=o.x-(ob.ax+ob.bx)/2,pz=o.z-(ob.az+ob.bz)/2;
+        let t0=0,t1=1e9;for(const [p,v,h] of [[px*sx+pz*sz,ux*sx+uz*sz,L/2+(ob.r>2?ob.r:0)],[-px*sz+pz*sx,-ux*sz+uz*sx,ob.r]]){if(Math.abs(v)<1e-6){if(Math.abs(p)>h)t1=-1;continue;}const a=(-h-p)/v,b=(h-p)/v;t0=Math.max(t0,Math.min(a,b));t1=Math.min(t1,Math.max(a,b));}
+        const t=t0/dl;if(t1<t0||t0<=0||t>=bt||yAt(t)>ob.top)continue;bt=t;best={kind:'stone',o:ob,t};continue;}
       const ex=ob.bx-ob.ax,ez=ob.bz-ob.az,den=ux*ez-uz*ex;if(Math.abs(den)<1e-6)continue;
       const wx=ob.ax-o.x,wz=ob.az-o.z,t2=(wx*ez-wz*ex)/den,u=(wx*uz-wz*ux)/den;
       if(u<0||u>1||t2<0)continue;const t=t2/dl;if(t>=bt)continue;
@@ -21603,7 +21675,7 @@ function gunAimBase(o,steady){
     const sp=gunSpheres(foe),hd=sp.find(q=>q.head),bd=sp.find(q=>!q.head&&!q.limb)||sp[0];
     const want=lerp(GUN_HEAD_HIP,1,FPS.ads);
     const s=hd&&(steady?want>.5:Math.random()<want)?hd:bd;
-    return new THREE.Vector3(s.x-o.x,s.y-o.y,s.z-o.z).normalize();
+    if(s)return new THREE.Vector3(s.x-o.x,s.y-o.y,s.z-o.z).normalize();
   }
   return new THREE.Vector3(Math.sin(player.facing),0,Math.cos(player.facing));
 }
@@ -21830,6 +21902,8 @@ function rocketBurst(p,g,d){
      for a body caught in it, and NOTHING at all for a hole in the ground. */
   if(caught)hitMark(slew,false);
 }
+/* over the shoulder the muzzle stands a metre and more in front of him, and a hand to the right: a near foe is BEHIND the ray's start, a far one beside it. So the ray starts on his own centre line, at the muzzle's height; the tracer still leaves the muzzle. */
+function gunShoulderAt(o){o.x=player.x;o.z=player.z;return o;}
 function fireGun(){
   const g=gunOf(),A=gunAmmo(g);
   A.mag--;FPS.shotT=g.rof;FPS.kick=1;FPS.kickSide=rr3(-1,1);FPS.flashT=g.key==='deagle'?.08:.05;FPS.boltT=(g.bolt||g.pump)?0:99;
@@ -21844,7 +21918,7 @@ function fireGun(){
   G.camShake=Math.max(G.camShake,R.cam*4*(g.shake||1));G.glowFlash=Math.max(G.glowFlash||0,g.suppressed?.12:g.key==='deagle'?.7:.45);   // `shake`: the rifle and the shotgun throw the picture harder than their climb alone says
   const mp=muzzleWorld().clone();
   if(!g.rocket){if(!g.bolt&&!g.pump)ejectShell();smokePuff(mp.x,mp.y+.02,mp.z,1);}   // the brass (a bolt or a pump throws it when the action opens), and the smoke off the muzzle
-  const o=FPS.on?camera.position.clone():mp.clone();
+  const o=FPS.on?camera.position.clone():gunShoulderAt(mp.clone());
   const base=FPS.on?null:gunAimBase(o);
   if(g.rocket){smokePuff(mp.x,mp.y,mp.z,6);fireRocket(o,gunRay(coneNow(),base),g);FPS.lastHit='rocket';
     if(FPS.vm){const V=FPS.vm.guns.rpg;if(V.warhead)V.warhead.visible=false;}
@@ -21933,6 +22007,7 @@ function startReload(){
 function cancelReload(){
   if(!FPS.reloading)return;
   FPS.reloading=false;FPS.rlFade=RL_FADE;FPS.boltT=99;
+  if(FPS.rl&&FPS.rl.type==='rocket'&&gunAmmo().mag<=0){const h=w=>{if(w)w.visible=false;};FPS.rlFade=0;h(FPS.vm&&FPS.vm.guns.rpg.warhead);h(player.rig&&player.rig.gunModel&&player.rig.gunModel.warhead);}
   // (a rocket not yet seated is not in the tube: the warhead stays gone and
   //  the magazine stays empty, exactly as before the reload — nothing to undo)
 }
@@ -22060,7 +22135,7 @@ function syncFpsRig(){
      watch the ragdoll, and the crosshair and any scope with it. Put away
      once, on the way in; `updateGun` raises them again after a respawn. */
   const down=player.state==='dead'||G.mode==='dead';
-  if(down&&!FPS.downHud){FPS.downHud=true;if(FPS.vm)FPS.vm.visible=false;gunHudOff();document.body.classList.add('downed');}   // (and the shooter's buttons and ammo bar: nothing to press while you fall)
+  if(down&&!FPS.downHud){FPS.downHud=true;if(FPS.vm)FPS.vm.visible=false;gunHudOff();FPS.ads=0;FPS.adsOn=false;FPS.zoom=0;applyFov();document.body.classList.add('downed');}   // (and the shooter's buttons and ammo bar: nothing to press while you fall)
   else if(!down&&FPS.downHud){FPS.downHud=false;document.body.classList.remove('downed');}
 }
 function gunHudOff(){
@@ -22555,7 +22630,7 @@ function updateGunHud(){
          gap is that cone's real radius at that range seen from where the
          camera is, which is a different angle from the muzzle's. One ray
          a frame, and only with a gun in hand over the shoulder. */
-      const o=muzzleWorld().clone(),d=gunAimBase(o,true),h=hitscan(o,d,g.range);
+      const o=gunShoulderAt(muzzleWorld().clone()),d=gunAimBase(o,true),h=hitscan(o,d,g.range);
       /* WHERE TO PUT IT WHEN THE ROUND MEETS NOTHING. The round leaves
          LEVEL, and the field is near enough flat, so an unlocked shot at
          nothing runs the gun's whole range and the mark lands on the
@@ -22616,7 +22691,7 @@ function setPov(on){
   if(on){
     buildViewmodel();FPS.vm.visible=gunHeld();FPS.ads=0;FPS.adsOn=false;FPS.zoom=0;
     const P=player;
-    if(P.state!=='free'&&P.state!=='dead'&&P.state!=='roll'&&P.state!=='hurt'&&P.state!=='floored'&&P.state!=='falling'){
+    if(!BODY_STATES.includes(P.state)){
       P.state='free';P.t=0;G.slowMo=1;P.dropThrown();dropBubbles();}
     $('swipeHint').style.opacity=0;
     camera.rotation.order='YXZ';FPS.pitch=0;
@@ -22704,7 +22779,7 @@ function poseGunCarry(r,t,P){
 /* ---------------- HUD & messaging ---------------- */
 function updateHUD(){
   drawHearts();
-  $('marrowN').textContent=G.cathedralOpen?player.marrow
+  $('marrowN').textContent=G.cathedralOpen&&!PATH.on?player.marrow
     :player.marrow+' / '+G.marrowGoal;
   $('lowhp').style.animationPlayState=player.hp<player.maxHp*.3&&player.hp>0?'running':'paused';
   $('poison').style.opacity=player.poisonT>0?Math.min(1,player.poisonT/2):0;
@@ -22739,7 +22814,7 @@ function updateInteract(){
   const pr=$('prompt');
   promptAction=null;
   if(player.state==='free'&&G.mode==='play'){
-    if(DEF.on&&DEF.phase==='lull'&&DEF.round>0&&!CUT.on){promptAction={type:'defCall'};pr.textContent='call the next round now';}
+    if(DEF.on&&DEF.phase==='lull'&&DEF.round>0&&!CUT.on&&DEF.lullT<DEF_LULL-2){   /* (two seconds late: it comes up where an upright thumb is still striking) */promptAction={type:'defCall'};pr.textContent='call the next round now';}
     // the one thing left to touch: the altar, once the Warden falls
     if(G.bossDead&&altarGlow){
       if(Math.hypot(player.x-ALTAR[0],player.z-ALTAR[1])<2.4){
@@ -22753,7 +22828,7 @@ function updateInteract(){
 }
 function doInteract(){
   if(promptAction&&promptAction.type==='altar')endGame(true);
-  if(promptAction&&promptAction.type==='defCall'){DEF.called=true;AudioSys.tap();}
+  if(promptAction&&promptAction.type==='defCall'){DEF.called=true;AudioSys.tick();}
 }
 /* ======================= WHAT THE MARROW REMEMBERS =======================
    One record in this browser (`bp_lore`), across every run and mode:
@@ -22763,7 +22838,7 @@ function doInteract(){
    own tally is `G.felled`, read by the end screen. A horror's key is its
    codex key (`cxKeyOf`), so the codex can say what you have met. */
 const LORE=(()=>{let o={};try{o=JSON.parse(localStorage.getItem('bp_lore')||'{}');}catch(e){}
-  return Object.assign({met:{},felled:{},best:{}},o&&typeof o==='object'?o:{});})();
+  const ob=v=>v&&typeof v==='object'&&!Array.isArray(v)?v:{};o=ob(o);return {met:ob(o.met),felled:ob(o.felled),best:ob(o.best)};})();
 let loreDirty=false;
 function loreSave(){loreDirty=false;try{localStorage.setItem('bp_lore',JSON.stringify(LORE));}catch(e){}}
 function cxKeyOf(e){
@@ -22820,7 +22895,7 @@ let keepState='unknown';
 function keepAsk(){try{if(!navigator.storage||!navigator.storage.persist)return;
   navigator.storage.persisted().then(p=>p||navigator.storage.persist()).then(p=>{keepState=p?'kept':'best effort';}).catch(()=>{});}catch(e){}}
 function saveOut(){
-  const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&k.indexOf('bp_')===0&&k.indexOf('bp_tab_')!==0)o[k]=localStorage.getItem(k);}}catch(e){}
+  const o={};try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k&&(k.indexOf('bp_')===0||k===LOADOUT_KEY)&&k.indexOf('bp_tab_')!==0)o[k]=localStorage.getItem(k);}}catch(e){}
   if(loreDirty)o.bp_lore=JSON.stringify(LORE);
   const code=SAVE_TAG+btoa(unescape(encodeURIComponent(JSON.stringify(o))));
   const done=()=>toast('the save is copied: keep it somewhere safe');
@@ -22830,15 +22905,22 @@ function saveIn(){
   const code=(window.prompt('paste a save (it replaces this device\'s record)')||'').trim();if(!code)return;
   let o=null;try{if(code.indexOf(SAVE_TAG)!==0)throw 0;o=JSON.parse(decodeURIComponent(escape(atob(code.slice(SAVE_TAG.length)))));}catch(e){toast('that is not a save');return;}
   if(!o||typeof o!=='object'){toast('that is not a save');return;}
-  try{for(const k in o)if(k.indexOf('bp_')===0&&typeof o[k]==='string')localStorage.setItem(k,o[k]);}catch(e){toast('the save could not be written');return;}
+  try{for(const k in o)if((k.indexOf('bp_')===0||k===LOADOUT_KEY)&&typeof o[k]==='string')localStorage.setItem(k,o[k]);}catch(e){toast('the save could not be written');return;}
   toast('the save is loaded');setTimeout(()=>location.reload(),900);
 }
+// a path's reach is kept when the page may not come back (hidden, closed, restarted), not only at its end
+const marrowHeld=()=>player.marrow+(player.state==='dead'&&G.marrowDrop?G.marrowDrop.amount:0);   // (`die` lays it down before the end is counted)
+function pathKeep(won,secs){const hex=G.hexAt||0,L=loreBest(PATH.only?'ravine':'path',{hex,marrow:marrowHeld(),secs,won:!!won},(a,b)=>a.hex>b.hex||(a.hex===b.hex&&(a.marrow>b.marrow||(a.won&&!b.won))));
+  if(L.nb)G.bestKept=true;else if(G.bestKept&&L.b.hex===hex)L.nb=true;   // (kept once already on the way: it is still this run's)
+  return L;}
+function runKeep(){if(CODEX.on||(G.mode!=='play'&&G.mode!=='dead'))return;
+  if(PATH.on)pathKeep(false,Math.floor(G.playTime||0));else if(loreDirty)loreSave();}
 function recordFill(){
   const B=LORE.best,x=id=>$(id);
   x('rcPath').textContent=B.path?'hex '+B.path.hex+(B.path.won?' \u00b7 walked':''):'\u2014';
   x('rcRav').textContent=B.ravine?'hex '+B.ravine.hex+(B.ravine.won?' \u00b7 walked':''):'\u2014';
   x('rcField').textContent=B.field?'felled in '+fmtT(B.field.secs):'\u2014';
-  let d={};try{d=JSON.parse(localStorage.getItem('bp_defend_best')||'{}');}catch(e){}
+  const d=defBest(false);
   x('rcDef').textContent=d.round?'round '+d.round:'\u2014';
   let n=0;for(const k in LORE.felled)n+=LORE.felled[k];x('rcFelled').textContent=n;
   x('rcMet').textContent=Object.keys(LORE.met).length;
@@ -22874,21 +22956,22 @@ async function applyUpdate(){
   location.reload();
 }
 function endGame(won){
-  G.mode='victory';
-  const secs=Math.floor((performance.now()-G.runStart)/1000);
+  if(G.paused)setPaused(false);   // (paused on YOU DIED: the panel would stay up behind the end, and the sound asleep)
+  G.mode='victory';G.endT=performance.now();Input.freeMouse();AudioSys.bossMusic(0);
+  const secs=Math.floor(G.playTime||0);
   const mm=String(Math.floor(secs/60)).padStart(2,'0'),ss=String(secs%60).padStart(2,'0');
   const h2=$('victory').querySelector('h2');
   if(DEF.on){h2.textContent='The Mire Takes You';
     const b=defBest(true);
     if(loreDirty)loreSave();
     $('stats').innerHTML='round '+DEF.round+(DEF.phase==='lull'?' held':' — the '+(DEF.phase==='boss'?'boss':'wave')+' took you')+', in '+mm+':'+ss+'<br>'+
-      (DEF.kills||0)+' of the drowned put down &middot; '+(G.kills||0)+((G.kills||0)===1?' horror':' horrors')+' felled &middot; '+player.marrow+' marrow unspent<br>'+
-      (b.round>0?'<span style="opacity:.7">best: round '+b.round+' &middot; '+b.kills+' drowned</span>':'');}
+      (DEF.kills||0)+' of the drowned put down &middot; '+(G.kills||0)+((G.kills||0)===1?' horror':' horrors')+' felled &middot; '+marrowHeld()+' marrow unspent<br>'+
+      (b.round>0?'<span style="opacity:.7">best: round '+(+b.round)+' &middot; '+(+b.kills)+' drowned</span>':'');}
   else if(PATH.on){h2.textContent=won?'The Path Walked':'The Path Ends';
-    const hex=PATH.far-2,L=loreBest(PATH.only?'ravine':'path',{hex,marrow:player.marrow,secs,won:!!won},(a,b)=>a.hex>b.hex||(a.hex===b.hex&&a.marrow>b.marrow));
-    $('stats').innerHTML=(won?'six thousand marrow, in ':'the path took you at ')+mm+':'+ss+'<br>'+hex+' hexes walked &middot; '+(G.kills||0)+((G.kills||0)===1?' horror':' horrors')+' felled &middot; '+player.marrow+' marrow'+
+    const hex=G.hexAt||0,L=pathKeep(won,secs);
+    $('stats').innerHTML=(won?'six thousand marrow, in ':'the path took you at ')+mm+':'+ss+'<br>'+hex+' hexes walked &middot; '+(G.kills||0)+((G.kills||0)===1?' horror':' horrors')+' felled &middot; '+marrowHeld()+' marrow'+
       (felledLine()?'<br><span style="opacity:.75;font-size:.85em">'+felledLine()+'</span>':'')+
-      '<br><span style="opacity:.7">'+(L.nb?'the farthest yet':'best: hex '+L.b.hex+' &middot; '+L.b.marrow+' marrow')+'</span>';}
+      '<br><span style="opacity:.7">'+(L.nb?'the farthest yet':'best: hex '+(+L.b.hex)+' &middot; '+(+L.b.marrow)+' marrow')+'</span>';}
   else{h2.textContent='The Warden Falls';
   const L=loreBest('field',{secs,deaths:G.deaths},(a,b)=>a.secs<b.secs);
   $('stats').innerHTML=
@@ -22902,6 +22985,7 @@ function endGame(won){
   AudioSys.victory();
 }
 $('again').addEventListener('click',()=>gotoMode(modeOf(pageKey()),true));   // (the same way again, at once: see THE TITLE MENU)
+$('leave').addEventListener('click',()=>gotoMode(''));                        // (back to the title: a home-screen app has no other way there)
 
 /* ======================= MARROW, AS ESSENCE ========================
    A horror's marrow is no longer a number added the instant it dies. It
@@ -23023,7 +23107,7 @@ const CX_WX={clear:'no weather at all. Every tree and bush stands BARE — every
   snow:'light snow. The ground and the bodies whiten; every foot leaves a print in it — never on stone — and a body stands a little sunk in the drift.',
   blizzard:'heavy snow. What walks through it ploughs a furrow behind it rather than leaving prints, and snow settles on the pilgrim.',
   fog:'dense fog. You see about twenty metres and then nothing; the sky is gone into it, mist drifts along the ground, a lantern is a glow with no lamp in it, and every sound comes to you muffled. What is out there arrives out of the white.'};
-const CX_HOURS={sunrise:'the sun nine degrees up: long shadows thrown far off the feet, a cold pink sky, the lanterns still worth something.',
+const CX_HOURS={sunrise:'the sun nine degrees up: long shadows thrown far off the feet, a green and gold sky, the lanterns still worth something.',
   noon:'the sun high, the key light at its brightest, the ground shade nearly under the feet; a lantern hardly shows.',
   dusk:'the sun going: a warm low light, a shade that leans a long way off every body, lanterns coming up.',
   night:'the moon for a key light, the fog closing in, and every lantern, candle and marrow-glow at full.'};
@@ -23210,10 +23294,10 @@ function codexShow(ci,i){
   const tabs=$('cxTabs');tabs.innerHTML='';
   CODEX_CATS.forEach((c,j)=>{const d=document.createElement('div');d.textContent=c.name;if(j===ci)d.className='on';
     d.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();cxAudio();codexShow(j,0);});tabs.appendChild(d);});
-  const list=$('cxList');list.innerHTML='';
+  const list=$('cxList'),lt=list.scrollTop;list.innerHTML='';
   cat.items.forEach((q,j)=>{const d=document.createElement('div');d.textContent=q.name;if(j===i)d.className='on';
-    d.addEventListener('pointerdown',ev=>{ev.preventDefault();ev.stopPropagation();cxAudio();codexShow(ci,j);});list.appendChild(d);});
-  const on=list.children[i];if(on&&on.scrollIntoView)try{on.scrollIntoView({block:'nearest'});}catch(e){}
+    d.addEventListener('click',ev=>{ev.stopPropagation();cxAudio();codexShow(ci,j);});list.appendChild(d);});
+  list.scrollTop=lt;const on=list.children[i];if(on&&on.scrollIntoView)try{on.scrollIntoView({block:'nearest'});}catch(e){}
 }
 function cxAudio(){if(!CODEX.sound){CODEX.sound=true;try{AudioSys.start();AudioSys.layersStart();}catch(e){}}}
 function codexTick(dt){
@@ -23287,7 +23371,7 @@ function begin(){
   $('fade').style.opacity=0;
   const el=document.documentElement;
   if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
-  bannerShow(DEF.on?'THE MIRE':PATH.only?'THE RAVINE':'THE BONE PATH',DEF.on?'hold the house':'walk it to its end');
+  bannerShow(DEF.on?'THE MIRE':PATH.only?'THE RAVINE':'THE BONE PATH',DEF.on?'hold the house':PATH.on?'walk it to its end':'gather a thousand marrow');
   if(DEF.on)defStart();
 }
 /* THE TITLE MENU. Three ways in — the field, the path, the house — and the
@@ -23314,7 +23398,7 @@ const modeOf=k=>({'field':'','path:open':'path','path:ravines':'ravine','house':
 function menuRec(){const B=LORE.best;
   if(MENU.k==='field')return B.field?'best \u00b7 the Warden in '+fmtT(B.field.secs):'';
   if(MENU.k==='path'){const b=B[MENU.route==='ravines'?'ravine':'path'];return b?'best \u00b7 hex '+b.hex+' \u00b7 '+b.marrow+' marrow'+(b.won?' \u00b7 walked':''):'';}
-  if(MENU.k==='house'){let d={};try{d=JSON.parse(localStorage.getItem('bp_defend_best')||'{}');}catch(e){}return d.round?'best \u00b7 round '+d.round+' held':'';}
+  if(MENU.k==='house'){const d=defBest(false);return d.round?'best \u00b7 round '+d.round+' held':'';}
   const n=Object.keys(LORE.met).length;return n?n+' kinds of horror met':'';}
 function menuShow(){
   for(const el of document.querySelectorAll('#menuList .mi'))el.classList.toggle('on',el.dataset.k===MENU.k);
@@ -23331,7 +23415,7 @@ function menuGo(){
   if(want==='codex'){gotoMode('codex');return;}
   if(want===pageKey()){begin();return;}
   $('menuGo').textContent='\u2026';gotoMode(modeOf(want),true);}
-function menuPick(k){if(G.mode!=='title')return;if(k===MENU.k&&k!=='codex'){menuGo();return;}MENU.k=k;menuShow();AudioSys.tap&&AudioSys.tap();}
+function menuPick(k){if(G.mode!=='title')return;if(k===MENU.k&&k!=='codex'){menuGo();return;}MENU.k=k;menuShow();AudioSys.tick();}
 function menuInit(){ // the menu's first state: the page's own way when one was asked for by the address, else the last chosen (called once the world is built: only then is the page's own way known)
   let saved=null;try{saved=JSON.parse(localStorage.getItem('bp_menu')||'null');}catch(e){}
   const asked=/[?&]mode=(path|ravine|defend)/.test(location.search);
@@ -23607,7 +23691,7 @@ function cycleLoadout(k,d){
   if(k==='weapon'&&FPS.reloading&&gunHeld()){toast('reloading');return;}
   const list=(DEF.on&&k==='weapon')?HERO_OPTS.weapon.filter(o=>DEF.owned[o[0]]):HERO_OPTS[k];let i=list.findIndex(o=>o[0]===LOADOUT[k]);
   i=(i+d+list.length)%list.length;LOADOUT[k]=list[i][0];saveLoadout();
-  player.rebuild();if(k==='weapon'){gunOf();gunSwapped();}fillHero();
+  if(player.state!=='dead')player.rebuild();if(k==='weapon'){gunOf();gunSwapped();}fillHero();
 }
 function fillHero(){
   const gun=gunHeld();
@@ -23630,7 +23714,7 @@ document.querySelectorAll('#pause .arrow:not(.fld)').forEach(el=>el.addEventList
    game, the effects and the music switched, and any seed's field reached
    by its number */
 const HOUR_LIST=['sunrise','noon','dusk','night'],WX_LIST=WX_NAMES;
-const wxLabel=()=>({storm:'a storm',rain:'light rain',snow:'snowfall',blizzard:'a blizzard',summer:'summer'})[RUN.weather]||'clear';
+const wxLabel=()=>({storm:'a storm',rain:'light rain',snow:'snowfall',blizzard:'a blizzard',summer:'summer',fog:'dense fog'})[RUN.weather]||'clear';
 function cycleField(k,d){
   if(k==='hour'){const i=(HOUR_LIST.indexOf(RUN.time)+d+4)%4;applyTime(HOUR_LIST[i]);}
   else if(k==='weather'){const i=(WX_LIST.indexOf(RUN.weather)+d+WX_LIST.length)%WX_LIST.length;setWeather(WX_LIST[i]);}
@@ -23697,7 +23781,7 @@ function fillPause(){
   $('psGhoul').textContent=slain('ghoul')?'slain':enemies.some(e=>e.kind==='ghoul'&&e.engaged)?'awake':'sleeping';
   $('psWarden').textContent=G.bossDead?'slain':G.bossActive?'awake':'waiting';
   $('psCath').textContent=G.bossDead?'yours':G.cathedralOpen?'open':'sealed';
-  if($('psRun'))$('psRun').textContent=RUN.time+', '+wxLabel()+' · '+(PATH.on?'the path · hex '+Math.max(0,PATH.far-2):RUN.village);
+  if($('psRun'))$('psRun').textContent=RUN.time+', '+wxLabel()+' · '+(PATH.on?'the path · hex '+(G.hexAt||0):RUN.village);
   fillField();
 }
 function setPaused(on){
@@ -23705,11 +23789,13 @@ function setPaused(on){
   if(DEF.shopOpen)return;                                   // (the shop is its own pause)
   if(on===G.paused)return;
   G.paused=on;
+  if(on)Input.freeMouse();
   if(on)Input.releaseAll();     // no thumb survives the pause screen holding a direction
   $('pause').classList.toggle('on',on);
   if(on){fillPause();recordFill();}
   AudioSys.pause(on);
 }
+canvas.addEventListener('webglcontextlost',()=>setPaused(true));   // (a phone can take the picture away: the run waits, and three.js draws it again when the card comes back)
 $('pauseBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();setPaused(!G.paused);});
 $('btnResume').addEventListener('pointerdown',e=>{e.preventDefault();setPaused(false);});
 // the panels' tabs: one section shown at a time, remembered per panel
@@ -23718,7 +23804,12 @@ function panelTab(root,t){root.querySelectorAll('.tab').forEach(x=>x.classList.t
 for(const id of['pause','shop']){const r=$(id);if(!r)continue;
   r.addEventListener('pointerdown',e=>{const tb=e.target.closest('.tab');if(tb&&tb.dataset.t){e.preventDefault();e.stopPropagation();panelTab(r,tb.dataset.t);}});
   try{const t=localStorage.getItem('bp_tab_'+id);if(t&&r.querySelector('.tab[data-t="'+t+'"]'))panelTab(r,t);}catch(e){}}
-$('btnRestart').addEventListener('pointerdown',e=>{e.preventDefault();gotoMode(modeOf(pageKey()),true);});
+// what ends a run is asked for twice: the button itself says so, and forgets it in three seconds
+function sureBtn(id,fn){const el=$(id),was=el.textContent;let t=0;el.addEventListener('pointerdown',e=>{e.preventDefault();
+  if(t){clearTimeout(t);t=0;el.textContent=was;el.classList.remove('sure');runKeep();fn();return;}
+  el.textContent='Sure?';el.classList.add('sure');t=setTimeout(()=>{t=0;el.textContent=was;el.classList.remove('sure');},3000);});}
+sureBtn('btnRestart',()=>gotoMode(modeOf(pageKey()),true));
+sureBtn('btnLeave',()=>gotoMode(''));
 $('btnSaveOut').addEventListener('click',e=>{e.preventDefault();saveOut();});
 $('btnSaveIn').addEventListener('click',e=>{e.preventDefault();saveIn();});
 if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol))window.addEventListener('load',()=>{navigator.serviceWorker.register('sw.js').catch(()=>{});});   // the offline keeper (see KEPT ON THE DEVICE)
@@ -23838,6 +23929,7 @@ function frame(now){
     for(const e of enemies){
       if(G.mode==='play'||e.state==='dead')e.update(wdt);
       if(e.burnT>0&&e.hp>0&&!e.untouchable&&G.mode==='play')tickBurn(e,wdt);
+      else if(e.hp<=0&&(e.flames||e.fireHaze))dowseFlames(e);   // (killed by something else while it burned: the glow does not stay behind)
     }
     cutHold();                      // the thing being introduced stays in its shot
     updateLock();
@@ -23880,7 +23972,7 @@ function frame(now){
   { // the threat layer follows what is hunting you; the heart follows your life
     let th=0;
     if(G.mode==='play'&&!G.bossActive&&!CUT.on)for(const e of enemies){
-      if(e.hp<=0||e.boss||!['chase','windup','strike','recover','lurch','hover','plunge','lament','wingblade','retch','rake','burrowed','erupt'].includes(e.state))continue;
+      if(e.hp<=0||e.boss||!['chase','windup','strike','recover','lurch','hover','plunge','lament','wingblade','retch','rake','burrowed','erupt','float','gape','shriek','bite','circle','tell','dive','swipe'].includes(e.state))continue;
       const d=Math.hypot(e.x-player.x,e.z-player.z);
       if(d<16)th=Math.max(th,e.mini?1:Math.min(1,1.25-d/16));
     }

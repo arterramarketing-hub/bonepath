@@ -3973,6 +3973,69 @@ Known state of play:
   own: compiled code for a different library, larger shader chunk strings,
   a `Source` a texture. It is fixed, not growing.
 
+## The great review (December 2026)
+
+Thirteen reviewers read and played the game at once, each with one part of
+it. What they found and what was done, by what it taught:
+
+- **The marrow loop that never ended.** `shedMarrow` sent the oldest mote
+  home `while(MARROW.motes.length>MARROW.N)`, but going home does not
+  shorten the list until the mote arrives, and with every mote already on
+  its way it could find none: a rocket into a crowd froze the page. It is
+  a bounded `for` now. A `while` on a list must shorten that list.
+- **A `//` in the middle of a long line ate the rest of it.** The blade on
+  stone lost its shake, hitstop and buzz that way when a note was added in
+  the middle of the line (and an edit during this very review did the same
+  to the shop's prompt). Notes inside a line are `/* */`.
+- **`meleeHit` carried one body's sum to the next.** `dmg` and `kb` were
+  changed inside the loop (the ultra's threefold on the small, a parry's
+  half), so whoever stood second took the first one's figure. They are
+  reset at the head of each body.
+- **`rebuild()` freed him from anything.** Swapping a gun ended a grab, a
+  knockdown, a roll, and hung him in the air past the rim for ever.
+  `BODY_STATES` are what happens to the man, not to the weapon; `rebuild`
+  and `setPov` leave them alone.
+- **The pool of lights ranked by the middle of a lamp.** The nave's
+  moonlight reaches 22 metres and the candles 13, so from the door the
+  moonlight was the thirteenth nearest of thirteen and went out: the
+  Warden's entrance was half as bright as it was made. `syncLightPool`
+  ranks by the distance to a light's EDGE.
+- **Sound asked for while the clock sleeps all plays when it wakes.** With
+  the AudioContext suspended `currentTime` stands still, and a minute of
+  footsteps lands on one instant. `noise`, `tone` and the voices return
+  unless `ac.state==='running'`. The page's own hiding suspends it, and
+  every way back resumes whatever is not running (iOS says `interrupted`).
+- **Lanterns were black boxes.** The flame was a small box inside a closed
+  iron one. The lamp is lit glass between two caps, and in the codex the
+  posts by the stage are not raised (their light is: the pool never changes).
+- **Snow that tiles.** `grime`'s noise does not meet itself at the edge; on
+  ground laid in big tiles the seam was a grid of straight lines.
+  `grimeT` blends it with its own copy a tile over. A blizzard's dome is
+  the fog's own white sky, or it stood darker than the land.
+- **The record forgot most runs.** Only an ending wrote it, so closing the
+  page lost the walk; `runKeep` writes on pause-to-leave, hide and leave.
+  The hex kept is `G.hexAt`, the farthest STOOD on.
+- **The purse was counted after it was dropped.** `die` lays the marrow
+  down, then the end screen read an empty purse: 0 on every path and Mire
+  run. `marrowHeld()` counts what was laid down too.
+- **A field that could not be finished.** One purse of 850 lost for good
+  leaves margins of 5 to 160 marrow; two cannot reach a thousand.
+  `fieldGoal()` lowers the asking to what can still be had, at each waking.
+- **The tiger blade struck three times.** Its fronts overlap near the
+  blade; three hits and 12 poise a cast against the Warden's 11 held him
+  down till he died, for no hearts. One set of the struck, shared.
+- **`sw.js` kept a page for every address.** `?mode=`, `?go=1` and the rest
+  each stored another megabyte. One page is kept, under one key.
+- **A gun over the shoulder shot past the thing in front of it.** The ray
+  began at the muzzle, a metre ahead of him, at head height and (long guns)
+  a hand to the right: the Barrett hit a hollow dead ahead 0 times in 42.
+  `gunShoulderAt` starts it on his centre line. (Only moving it back along
+  the muzzle's own line was tried first and still missed.)
+- **The deploy only parsed.** A page that threw at its first line would have
+  gone live. `pages.yml` boots every mode of the stripped page first.
+- **The bot's lesson:** too many browsers at once make a harness lie. Three
+  at a time, and long timeouts.
+
 ## The long rules (CLAUDE.md as it stood on 2026-11-16)
 
     # BONEPATH — working notes for Claude
