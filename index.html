@@ -13034,7 +13034,239 @@ function dressBrute(rig,o){
 
 
 /* ---- THE DROWNED ---- */
+/* THE DROWNED, dressed: four bodies the bog gave back, and no two the same
+   shape. Common: a belly full of water over the belt, sloped shoulders, the
+   head hung over on one side, one arm longer than the other. Runner: all
+   shank and rib. Hulk: a barrel with a small head sunk in it. Mother: a
+   swollen thing hung with sacs, shell and her own hair.
+   Each joint is ONE mesh, every colour in its vertices (the light baked in
+   with them), so a body is twelve draws and one material. The geometry is
+   built once a kind and a make (`DROWN`), at unit scale, and the mesh takes
+   the body's size: any number may rise and nothing is built twice. */
+const DROWN=new Map();
+function drownGeo(kind,mk){
+  const id=kind+mk,had=DROWN.get(id);if(had)return had;
+  let q=7919*(mk+1)+kind.length*104729;const R=()=>(q=q*16807%2147483647)/2147483647,rr=(a,b)=>a+(b-a)*R();   // (its own dice: the world's are not touched)
+  const mir=mk&1?-1:1,buf={};let P=null,T=null,jit=.07;
+  const on=(k,t)=>{if(mir<0)k=k.endsWith('R')?k.slice(0,-1)+'L':k.endsWith('L')?k.slice(0,-1)+'R':k;P=buf[k]||(buf[k]={p:[],n:[],c:[],u:[]});T=t||null;};
+  const hx=h=>{const c=new THREE.Color(h).convertSRGBToLinear();return [c.r,c.g,c.b];};
+  const mix=(a,b,k)=>{k=k<0?0:k>1?1:k;return [a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];};
+  const mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],ss=(a,b,x)=>{x=(x-a)/(b-a);x=x<0?0:x>1?1:x;return x*x*(3-2*x);};
+  const ph=rr(0,6),blot=(x,y,z)=>.5+.5*Math.sin(x*11+ph+y*4)*Math.sin(y*9+ph*1.7-z*7);
+  // one face, turned to look away from `o`; `both` for a rag or a strand, seen from either side
+  const tri=(a,b,c,ca,cb,cc,o,ua,ub,uc,both)=>{
+    if(T){a=T(a);b=T(b);c=T(c);if(o)o=T(o);}
+    let ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz);if(l<1e-9)return;nx/=l;ny/=l;nz/=l;
+    if(o&&nx*((a[0]+b[0]+c[0])/3-o[0])+ny*((a[1]+b[1]+c[1])/3-o[1])+nz*((a[2]+b[2]+c[2])/3-o[2])<0){let t=b;b=c;c=t;t=cb;cb=cc;cc=t;t=ub;ub=uc;uc=t;nx=-nx;ny=-ny;nz=-nz;}
+    const k=1+(R()*2-1)*jit,put=(V,C,U,s)=>{for(let i=0;i<3;i++){const v=V[i];P.p.push(v[0]*mir,v[1],v[2]);P.n.push(nx*mir*s,ny*s,nz*s);P.c.push(C[i][0]*k,C[i][1]*k,C[i][2]*k);P.u.push(U[i][0],U[i][1]);}};
+    const f=mir>0,V=f?[a,b,c]:[a,c,b],C=f?[ca,cb,cc]:[ca,cc,cb],U=f?[ua,ub,uc]:[ua,uc,ub];
+    put(V,C,U,1);if(both)put([V[0],V[2],V[1]],[C[0],C[2],C[1]],[U[0],U[2],U[1]],-1);};
+  /* a hull of rings, [y, rx, rz, front, dx, dz, droop, back]: angle 0 is dead ahead, front and back swell apart, and `droop`
+     lets the front of the ring hang below its back, which is what a belly does. Returns the rings, for things laid on it */
+  const hull=(rs,col,o)=>{o=o||{};const n=o.n||8,pn=(o.ph||0),cf=typeof col==='function'?col:()=>col,Rg=[],Cc=[];
+    rs.forEach((r,ri)=>{const g=[],last=ri===rs.length-1;for(let j=0;j<n;j++){const a=(j+pn)/n*TAU,c=Math.cos(a),s=Math.sin(a);
+      let y=r[0]-(r[6]||0)*Math.max(0,c);if(o.jag&&last)y+=(j&1?1:-1)*o.jag*(.5+R());
+      g.push([s*r[1]+(r[4]||0),y,c*r[2]*(c>0?(r[3]||1):(r[7]||1))+(r[5]||0)]);}
+      Rg.push(g);Cc.push([r[4]||0,r[0],r[5]||0]);});
+    const C=Rg.map(g=>g.map((p,j)=>cf(p,j/n*TAU))),uv=(i,j)=>[j/n*(o.ru||2),rs[i][0]*2.2];
+    for(let i=0;i<Rg.length-1;i++)for(let j=0;j<n;j++){const k=(j+1)%n,A=Rg[i],B=Rg[i+1],oc=[(Cc[i][0]+Cc[i+1][0])/2,(Cc[i][1]+Cc[i+1][1])/2,(Cc[i][2]+Cc[i+1][2])/2];
+      tri(A[j],B[j],B[k],C[i][j],C[i+1][j],C[i+1][k],oc,uv(i,j),uv(i+1,j),uv(i+1,j+1),o.both);tri(A[j],B[k],A[k],C[i][j],C[i+1][k],C[i][k],oc,uv(i,j),uv(i+1,j+1),uv(i,j+1),o.both);}
+    const cap=(i,d,cc)=>{const g=Rg[i],m=[0,0,0];for(const p of g){m[0]+=p[0]/n;m[1]+=p[1]/n;m[2]+=p[2]/n;}const oc=Cc[i?i-1:1];m[1]+=d;
+      for(let j=0;j<n;j++){const k=(j+1)%n;tri(g[j],g[k],m,cc||C[i][j],cc||C[i][k],cc||cf(m,0),oc,uv(i,j),uv(i,j+1),uv(i,j));}};
+    if(o.a!==undefined)cap(0,o.a,o.ac);if(o.b!==undefined)cap(rs.length-1,o.b,o.bc);
+    return {Rg,rs,n,pn};};
+  // a point on a hull's own skin at angle `a` (0 ahead, + to the +x side) and height y, stood `off` proud of it
+  const at=(H,a,y,off)=>{const rs=H.rs;let i=0;const up=rs[1][0]>rs[0][0];while(i<rs.length-2&&(up?y>rs[i+1][0]:y<rs[i+1][0]))i++;
+    const t=Math.max(0,Math.min(1,(y-rs[i][0])/((rs[i+1][0]-rs[i][0])||1))),j=((a/TAU*H.n-H.pn)%H.n+H.n)%H.n,j0=Math.floor(j),f=j-j0,j1=(j0+1)%H.n;
+    const L=(p,s,k)=>[p[0]+(s[0]-p[0])*k,p[1]+(s[1]-p[1])*k,p[2]+(s[2]-p[2])*k],p=L(L(H.Rg[i][j0],H.Rg[i][j1],f),L(H.Rg[i+1][j0],H.Rg[i+1][j1],f),t);
+    return [p[0]+Math.sin(a)*off,p[1],p[2]+Math.cos(a)*off];};
+  // a ribbon through points, `w` its half-width at each, laid across `d`
+  const strip=(ps,w,col,d,both)=>{const cf=typeof col==='function'?col:()=>col,N=ps.length,e=i=>[[ps[i][0]-d[0]*w[i],ps[i][1]-d[1]*w[i],ps[i][2]-d[2]*w[i]],[ps[i][0]+d[0]*w[i],ps[i][1]+d[1]*w[i],ps[i][2]+d[2]*w[i]]];
+    for(let i=0;i<N-1;i++){const[a,b]=e(i),[c,g]=e(i+1),k0=cf(i/(N-1)),k1=cf((i+1)/(N-1)),u0=[.1,i*.2],u1=[.2,i*.2],v0=[.1,i*.2+.2],v1=[.2,i*.2+.2],o=both?null:[0,ps[i][1],0];
+      if(w[i]>0)tri(a,b,w[i+1]>0?g:c,k0,k0,k1,o,u0,u1,v1,both);if(w[i+1]>0)tri(a,g,c,k0,k1,k1,o,u0,v1,v0,both);}};
+  const taper=(a,b,r0,r1,n,col,c2,tip)=>{let d=[b[0]-a[0],b[1]-a[1],b[2]-a[2]];const l=Math.hypot(...d);d=d.map(v=>v/l);
+    const s=Math.abs(d[1])<.9?[0,1,0]:[1,0,0],x=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]];let e=x(d,s);const el=Math.hypot(...e);e=e.map(v=>v/el);const f=x(d,e);
+    const pt=(c,r,j)=>{const t=j/n*TAU,C=Math.cos(t)*r,S=Math.sin(t)*r;return [c[0]+e[0]*C+f[0]*S,c[1]+e[1]*C+f[1]*S,c[2]+e[2]*C+f[2]*S];},m=[(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2],U=[.1,.1];c2=c2||col;
+    for(let j=0;j<n;j++){const p=pt(a,r0,j),g=pt(a,r0,j+1);if(r1>0){const h=pt(b,r1,j),i=pt(b,r1,j+1);tri(p,h,i,col,c2,c2,m,U,U,U);tri(p,i,g,col,c2,col,m,U,U,U);if(tip)tri(h,i,b,tip,tip,tip,a,U,U,U);}else tri(p,g,b,col,col,c2,m,U,U,U);}};
+  const blob=(x,y,z,rx,ry,rz,col,n,top)=>hull([[y+ry*.62,rx*.72,rz*.72,1,x,z],[y-ry*.1,rx,rz,1,x,z],[y-ry*.7,rx*.62,rz*.62,1,x,z]],top?p=>mix(col,top,(p[1]-y)/ry+.4):col,{n:n||6,a:ry*.38,b:-ry*.3});
+  /* the colours, as seen */
+  const X={common:{skin:0x687760,belly:0x8c9076,bruise:0x4b3a54,end:0x35303c,rag2:0x2c2a26},
+    runner:{skin:0x8b9886,belly:0xa6ac98,bruise:0x6c5a72,end:0x54485a,rag:0x8d876e,rag2:0x3c392e},
+    hulk:{skin:0x8d9f8c,belly:0xcccba8,bruise:0x7a6090,end:0x63587a,rag:0x8d7650,rag2:0x5c5242},
+    mother:{skin:0x5d6a58,belly:0x84836c,bruise:0x4c2f4c,end:0x261f2a,rag:0x545041,rag2:0x22211b}}[kind];
+  const SK=hx(X.skin),BE=hx(X.belly),BR=hx(X.bruise),EN=hx(X.end),RG=hx(kind==='common'?[0x4a3c2c,0x38424a,0x57523f,0x4a2e2e][mk&3]:X.rag),R2=hx(X.rag2),
+    DK=hx(0x120c10),RAW=hx(0x6a2226),WE=hx(0x23260f),WL=hx(0x4a4f22),HR=hx(0x17140f),TH=hx(0x9c9474),SH=hx(0x9a9888);
+  const flesh=(p,e,y0,y1)=>{let c=mix(SK,BR,ss(.62,.95,blot(p[0],p[1],p[2]))*.8);if(e)c=mix(c,EN,ss(y0,y1,p[1])*e);return c;};
+  // the split: raw lips, a black middle, laid along the skin
+  const gash=(H,a0,y0,a1,y1,w)=>{const pts=k=>[0,.33,.67,1].map(t=>at(H,a0+(a1-a0)*t,y0+(y1-y0)*t+(t>.2&&t<.8?rr(-.012,.012):0),k)),d=Math.abs(y1-y0)>Math.abs(a1-a0)*.15?[Math.cos((a0+a1)/2),0,-Math.sin((a0+a1)/2)]:[0,1,0];
+    strip(pts(.007),[0,w,w*.9,0],RAW,d);strip(pts(.013),[0,w*.55,w*.5,0],DK,d);};
+  // a strand of weed: down the skin from (a,y0), then hanging free
+  const weed=(H,a,y0,y1,fall,w,col)=>{const p=[at(H,a,y0,.012),at(H,a+rr(-.12,.12),(y0+y1)/2,.02),at(H,a+rr(-.1,.1),y1,.024)],e=p[2];if(fall)p.push([e[0]+rr(-.02,.02),e[1]-fall*.55,e[2]+Math.cos(a)*.015],[e[0]+rr(-.03,.03),e[1]-fall,e[2]]);
+    strip(p,p.map((_,i)=>w*(i===p.length-1?0:1-.12*i)),t=>mix(col||WE,col?mul(col,1.7):WL,t*.6),[Math.cos(a),0,-Math.sin(a)],true);};
+  // a torn panel hung from a ring: a few tongues of cloth, each its own length
+  const tatter=(rx,rz,y,a0,a1,n,len,w,flare,col)=>{for(let i=0;i<n;i++){const a=a0+(a1-a0)*(n>1?i/(n-1):.5),s=Math.sin(a),c=Math.cos(a),L=len*rr(.6,1.15);
+    strip([[s*rx,y,c*rz],[s*(rx+flare*.6),y-L*.55,c*(rz+flare*.6)],[s*(rx+flare)+rr(-.02,.02),y-L,c*(rz+flare)]],[w,w*.95,w*rr(0,.5)],t=>mul(col,1.05-.55*t),[c,0,-s],true);}};
+  const quad=(a,b,c,d,ca,cb,cc,cd,o,both)=>{const U=p=>[p[0]*2,p[1]*2];tri(a,b,c,ca,cb,cc,o,U(a),U(b),U(c),both);tri(a,c,d,ca,cc,cd,o,U(a),U(c),U(d),both);};
+  // a lank of wet hair: off the crown, down the skull and past it
+  const lank=(H,a,y0,l,w,col)=>{const p=[at(H,a,y0+.03,-.01),at(H,a,y0-.06,.012),at(H,a,Math.max(.12,y0-l*.55),.016)],e=p[2];p.push([e[0]+rr(-.02,.02),y0-l,e[2]+rr(-.01,.015)]);
+    strip(p,[w*.7,w,w*.8,0],t=>mix(col,mul(col,2.2),.5*Math.sin(t*3)),[Math.cos(a),0,-Math.sin(a)],true);};
+  const face=(a,b,c,ca,cb,cc,o)=>tri(a,b,c,ca,cb,cc,o,[a[0],a[1]],[b[0],b[1]],[c[0],c[1]]);
+  const K={face,quad,lank,R,rr,on,mix,mul,ss,hull,at,strip,taper,blob,gash,weed,tatter,flesh,SK,BE,BR,EN,RG,R2,DK,RAW,WE,WL,HR,TH,SH,blot};
+  const eye=(kind==='mother'?drownMother:kind==='hulk'?drownHulk:kind==='runner'?drownRunner:drownCommon)(K,mk);
+  drownFar(K,{common:[.24,.23,.2,.2,.62,.07,.12],runner:[.2,.13,.15,.13,.52,.045,.11],hulk:[.37,.34,.3,.24,.62,.12,.10],mother:[.28,.35,.33,.27,.3,.06,.14,1]}[kind]);
+  const out={eyes:eye.map(e=>[e[0]*mir,e[1],e[2],e[3]]),jaw:eye.jaw?[eye.jaw[0]*mir,eye.jaw[1],eye.jaw[2],eye.jaw[3]*mir]:null,geo:{}};
+  for(const k in buf){const b=buf[k],g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));g.computeBoundingSphere();g.computeBoundingBox();out.geo[k]=g;}
+  DROWN.set(id,out);return out;
+}
+/* a limb each way: the arm (shoulder and forearm meshes), the leg (thigh and shin). `dx` stands the limb out from its
+   joint, which a swing about the joint never sees; every piece is closed at both ends, for when it comes off */
+function drownArm(K,sd,o){const{on,hull,taper,flesh,mul,ss,rr,EN}=K,S=sd>0?'R':'L',dt=(o.top||-.035)*sd,d0=(o.dx||0)*sd,d1=(o.dx1===undefined?o.dx||0:o.dx1)*sd,k=o.len||1,w=o.w,n=o.n||5;
+  on('arm'+S);
+  hull([[.045,w[0]*.6,w[0]*.75,1,dt],[-.03,w[0],w[0]*1.05,1,d0],[-.17,w[0]*.86,w[0]*.9,1,d0+(d1-d0)*.5],[-.355,w[1]*.92,w[1]*.92,1,d1]],
+    p=>mul(flesh(p,.35,-.1,-.4),.66+.42*ss(-.34,.04,p[1])),{n,a:.012,b:-.03});
+  if(o.sleeve)hull([[.05,w[0]*.68,w[0]*.86,1,dt],[-.02,w[0]*1.17,w[0]*1.2,1,d0],[o.sleeve,w[0]*1.18,w[0]*1.2,1,d0+(d1-d0)*.6]],p=>mul(K.RG,.5+.65*ss(-.22,.06,p[1])),{n,a:.014,jag:.035});
+  on('fore'+S);
+  const hy=-.32*k,hw=o.hand||.055,fl=o.finger||.13;
+  hull([[.03,w[1]*.85,w[1]*.85,1,d1],[-.11*k,w[2],w[2]*.95,1,d1],[-.25*k,w[2]*.74,w[2]*.72,1,d1],[-.33*k,w[2]*.6,w[2]*.56,1,d1]],p=>mul(flesh(p,.9,-.08*k,-.34*k),.95),{n,a:.02});
+  hull([[hy+.02,hw*.62,hw*.6,1,d1],[hy-.06,hw*1.08,hw*.62,1,d1,.004],[hy-.12,hw*.9,hw*.45,1,d1,.012]],p=>mul(EN,1.1),{n:5,b:-.005});
+  for(let i=0;i<3;i++){const x=(i-1)*hw*.68,l=fl*(i===0?.85:1.05)*rr(.9,1.1),a=[d1+x,hy-.105,.012],b=[d1+x*1.25,hy-.105-l*.55,.035],c=[d1+x*1.35,hy-.105-l,.012+l*.1];
+    if(o.claw){taper(a,b,hw*.3,hw*.24,3,mul(EN,1.1),EN);taper(b,c,hw*.24,0,3,EN,mul(EN,.4));}else taper(a,c,hw*.34,0,3,mul(EN,1.15),mul(EN,.5));}
+  taper([d1-sd*hw*.8,hy-.05,.02],[d1-sd*hw*1.35,hy-.05-fl*.75,.055],hw*.32,0,3,EN,mul(EN,.5));}
+function drownLeg(K,sd,o){const{on,hull,taper,flesh,mul,ss,EN,R2}=K,S=sd>0?'R':'L',w=o.w,d=(o.dx||0)*sd,n=o.n||5;
+  on('leg'+S);
+  hull([[.04,w[0]*.85,w[0]*.9,1,d*.7],[-.05,w[0],w[0]*1.05,1,d*.8],[-.24,w[0]*.82,w[0]*.88,1,d],[-.41,w[1]*.94,w[1]*.94,1,d]],p=>mul(flesh(p,.5,-.1,-.45),.55+.4*ss(.0,-.35,p[1])),{n,a:.01,b:-.03});
+  if(o.cloth)hull([[.03,w[0]*1.0,w[0]*1.05,1,d*.7],[-.08,w[0]*1.17,w[0]*1.2,1,d*.85],[o.cloth,w[0]*1.12,w[0]*1.14,1,d]],p=>mul(o.col||R2,1.1-.5*ss(-.1,-.38,p[1])),{n,jag:.04});
+  on('knee'+S);
+  hull([[.03,w[1]*.9,w[1]*.95,1,d],[-.10,w[2],w[2]*1.08,.9,d,-.012],[-.26,w[2]*.74,w[2]*.76,1,d,-.006],[-.38,w[2]*.66,w[2]*.75,1,d]],p=>mul(flesh(p,.9,-.10,-.4),.95),{n,a:.03});
+  const f=o.foot||[.062,.13];
+  hull([[-.33,f[0]*.8,f[0]*.9,1,d,0],[-.395,f[0]*.95,f[1]*.75,1.15,d+sd*.006,.025],[-.445,f[0]*1.12,f[1],1.25,d+sd*.012,.035]],p=>mul(EN,.75+.5*ss(-.45,-.33,p[1])),{n:5,ph:.5,b:0});}
+/* a head: the skull of a drowned man, sockets, the slack jaw on its own joint. `t` is how far it hangs over */
+function drownHead(K,o){const{on,hull,at,taper,strip,flesh,mul,mix,ss,BE,SK,BR,DK,TH,HR}=K,k=o.k||1,cz=Math.cos(o.t),sz=Math.sin(o.t),oy=o.y||0,oz=o.z||0;
+  const L=p=>{const x=p[0]*k,y=(p[1]-.05)*k;return [x*cz-y*sz,x*sz+y*cz+.05+oy,p[2]*k+oz];};
+  on('head');                                                                                         // the neck, bent to meet it
+  hull([[-.09,o.nk*1.35,o.nk*1.3,1,0,.0],[.12+oy,o.nk*.95,o.nk*.95,1,L([0,.12,0])[0],oz+.005]],p=>mul(flesh(p),.45+.3*ss(.1,-.1,p[1])),{n:5,a:.0});
+  on('head',L);
+  const wig=o.wig||[.40,.36],H=hull([[.085,.068,.075,.75,0,-.012],[.15,.084,.110,1.04,0,.006],[.208,.112,.120,1.0,0,.006],[.262,.116,.126,1.05,0,.004],[.33,.120,.128,.95,0,-.006],[.388,.076,.09,.85,0,-.016]],
+    p=>mul(mix(mix(flesh(p),BE,.35*ss(.0,.12,p[2])),HR,ss(wig[1]-.05,wig[1]+.03,p[1]+(p[2]<0?-p[2]*1.3:-p[2]*.2))*wig[0]),(p[1]<.2?.5+.35*ss(.09,.2,p[1]):.95+.16*ss(.25,.36,p[1]))*(1-.4*ss(.05,.08,Math.abs(p[0]))*ss(.2,.15,p[1]))),{n:8,ph:.5,a:-.02,b:.022,ac:DK});
+  for(const s of[1,-1]){const q=(a,y,o2)=>at(H,a*s,y,o2),m=q(.43,.232,.003),e=[q(.14,.240,.005),q(.40,.259,.007),q(.77,.236,.005),q(.68,.205,.005),q(.34,.201,.007)],W=mix(mul(BR,.8),DK,.55);   // the socket: a sunk star of bruise, black at the middle
+    for(let i=0;i<5;i++)K.face(e[i],e[(i+1)%5],m,W,W,DK,[0,.23,0]);}
+  strip([at(H,-.85,.262,.006),at(H,-.4,.276,.018),at(H,0,.260,.012),at(H,.4,.276,.018),at(H,.85,.262,.006)],[.004,.014,.009,.014,.004],mul(SK,1.1),[0,1,0]);   // the brow over them
+  taper([0,.235,.124],[0,.178,.146],.013,.02,3,SK,mul(SK,.75),DK);                                     // what is left of the nose
+  strip([[-.052,.122,.108],[0,.118,.128],[.052,.122,.108]],[.010,.012,.010],TH,[0,1,0]);               // the upper teeth
+  taper([0,.115,.052],[0,.02,.05],.066,.05,5,DK);                                                      // the dark behind them
+  // the jaw: on its own joint, set where the skull has been hung over to
+  const J=L([0,.1,.03]),slack=o.slack||.035;
+  on('jaw',p=>[p[0]*k,p[1]*k,p[2]*k]);
+  hull([[-.005-slack*.6,.079,.075,.8,0,.012],[-.045-slack,.07,.078,1.05,0,.022],[-.085-slack,.038,.045,1.1,0,.035]],p=>mul(mix(flesh(p),BE,.25),.55+.4*ss(.0,.1,p[2])),{n:8,ph:.5,a:-.012,b:-.004,ac:DK});
+  strip([[-.045,.004-slack*.6,.058],[0,.008-slack*.7,.075],[.045,.004-slack*.6,.058]],[.009,.010,.009],mul(TH,.75),[0,1,0]);
+  const E=[[.052,.230,.112,o.e1||.012],[-.05,.230,.111,o.e2||.01]].map(e=>[...L(e),e[3]*k]);E.jaw=[J[0],J[1],J[2],o.t];return {H,E,L};}
+/* the common one: the belly over the belt, a torn shirt off one shoulder, one arm too long */
+function drownCommon(K,mk){const{on,hull,at,strip,gash,weed,tatter,flesh,mix,mul,ss,rr,BE,BR,SK,RG,R2,WE,HR,EN}=K;
+  on('torso');
+  const H=hull([[-.15,.14,.10,1.0,0,0,.02],[-.10,.22,.145,1.95,0,0,.08],[.02,.25,.16,2.2,0,0,.07],[.15,.225,.15,1.7,0,0,.03],[.28,.205,.135,1.1,0,-.005],[.40,.25,.135,.95,0,-.015,0,1.2],[.50,.215,.105,.85,0,-.01,0,1.35],[.575,.085,.08,1,0,.01]],
+    (p,a)=>{const f=ss(.0,.16,p[2]);let c=mix(flesh(p),BE,f*ss(.36,.12,p[1])*.95);c=mix(c,BR,ss(.05,-.14,p[1])*(1-f*.5)*.7);return mul(c,.62+.46*ss(-.16,.1,p[1])-.18*ss(.05,-.02,Math.abs(Math.abs(p[0])-.2)));},{n:9,a:-.02,b:.01});
+  gash(H,-.75,.20,-.3,-.03,.026);gash(H,.55,.05,.95,.0,.016);                                          // where the water split it
+  // the shirt: one shoulder, the back, and out at the ribs in rags
+  const sh=[.545,.47,.37,.26],aa=[-.55,0,.55,1.1,1.65,2.2,2.75,3.3,3.85],hem=aa.map((_,i)=>[.36,.30,.17,.08,.13,-.02,.06,.0,.16][i]+rr(-.03,.03));
+  const cs=(y)=>mul(RG,.6+.5*ss(.0,.5,y));
+  for(let i=0;i<aa.length-1;i++){const ys=j=>[Math.min(.555,.44+.13*ss(-.6,.6,aa[j])+(aa[j]>3.2?-.1:0)),0,hem[j]],y0=ys(i),y1=ys(i+1);y0[1]=(y0[0]+y0[2])/2;y1[1]=(y1[0]+y1[2])/2;
+    for(let r=0;r<2;r++){const p=[at(H,aa[i],y0[r],.016),at(H,aa[i],y0[r+1],.02),at(H,aa[i+1],y1[r],.016),at(H,aa[i+1],y1[r+1],.02)];K.quad(p[0],p[1],p[3],p[2],cs(y0[r]),cs(y0[r+1]),cs(y1[r+1]),cs(y1[r]),[0,.25,0]);}}
+  weed(H,.35,.52,.30,.3,.014);weed(H,-2.3,.50,.2,.34,.016);
+  on('body');
+  hull([[.09,.165,.12,1.2],[-.0,.205,.145,1.15],[-.11,.21,.15],[-.17,.13,.09]],p=>mul(R2,.75+.5*ss(-.18,.02,p[1])),{n:8,b:-.01,a:0});
+  tatter(.20,.155,.0,-.5,.75,3,.34,.062,.04,RG);tatter(.20,.15,.0,2.5,3.7,3,.4,.065,.03,mul(R2,1.2));
+  drownArm(K,1,{w:[.08,.06,.062],sleeve:-.17,hand:.056});drownArm(K,-1,{w:[.078,.056,.064],len:1.28,hand:.066,finger:.17});
+  drownLeg(K,1,{w:[.108,.072,.068],cloth:-.37});drownLeg(K,-1,{w:[.105,.07,.07],cloth:-.22});
+  const h=drownHead(K,{t:.34,nk:.06,e1:.015,e2:.010,slack:.045,z:.015,wig:[.8,.37]});
+  on('head',h.L);
+  for(const[a,y0,l]of[[1.4,.36,.24],[2.1,.37,.3],[2.85,.38,.32],[3.7,.37,.3],[4.6,.36,.22]])K.lank(h.H,a+rr(-.1,.1),y0,l,.035,HR);
+  return h.E;}
+/* the runner: nothing on it but the frame. Every rib stands, the belly is a hollow, the shroud streams off its back */
+function drownRunner(K,mk){const{on,hull,at,strip,gash,weed,tatter,taper,flesh,mix,mul,ss,rr,BE,BR,SK,RG,R2,HR,DK}=K;
+  on('torso');
+  const H=hull([[-.14,.125,.09,1,0,0],[-.03,.10,.078,.75,0,.0],[.08,.115,.085,.7],[.17,.17,.115,1.2,0,-.015],[.30,.195,.125,1.2,0,-.02,0,1.25],[.43,.235,.115,1.05,0,-.01,0,1.45],[.505,.19,.09,1.0,0,.015,0,1.5],[.575,.062,.062,1,0,.045]],
+    (p,a)=>{const rib=ss(.1,.18,p[1])*ss(.5,.42,p[1]),f=ss(0,.12,p[2]);let c=mix(flesh(p),BE,f*.35);c=mix(c,BR,rib*.45);return mul(c,(.75+.35*ss(-.1,.3,p[1]))*(1-.3*rib)*(p[1]<.12&&p[1]>-.1?.75:1));},{n:10,a:-.01,b:.01});
+  for(const sd of[1,-1])for(let i=0;i<4;i++){const y=.43-i*.078;                                      // the ribs, round each side to the breastbone
+    strip([at(H,sd*.13,y-.03,.010),at(H,sd*.7,y-.045,.014),at(H,sd*1.35,y-.01,.014),at(H,sd*2.1,y+.03,.012)],[.011,.017,.017,.005],mix(SK,BE,.55-i*.1),[0,1,0]);}
+  strip([at(H,0,.47,.012),at(H,0,.33,.014),at(H,0,.19,.012)],[.016,.014,.004],mix(SK,BE,.4),[1,0,0]);              // the breastbone
+  for(const sd of[1,-1])taper([sd*.03,.495,.10],[sd*.25,.485,.03],.017,.02,3,mix(SK,BE,.5),SK);                    // the collarbones
+  for(let i=0;i<4;i++){const p=at(H,Math.PI,.46-i*.13,.0);taper([p[0],p[1]+.02,p[2]+.02],[p[0],p[1]-.012,p[2]-.03],.026,0,3,SK,BE);}   // the spine
+  gash(H,-1.0,.10,-.5,-.02,.018);
+  // a strip of its shroud, still round the neck and streaming
+  hull([[.50,.135,.12,1.0,0,.0],[.555,.12,.11,1.05,0,.03],[.60,.085,.085,1,0,.05]],p=>mul(RG,.65+.5*ss(.48,.6,p[1])),{n:7,jag:.012});
+  for(const[a,l,w]of[[2.75,.72,.06],[3.35,.52,.05],[3.9,.62,.045]]){const p=at(H,a,.50,.03);strip([p,[p[0]*1.1,.50-l*.45,p[2]-.06],[p[0]*1.3+rr(-.04,.04),.50-l,p[2]-.10]],[w,w*.9,w*.25],t=>mul(RG,1-.5*t),[1,0,0],true);}
+  on('body');
+  hull([[.07,.12,.09],[-.02,.17,.115],[-.10,.175,.12],[-.15,.10,.07]],p=>mul(R2,.8+.4*ss(-.15,.05,p[1])),{n:8,a:0,b:0});
+  tatter(.165,.12,.02,-.35,.4,2,.42,.07,.05,RG);tatter(.165,.115,.02,2.6,3.6,3,.36,.055,.05,mul(RG,.85));
+  drownArm(K,1,{top:-.06,w:[.062,.042,.046],len:1.22,hand:.055,finger:.19});drownArm(K,-1,{top:-.06,w:[.06,.042,.044],len:1.12,hand:.053,finger:.18});
+  drownLeg(K,1,{w:[.075,.056,.052],foot:[.05,.145]});drownLeg(K,-1,{w:[.073,.055,.052],foot:[.05,.145]});
+  const h=drownHead(K,{t:-.16,k:.95,nk:.045,e1:.013,e2:.012,slack:.075,z:.105,y:-.045,wig:[.85,.36]});
+  on('head',h.L);for(const[a,l]of[[1.6,.36],[2.5,.50],[3.4,.50],[4.4,.38]])K.lank(h.H,a+rr(-.1,.1),.36,l,.034,HR);
+  return h.E;}
+/* the hulk: a barrel of water with a small head sunk between its shoulders, and arms like the trunks of trees */
+function drownHulk(K,mk){const{on,hull,at,strip,gash,weed,tatter,taper,blob,flesh,mix,mul,ss,rr,BE,BR,SK,RG,R2,WE,WL,SH,DK}=K;
+  on('torso');
+  const H=hull([[-.17,.20,.14,1,0,.02],[-.10,.30,.19,1.6,0,.01,.05],[.03,.345,.225,1.75,0,0,.05],[.17,.345,.235,1.5,0,0,.02],[.31,.36,.225,1.15,0,-.02,0,1.15],[.44,.345,.19,1,0,-.03,0,1.4],[.545,.24,.15,.9,0,-.03,0,1.55],[.62,.12,.10,1,0,.0]],
+    (p,a)=>{const f=ss(.05,.26,p[2]);let c=mix(flesh(p),BE,f*ss(.42,.2,p[1]));c=mix(c,BR,ss(.0,-.16,p[1])*(1-f*.6)*.7);return mul(c,.55+.5*ss(-.18,.1,p[1])+.12*ss(.4,.55,p[1]));},{n:9,a:-.02,b:.01});
+  gash(H,.75,.36,-.35,.02,.034);gash(H,-.9,.16,-.55,.02,.02);
+  strip([at(H,-.62,.50,.02),at(H,-.6,.36,.022),at(H,-.55,.2,.022),at(H,-.45,.04,.022),at(H,-.42,-.08,.02)],[.04,.045,.045,.05,.05],mul(RG,.95),[1,0,0]);   // one brace of his bibs, holding
+  // the bog's mantle on his back and shoulder: weed, in ropes
+  for(let i=0;i<6;i++){const a=1.6+i*.58;weed(H,a,.55-.02*(i%2),.34,rr(.14,.34),.06,i%3?WE:WL);}
+  for(const[a,y]of[[1.25,.46],[1.0,.38]]){const p=at(H,a,y,-.01),q=at(H,a,y,.05);taper(p,q,.045,.024,5,mul(SH,.8),SH,DK);}
+  on('body');
+  hull([[.08,.27,.20,1.2],[-.02,.31,.22,1.25],[-.14,.30,.21,1.1],[-.21,.18,.13]],p=>mul(RG,.5+.4*ss(-.2,.05,p[1])),{n:9,a:0,b:0});
+  hull([[.035,.32,.23,1.27],[-.02,.33,.235,1.28]],mul(SH,.6),{n:7});                                     // a turn of rope for a belt
+  tatter(.31,.24,-.04,-.6,.5,3,.3,.075,.05,mul(RG,.9));
+  drownArm(K,1,{w:[.135,.112,.13],top:.02,dx:.06,dx1:.16,hand:.09,finger:.14});drownArm(K,-1,{w:[.125,.102,.118],top:.02,dx:.06,dx1:.15,hand:.085,finger:.13,len:1.12});
+  drownLeg(K,1,{w:[.155,.11,.105],dx:.045,foot:[.085,.155],cloth:-.38,col:mul(RG,.75)});drownLeg(K,-1,{w:[.155,.11,.105],dx:.045,foot:[.085,.155],cloth:-.30,col:mul(RG,.75)});
+  const h=drownHead(K,{t:-.24,k:.82,nk:.11,e1:.012,e2:.017,slack:.03,z:.10,y:-.02});
+  on('head',h.L);for(const a of[3.0])weed(h.H,a,.37,.2,.12,.03,WE);
+  return h.E;}
+/* the Carrion Mother: a swollen body in what is left of a winding sheet, sacs on her back and flank, shell where she lay
+   longest, long claws, and her hair over all of it */
+function drownMother(K,mk){const{on,hull,at,strip,gash,weed,tatter,taper,blob,flesh,mix,mul,ss,rr,BE,BR,SK,RG,R2,WE,WL,SH,HR,DK,RAW}=K;
+  on('torso');
+  const H=hull([[-.24,.17,.13,1.2,0,.04],[-.17,.30,.20,1.75,0,.02,.07],[-.03,.36,.245,1.95,0,0,.07],[.12,.34,.235,1.7,0,0,.04],[.27,.265,.185,1.15,0,-.01,0,1.15],[.40,.285,.165,.95,0,-.025,0,1.5],[.50,.215,.125,.85,0,-.02,0,1.75],[.585,.08,.075,1,0,.01]],
+    (p,a)=>{const f=ss(.05,.3,p[2]);let c=mix(flesh(p),BE,f*ss(.36,.16,p[1]));c=mix(c,BR,ss(.0,-.2,p[1])*(1-f*.4)*.8);return mul(c,.55+.5*ss(-.24,.08,p[1]));},{n:9,a:-.02,b:.01});
+  gash(H,-.55,.22,.35,-.02,.04);
+  // the sacs: thin skins, dark with what is in them, a shine on the crown of each
+  const sac=(a,y,r,l)=>{const p=at(H,a,y,r*.3);const h=r*(l||1.3);hull([[p[1]+h*.42,r*.72,r*.72,1,p[0],p[2]],[p[1]-h*.5,r*.95,r*.95,1,p[0],p[2]]],q=>mix(mul(BR,.75),mix(BE,BR,.35),ss(p[1]-h*.8,p[1]+h*.75,q[1])),{n:5,a:h*.34,b:-h*.34});};
+  sac(2.75,.42,.11);sac(3.7,.36,.085);sac(2.2,.24,.095);sac(-2.1,.10,.08);sac(1.75,.03,.085,1.5);sac(3.25,.17,.075);
+  for(const[a,y,r]of[[-1.2,.27,.055]]){const p=at(H,a,y,-.01),q=at(H,a,y,r*1.15);taper(p,q,r,r*.52,5,mul(SH,.6),SH,DK);}   // the shell
+  for(const[a,y,f]of[[2.45,.24,.16],[3.05,.16,.26],[3.75,.2,.2]])weed(H,a,.53,y,f,.075,HR);   // her hair, lying over the hump
+  weed(H,1.15,.44,.2,.3,.035);
+  on('body');
+  hull([[.03,.30,.225,1.2],[-.14,.325,.25,1.15],[-.50,.36,.29,1.1]],p=>mul(RG,.25+.85*ss(-.52,.0,p[1])),{n:9,jag:.09});   // the winding sheet, sodden
+  for(let i=0;i<6;i++){const a=(i+.5)/6*TAU+rr(-.2,.2),s=Math.sin(a),c=Math.cos(a),l=rr(.36,.5),c0=rr(.42,.7);strip([[s*.345,-.32,c*.29],[s*.36,-.32-l*.5,c*.31],[s*.40+rr(-.04,.04),-.32-l,c*.36]],[.115,.10,.015],t=>mul(RG,c0*(1.15-.9*t)),[c,0,-s],true);}   // and the ribbons of it, to the ground
+  hull([[.06,.25,.19],[-.10,.27,.2],[-.18,.16,.12]],mul(R2,.6),{n:5,b:0});
+  drownArm(K,1,{w:[.082,.05,.054],dx:.03,dx1:.12,len:1.5,n:4,claw:1,hand:.07,finger:.3});drownArm(K,-1,{w:[.09,.055,.06],dx:.035,dx1:.13,len:1.34,n:4,claw:1,hand:.075,finger:.27});
+  on('armL');for(const[x,y,z,r]of[[-.075,.0,.05,.055],[-.105,-.07,.0,.05],[-.075,.005,-.045,.042],[-.095,-.14,.045,.034]]){const l=Math.hypot(x,y+.04,z);taper([x*.8,y,z*.8],[x+x/l*r*.7,y+.02,z+z/l*r*.7],r,r*.55,5,mul(SH,.4),mul(SH,.85),DK);}
+  drownLeg(K,1,{w:[.11,.085,.08],foot:[.07,.14],n:4});drownLeg(K,-1,{w:[.11,.085,.08],foot:[.07,.14],n:4});
+  const h=drownHead(K,{t:.2,k:1.0,nk:.055,e1:.013,e2:.011,slack:.1,z:.08,y:-.03,wig:[1,.30]});
+  on('head',h.L);
+  for(const[a,l,w]of[[.64,.52,.03],[1.15,.66,.05],[1.85,.70,.07],[2.8,.44,.10],[3.75,.46,.10],[4.6,.70,.065],[5.4,.62,.038]])K.lank(h.H,a+rr(-.06,.06),.375,l,w,HR);
+  return h.E;}
+/* the far body: what `lodUpdate` puts in its place across the field. The house's own boxes carry no colour attribute, and a
+   vertex-coloured skin on them draws black, so a Drowned brings its own: the same outline in five hulls, stood as it stands.
+   [half-breadth of shoulder, belly, hip, belly's depth, arm's reach down, arm's breadth, head's size, a sheet to the ground] */
+function drownFar(K,b){const{on,hull,mul,mix,ss,SK,BE,EN,RG,R2,HR}=K,[S,B,H,D,A,w,h,sk]=b;
+  on('far');
+  hull([[.82,H*.9,H*.7],[.97,B,D*.8,1.3,0,.03],[1.18,B*.95,D*.8,1.1,0,.09],[1.40,S,D*.75,1,0,.17],[1.50,S*.4,D*.4,1,0,.22]],p=>mul(mix(SK,BE,.8*ss(.08,.25,p[2])*ss(1.4,1.2,p[1])),.55+.45*ss(.8,1.2,p[1])),{n:6,b:.02});
+  hull([[1.50,h*.6,h*.6,1,0,.25],[1.68,h,h*1.05,1,0,.27],[1.84,h*.6,h*.65,1,0,.25]],sk?HR:SK,{n:5,b:.02});
+  for(const x of[1,-1]){hull([[1.42,w,w,1,x*(S+.02),.15],[A,w*.7,w*.7,1,x*(S+.05),.12]],p=>mix(SK,EN,ss(1.2,A,p[1])),{n:4,a:.02,b:-.03});
+    if(!sk)hull([[.95,H*.52,H*.55,1,x*.13],[.02,w*.95,w*1.2,1,x*.14,.02]],p=>p[1]<.5?mul(mix(SK,EN,.4),.9):mix(R2,SK,.45),{n:4});}
+  if(sk)hull([[1.0,H,D*.8],[.12,H*1.15,D]],p=>mul(RG,.4+.6*p[1]),{n:6});}
 function dressDrowned(rig,o){
+  const v=o.variant||{},kind=v.kind||'common',D=drownGeo(kind,(Math.random()*({common:4}[kind]||2))|0),s=rig.s;
+  const fl=o.torsoMat;fl.vertexColors=true;
+  for(const k of['body','torso','head','jaw','armR','foreR','armL','foreL','legR','kneeR','legL','kneeL']){const g=rig[k];
+    for(const c of g.children.slice())if(c.isMesh&&!(rig.eyes&&rig.eyes.includes(c)))g.remove(c);
+    const m=new THREE.Mesh(D.geo[k],fl);m.scale.setScalar(s);g.add(m);}
+  rig.eyes.forEach((e,i)=>{const p=D.eyes[i];e.geometry=GSph(p[3]*s,4,2);e.position.set(p[0]*s,p[1]*s,p[2]*s);});
+  const far=new THREE.Group(),fm=new THREE.Mesh(D.geo.far,fl);fm.scale.setScalar(s);far.add(fm);far.userData.lodKeep=true;far.visible=false;rig.root.add(far);rig.imp=far;   // (see drownFar)
+  if(D.jaw){rig.jaw.position.set(D.jaw[0]*s,D.jaw[1]*s,D.jaw[2]*s);rig.jaw.rotation.z=D.jaw[3];}
 }
 /* ---- end of THE DROWNED ---- */
 
@@ -13156,21 +13388,19 @@ function addShield(r){
    off it is blood. */
 function makeZombieRig(o){
   o=o||{};
-  if(!texCache.rotflesh)makeTex('rotflesh',256,(ctx,S)=>{
-    ctx.fillStyle='#5c6a55';ctx.fillRect(0,0,S,S);
-    for(let i=0;i<520;i++){ctx.fillStyle=`rgba(${40+Math.random()*40|0},${55+Math.random()*35|0},${38+Math.random()*24|0},${.18+Math.random()*.3})`;
-      ctx.beginPath();ctx.ellipse(Math.random()*S,Math.random()*S,4+Math.random()*16,3+Math.random()*9,Math.random()*3,0,TAU);ctx.fill();}
-    for(let i=0;i<90;i++){ctx.strokeStyle=`rgba(${58+Math.random()*30|0},${30+Math.random()*20|0},${62+Math.random()*30|0},${.25+Math.random()*.3})`;ctx.lineWidth=1+Math.random()*1.5;
-      ctx.beginPath();let x=Math.random()*S,y=Math.random()*S;ctx.moveTo(x,y);for(let k=0;k<4;k++){x+=(Math.random()-.5)*22;y+=(Math.random()-.5)*22;ctx.lineTo(x,y);}ctx.stroke();}   // the veins
-    for(let i=0;i<26;i++){ctx.fillStyle=`rgba(${60+Math.random()*30|0},${10+Math.random()*12|0},${14+Math.random()*10|0},${.55+Math.random()*.35})`;
-      ctx.beginPath();ctx.ellipse(Math.random()*S,Math.random()*S,2+Math.random()*7,6+Math.random()*22,Math.random()*3,0,TAU);ctx.fill();}   // the splits
-    for(let i=0;i<1800;i++){ctx.fillStyle=`rgba(${120+Math.random()*60|0},${130+Math.random()*50|0},${100+Math.random()*40|0},.14)`;ctx.fillRect(Math.random()*S,Math.random()*S,1,1);}
+  if(!texCache.rotflesh)makeTex('rotflesh',128,(ctx,S)=>{                 // the skin's own mottle, nearly white: the colour is in the vertices (dressDrowned)
+    ctx.fillStyle='#e9ebe2';ctx.fillRect(0,0,S,S);
+    let q=48271;const R=()=>{q=q+0x6d2b79f5|0;let t=Math.imul(q^q>>>15,1|q);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};
+    const spot=(n,c,a0,a1,r0,r1)=>{for(let i=0;i<n;i++){ctx.fillStyle=`rgba(${c},${a0+R()*(a1-a0)})`;const x=R()*S,y=R()*S,r=r0+R()*(r1-r0),k=.4+R()*.6,t=R()*3;
+      for(const ox of[-S,0,S])for(const oy of[-S,0,S]){ctx.beginPath();ctx.ellipse(x+ox,y+oy,r,r*k,t,0,TAU);ctx.fill();}}};
+    spot(34,'118,128,112',.14,.34,8,20);spot(20,'104,78,112',.14,.32,6,15);spot(24,'255,255,244',.16,.36,5,13);
+    spot(150,'70,66,78',.12,.34,.8,2);                                       // pores, and where something small has fed
   });
-  const flesh=mat('rotflesh'),fleshD=mat('rotflesh',{color:new THREE.Color(0x8c9a86).convertSRGBToLinear()});
+  const flesh=mat('rotflesh');
   const sc=o.scale||(0.96+Math.random()*.08);
   const r=buildHumanoid({
     scale:sc,
-    torsoMat:flesh,headMat:flesh,limbMat:fleshD,
+    torsoMat:flesh,headMat:flesh,limbMat:flesh,
     bladeMat:mat('blade'),gripMat:mat('bark'),
     weapon:null,skeletal:true,hunch:.34+Math.random()*.08,
     dress:dressDrowned,variant:o,
@@ -16773,7 +17003,7 @@ class Enemy{
     this.phase2=false;this.vx=0;this.vz=0;this.flashUntil=0;this.chillT=0;
     // heavy blows break a raised guard; pokes don't
     this.heavyHitter=this.boss||this.big;
-    this.rig=this.shade?makeShadeRig():this.lamp?makeLampRig():this.boss?(this.rider?makeRiderFootRig():makeWardenRig()):this.zombie?makeZombieRig({scale:this.mother?1.55:this.crawler?.72:this.variant==='hulk'?1.32:this.variant==='runner'?.9:undefined}):makeHollowRig(this.big,this.caster);
+    this.rig=this.shade?makeShadeRig():this.lamp?makeLampRig():this.boss?(this.rider?makeRiderFootRig():makeWardenRig()):this.zombie?makeZombieRig({scale:this.mother?1.55:this.crawler?.72:this.variant==='hulk'?1.32:this.variant==='runner'?.9:undefined,kind:this.mother?'mother':this.variant||'common'}):makeHollowRig(this.big,this.caster);
     if(!this.boss&&!this.shade)foldRig(this.rig);   // (each joint's bones of one kind, one draw: see foldRig. Before any tint.)
     if(!this.boss)clipWarm(this.rig,(this.zombie?'z'+(this.variant||'')+(this.mother?'m':'')+(this.crawler?'c':''):(this.big?'big':'')+(this.caster?'cast':'')+(this.shade?'shade':'')+'h'));   // the cut's shaders and pipelines, built now rather than on the hit
     this.reach=this.boss?3.4:this.big?2.4:2.15;
