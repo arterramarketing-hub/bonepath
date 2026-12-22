@@ -750,6 +750,7 @@ var THREE=(()=>{var Ka=Object.defineProperty;var wp=Object.getOwnPropertyDescrip
                                         camStone, castleStone, castleWalk
    the Mire (defend mode) ............. "THE MIRE", "THE HOUSE", "THE ROUNDS", "THE SHOP"
    the folds, and their baked shade ... bakeStatic, bakeWorld, unbake, BAKED, "THE STONE'S OWN SHADE" (bakeSky, skyTwin, SKY)
+   chipped stone, moss, plants ........ "THE WORN WORLD", LOOK, chipBlock, brokenCrown, mossy, sowPlants, wornTick
    the world .......................... buildWorld
      the gothic cathedral ............. buildCathedral, "THE GOTHIC CATHEDRAL", "THE ROOF"
      the six wedges and the chunks .... "THE WEDGES", CHUNKS, "THE CASTLE" (CHUNKS.castle)
@@ -894,6 +895,27 @@ function makeNoise(seed){
    Hand-shaded 256px canvases: baked AO, cracks, moss,
    grime streaks — the PSX look rewards busy, dark texel work. */
 const texCache={};
+/* THE WORN WORLD (see that section, by the static bake): chipped edges, moss that
+   climbs, plants in patches. Each can be put out by the address: ?wear=0 ?moss=0 ?plants=0 */
+const LOOK={wear:true,moss:true,plants:true};
+try{const q=new URLSearchParams(location.search);for(const k in LOOK)if(q.get(k)==='0')LOOK[k]=false;}catch(e){}
+/* a painted block with its edges gone: bites out of the arris in the mortar's dark, each with a
+   pale fresh lip, a corner or two knocked off. Its own dice: the textures' stream is not touched. */
+let _chipS=7;
+function chipR(){_chipS=(Math.imul(_chipS,1664525)+1013904223)>>>0;return _chipS/4294967296;}
+function chipBlock(ctx,x,y,w,h,dark,k){
+  if(!LOOK.wear)return;
+  k=k||1;const lip='rgba(226,220,196,.42)',C=chipR;
+  for(let i=0,n=1+(C()*3.2*k|0);i<n;i++){                                  // along the head and the foot of it
+    const cw=4+C()*11*k,ch=2+C()*3.4*k,cx=x+3+C()*Math.max(1,w-cw-6),top=C()<.68,cy=top?y:y+h-ch;
+    ctx.fillStyle=dark;ctx.fillRect(cx,cy,cw,ch);ctx.fillRect(cx+cw*.25,top?cy+ch:cy-1.6,cw*.45,1.6);
+    if(top){ctx.fillStyle=lip;ctx.fillRect(cx-1,cy+ch,cw*.28,1.4);ctx.fillRect(cx+cw*.7,cy+ch,cw*.32,1.4);ctx.fillRect(cx+cw*.25,cy+ch+1.6,cw*.45,1.2);}}
+  for(const [sx,sy] of[[0,0],[1,0],[0,1],[1,1]]){                          // the corners
+    if(C()>.42*k)continue;const r=4+C()*8*k,X=x+sx*w,Y=y+sy*h,dx=sx?-1:1,dy=sy?-1:1;
+    ctx.fillStyle=dark;ctx.beginPath();ctx.moveTo(X,Y);ctx.lineTo(X+dx*r*1.3,Y);ctx.lineTo(X+dx*r*.5,Y+dy*r*.5);ctx.lineTo(X,Y+dy*r);ctx.fill();
+    ctx.strokeStyle=lip;ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(X+dx*r*1.3,Y);ctx.lineTo(X+dx*r*.5,Y+dy*r*.5);ctx.lineTo(X,Y+dy*r);ctx.stroke();}
+  if(C()<.6){ctx.fillStyle='rgba(230,226,204,.2)';ctx.fillRect(x+1,y+2+C()*h*.4,1.6,h*(.2+C()*.35));}   // an arris rubbed pale
+}
 function makeTex(name,size,drawFn,repeat){
   const c=document.createElement('canvas');c.width=c.height=size;
   const ctx=c.getContext('2d');
@@ -988,6 +1010,7 @@ function buildTextures(){
         ctx.fillStyle='rgba(0,0,0,.35)';
         ctx.fillRect(x+inset,y0+h-inset+yj-3,w-inset*2,3);
         ctx.fillRect(x+w-inset-2,y0+inset+yj,2,h-inset*2);
+        chipBlock(ctx,x+inset,y0+inset+yj,w-inset*2,h-inset*2,'#272d26',.8);
         // wear
         if(rnd()<.5)crack(ctx,x+rr(8,w-8),y0+rr(6,h-6),rr(3,7),rr(0,TAU),1,'#151713');
         x+=w;
@@ -1167,6 +1190,7 @@ function buildTextures(){
         ctx.fillStyle='rgba(0,0,0,.4)';
         ctx.fillRect(x+2,(r+1)*h-4,w-4,2);
         ctx.fillRect(x+w-4,r*h+2,2,h-4);
+        chipBlock(ctx,x+2,r*h+2,w-4,h-4,'#1b1f19');
         if(rnd()<.4)crack(ctx,x+rr(6,w-6),r*h+rr(4,h-4),rr(3,6),rr(0,TAU),1,'#101310');
         x+=w;
       }
@@ -1689,6 +1713,7 @@ function buildTextures(){
         ctx.fillStyle='rgba(0,0,0,.38)';
         ctx.fillRect(x+2,(r+1)*h-5,w-4,3);
         ctx.fillRect(x+w-5,r*h+2,3,h-4);
+        chipBlock(ctx,x+2,r*h+2,w-4,h-4,'#262922',.9);
         for(let k=0;k<5;k++){
           ctx.fillStyle='rgba(0,0,0,.12)';
           ctx.fillRect(x+rr(6,Math.max(8,w-10)),r*h+rr(6,h-8),rr(6,16),1.5);
@@ -5629,6 +5654,215 @@ function trampleBreakables(x,z,r,kind){
 }
 
 let groundMat=null;
+/* ===== THE WORN WORLD =====
+   Three things the ruins lacked, all of them the era's own tricks.
+
+   WORN EDGES. The painted blocks are chipped (`chipBlock`), and the crowns
+   break: a ruin's wall is still one box (the marks, the cover and the camera
+   read its `parameters`), but its top row is let down by whole COURSES of its
+   own brick (`brokenCrown`), a gravestone has lost a shoulder, and what fell
+   lies at the foot.
+
+   MOSS THAT CLIMBS. Each mossy material (`mossy`) reads one attribute, `aMoss`:
+   a place on the moss sheet (xy) and how much the stone invites it (z): the
+   foot of a wall, the damp ledge, falling off with height. The fragment asks
+   whether the sheet's grain is under that, so the moss ends in a ragged edge
+   and not a fade, and the mortar still shows through it. The attribute is
+   worked out when a stone is folded (`mossFold`) or made (`mossGeo`), so there
+   is no draw and no light in it. A mesh without one reads (0,0,0): bare.
+
+   PLANTS IN PATCHES. Grass, fern, dock and dead stalks, sown on a jittered
+   grid that a slow noise opens and shuts: thick and tall in the heart of a
+   patch, short at its fringe, gathered at the foot of walls, stones and
+   trees, and nowhere on a road, a stair or in water. One mesh a cell (a hex,
+   on the path); vertex colours; no texture. */
+const MOSS={k:{value:1},frost:{value:0},per:2.4,RIME:{snow:.65,blizzard:1,fog:.08},BY:{clear:1,summer:1.12,rain:1.12,storm:1.12,fog:1.08,snow:.72,blizzard:.5}};
+function mossTex(){
+  if(texCache.mossG)return texCache.mossG;
+  /* the sheet: R the grain (every value as common as any other, so a threshold is a share of the ground), G the tone */
+  const S=128,c=document.createElement('canvas');c.width=c.height=S;const x=c.getContext('2d',{willReadFrequently:true}),id=x.createImageData(S,S),d=id.data;
+  const lat=(n,sd)=>{const L=new Float32Array(n*n);for(let i=0;i<n*n;i++)L[i]=posHash(i%n,Math.floor(i/n),sd);
+    return(u,v)=>{const a=u*n,b=v*n,i=Math.floor(a),j=Math.floor(b),f=a-i,g=b-j,q=(p,r)=>L[((r%n)+n)%n*n+((p%n)+n)%n],h=f*f*(3-2*f),k=g*g*(3-2*g);
+      return (q(i,j)*(1-h)+q(i+1,j)*h)*(1-k)+(q(i,j+1)*(1-h)+q(i+1,j+1)*h)*k;};};
+  const A=lat(5,1),B=lat(13,2),C=lat(34,3),T=lat(9,4),V=new Float32Array(S*S);
+  for(let j=0;j<S;j++)for(let i=0;i<S;i++)V[j*S+i]=A(i/S,j/S)*.5+B(i/S,j/S)*.32+C(i/S,j/S)*.18;
+  const ord=Array.from(V.keys()).sort((a,b)=>V[a]-V[b]);ord.forEach((q,n)=>{V[q]=n/(S*S);});
+  for(let q=0;q<S*S;q++){const i=q%S,j=Math.floor(q/S);d[q*4]=V[q]*255;d[q*4+1]=(T(i/S,j/S)*.6+posHash(i,j,9)*.4)*255;d[q*4+2]=0;d[q*4+3]=255;}
+  x.putImageData(id,0,0);
+  const t=new THREE.CanvasTexture(c);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.NearestMipmapLinearFilter;t.wrapS=t.wrapT=THREE.RepeatWrapping;
+  return texCache.mossG=t;
+}
+function mossy(m){                                             // (call it again on a clone: `clone` drops both of these)
+  if(!LOOK.moss)return m;
+  const pre=m.onBeforeCompile;m.userData.moss=true;m.defaultAttributeValues={aMoss:[0,0,0]};
+  m.onBeforeCompile=(sh,r)=>{pre(sh,r);sh.uniforms.uMossT={value:mossTex()};sh.uniforms.uMossK=MOSS.k;sh.uniforms.uMossF=MOSS.frost;
+    sh.vertexShader='attribute vec3 aMoss;varying vec3 vMoss;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMoss=aMoss;');
+    sh.fragmentShader='uniform sampler2D uMossT;uniform float uMossK,uMossF;varying vec3 vMoss;\n'+sh.fragmentShader.replace('#include <color_fragment>',
+      `#include <color_fragment>
+       {float mw=vMoss.z*uMossK;
+        if(mw>.02){vec4 mg=texture2D(uMossT,vMoss.xy);float ma=mw-mg.r;
+         float ml=dot(diffuseColor.rgb,vec3(.3,.55,.15));
+         vec3 mc=mix(vec3(.016,.026,.010),vec3(.050,.066,.021),mg.g*step(.06,ma)+.12*step(.3,ma));   /* the wet rim dark, the cushion lit */
+         mc=mix(mc,vec3(.30,.34,.38),uMossF*(.35+.4*mg.g));
+         diffuseColor.rgb=mix(diffuseColor.rgb,mc*(.55+ml*5.),step(0.,ma)*.9);}}`);};
+  return m;
+}
+/* how much a corner invites it: y above the ground it stands on, ny how far it faces up */
+function mossWeight(y,ny){return ny>.6?Math.max(.62-y*.12,.3):Math.min(1.15,1.02-y*.78);}
+function mossInto(out,at,pos,nrm,n,foot,wOf){
+  const K=1/MOSS.per;
+  for(let i=0;i<n;i+=3){                                       // (by the triangle: its own face says which way the sheet lies on it)
+    const e=i*3,ax=Math.abs(nrm[e]),ay=Math.abs(nrm[e+1]),az=Math.abs(nrm[e+2]);
+    for(let v=0;v<3;v++){const q=(i+v)*3,x=pos[q],y=pos[q+1],z=pos[q+2],o=(at+i+v)*3;
+      out[o]=(ay>ax&&ay>az?x:ax>az?z:x)*K;out[o+1]=(ay>ax&&ay>az?z:y)*K;
+      out[o+2]=wOf?wOf(x,y,z,nrm[q+1]):mossWeight(y-foot(x,z),nrm[q+1]);}}
+}
+/* a cathedral: the plinth to its lip, its ledge, and the first course of the walls that stand on it; nothing within */
+function mossHall(x,y,z,ny){
+  if(y>PH+.02&&Math.abs(x)<HW+WALLT*.5&&Math.abs(z)<HL+WALLT*.5)return -1;
+  if(y<=PH+.2)return ny>.6?.5:1.0-y*.55;
+  return .62-(y-PH)*.62;
+}
+/* the fold's own: `list` was poured in order into `merged` */
+function mossFold(merged,m,hall,root){
+  if(!m.userData.moss||merged.attributes.aMoss)return;
+  const P=merged.attributes.position,n=P.count,out=new Float32Array(n*3);
+  const e=root?root.matrixWorld.elements:null,ox=e?e[12]:0,oy=e?e[13]:0,oz=e?e[14]:0;               // (the fold is in its root's frame: the hall's stands on the plinth)
+  mossInto(out,0,P.array,merged.attributes.normal.array,n,(x,z)=>heightAt(x+ox,z+oz)-oy,hall?(x,y,z,ny)=>mossHall(x,y+oy,z,ny):null);
+  merged.setAttribute('aMoss',new THREE.BufferAttribute(out,3));
+}
+/* a stone's own geometry, in its own frame, for the ones that are drawn alone: `foot` is the ground's height in it */
+function mossGeo(g,foot,k){
+  if(!LOOK.moss)return g;
+  const P=g.attributes.position,N=g.attributes.normal,o=new Float32Array(P.count*3),K=1/MOSS.per;
+  for(let i=0;i<P.count;i++){const ax=Math.abs(N.getX(i)),ay=Math.abs(N.getY(i)),az=Math.abs(N.getZ(i)),x=P.getX(i),y=P.getY(i),z=P.getZ(i);
+    o[i*3]=(ay>ax&&ay>az?x:ax>az?z:x)*K;o[i*3+1]=(ay>ax&&ay>az?z:y)*K;o[i*3+2]=mossWeight(y-foot,N.getY(i))*(k||1);}
+  g.setAttribute('aMoss',new THREE.BufferAttribute(o,3));return g;
+}
+/* A WALL'S CROWN, let down by its own courses. The box keeps its shape in the books; its columns are drawn
+   together where the height steps, so a break is a break and not a slope. `keep(x)`: a stretch that must
+   stand (a window in it). The dice are `posHash`: no seed's draws move. */
+function brokenCrown(len,h,d,px,pz,keep){
+  const n=Math.max(4,Math.round(len/.5)),g=new THREE.BoxGeometry(len,h,d,n,WSEG(h),1);
+  const c=h/6,drop=[],xs=[],end=posHash(px,pz,81)<.5?-1:1,most=Math.min(3,Math.floor((h-.75)/c));
+  let lv=0,run=0;
+  for(let i=0;i<=n;i++){
+    const u=end>0?i/n:1-i/n,X=-len/2+i*len/n,r=posHash(px+i,pz,82);                            // (it has come down from ONE end: a slope of courses, with a bite or two in what stands)
+    const fall=u<.35+posHash(px,pz,80)*.3?0:Math.round((u-.35)*most*(1.1+posHash(pz,px,80)*.7));
+    if(run--<=0){lv=r<.62?0:1;run=r<.62?2+Math.floor(posHash(px,pz+i,83)*4):1;}
+    drop[i]=keep&&keep(X)?0:Math.max(0,Math.min(most,fall+lv-(fall&&r>.9?1:0)));xs[i]=X;}
+  for(let i=1;i<n;i++)if(drop[i]!==drop[i-1])xs[i]=xs[i-1]+Math.min(.07,len/n*.2);
+  const P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv,W=len/n,top=h/2-1e-3;
+  for(let v=0;v<P.count;v++){
+    const x=P.getX(v),i=Math.round((x+len/2)/W),nx=xs[i],y=P.getY(v),q=P.getZ(v)>0?1:-1;
+    P.setX(v,nx);
+    if(Math.abs(N.getX(v))<.5)U.setX(v,N.getZ(v)<-.5?(len/2-nx)/len:(nx+len/2)/len);
+    if(y>top&&drop[i]){const ny=y-drop[i]*c-(drop[i]?c*.18*posHash(px+i,pz+q,84):0);P.setY(v,ny);if(Math.abs(N.getY(v))<.5)U.setY(v,(ny+h/2)/h);}}
+  P.needsUpdate=true;g.computeBoundingSphere();g.userData.drop=drop;g.userData.xs=xs;return g;
+}
+/* a fallen block, cut from one course of the wall's sheet and not a wall in miniature */
+function fallenBlock(m,w,h,d,sd){
+  const g=new THREE.BoxGeometry(w,h,d),U=g.attributes.uv,P=g.attributes.position,u0=Math.floor(posHash(sd,1,85)*6)/6,v0=Math.floor(posHash(sd,2,85)*6)/6;
+  for(let i=0;i<U.count;i++){U.setXY(i,u0+U.getX(i)*.07,v0+.02+U.getY(i)*.12);
+    P.setXYZ(i,P.getX(i)*(1-.22*posHash(sd,Math.sign(P.getY(i))+Math.sign(P.getZ(i))*3,86)),P.getY(i)*(1-.3*posHash(sd,Math.sign(P.getX(i))+Math.sign(P.getZ(i))*3,87)),P.getZ(i));}
+  return new THREE.Mesh(g,m);
+}
+/* a headstone that has lost a shoulder, or its head: the same stone, its top row let down */
+function chippedStone(kind){
+  const g=new THREE.BoxGeometry(.7,1.1,.16,4,1,1),D=[[0,0,0,0,0],[.05,0,0,.1,.34],[.3,.1,0,0,.06],[.14,.04,0,.04,.14],[.42,.3,.24,.08,.02]][kind]||[0,0,0,0,0],P=g.attributes.position,N=g.attributes.normal,U=g.attributes.uv;
+  for(let v=0;v<P.count;v++)if(P.getY(v)>.5){const i=Math.round((P.getX(v)+.35)/.175),y=.55-D[i];P.setY(v,y);if(Math.abs(N.getY(v))<.5)U.setY(v,(y+.55)/1.1);}
+  return mossGeo(g,-.5,.85);
+}
+
+/* ---- the plants ---- */
+const PLANT={mat:null,u:{dry:{value:.7},frost:{value:0},wind:{value:0},gust:{value:1}},sink:0,cells:[],FAR:46,
+  // dry, frost, how far the snow has buried them, the wind
+  BY:{clear:[.7,0,0,1],summer:[0,0,0,1],rain:[.45,0,0,1.6],storm:[.5,0,0,2.6],fog:[.6,.08,0,.5],snow:[.9,.1,.16,1.3],blizzard:[1,.3,.5,2.6]}};
+function plantMat(){
+  if(PLANT.mat)return PLANT.mat;
+  const m=lam({vertexColors:true,side:THREE.DoubleSide}),pre=m.onBeforeCompile,U=PLANT.u;
+  m.onBeforeCompile=(sh,r)=>{pre(sh,r);sh.uniforms.uDry=U.dry;sh.uniforms.uFrost=U.frost;sh.uniforms.uWind=U.wind;sh.uniforms.uGust=U.gust;
+    sh.vertexShader='attribute float aTip;varying float vTip;uniform float uWind,uGust;\n'+sh.vertexShader
+      .replace('#include <begin_vertex>','#include <begin_vertex>\nvTip=aTip;{float w=aTip*aTip*uGust*.055;transformed.x+=w*(sin(uWind*1.7+position.x*.7+position.z*.4)+.4*sin(uWind*4.1+position.z*2.));transformed.z+=w*.6*sin(uWind*1.3+position.x*.5);}')
+      .replace('#include <lights_lambert_vertex>','#include <lights_lambert_vertex>\n#ifdef DOUBLE_SIDED\nvLightBack=vLightFront;vIndirectBack=vIndirectFront;\n#endif');   // (a blade is lit as the ground it stands in, whichever way it is seen)
+    sh.fragmentShader='varying float vTip;uniform float uDry,uFrost;\n'+sh.fragmentShader.replace('#include <color_fragment>',
+      '#include <color_fragment>\n{float pl=dot(diffuseColor.rgb,vec3(.28,.62,.1));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.42,1.08,.60)*pl,uDry);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.55,.62,.72),uFrost*smoothstep(.25,1.,vTip)*.8);}');};
+  return PLANT.mat=m;
+}
+/* one plant, poured into the sower's arrays. kinds: 0 grass, 1 fern, 2 dock, 3 dead stalks, 4 reeds */
+function plantInto(A,kind,x,y,z,sz,sd){
+  const R=i=>posHash(x*3.1+i,z*2.7,sd+i),yaw=R(0)*TAU,
+    C=[[.058,.088,.026],[.034,.072,.022],[.046,.070,.030],[.098,.084,.044],[.070,.088,.034]][kind],sh=.72+R(1)*.56,
+    v=(px,py,pz,t)=>{A.p.push(px,py,pz);const k=sh*(.3+.7*t);A.c.push(C[0]*k,C[1]*k,C[2]*k);A.t.push(t);},
+    tri=(a,b,c)=>{v(...a);v(...b);v(...c);};
+  const blade=(a,len,w,lean,droop)=>{const dx=Math.cos(a),dz=Math.sin(a),ox=-dz*w,oz=dx*w,r=.05*sz;
+    const bx=x+dx*r,bz=z+dz*r,mx=bx+dx*len*lean*.45,mz=bz+dz*len*lean*.45,my=y+len*(droop?.62:.55),tx=bx+dx*len*lean,tz=bz+dz*len*lean,ty=y+len*(droop?.42:1);
+    if(droop){tri([bx,y-.04,bz,0],[mx+ox,my,mz+oz,.6],[mx-ox,my,mz-oz,.6]);tri([mx+ox,my,mz+oz,.6],[tx,ty,tz,1],[mx-ox,my,mz-oz,.6]);}
+    else tri([bx-ox,y-.04,bz-oz,0],[tx,ty,tz,1],[bx+ox,y-.04,bz+oz,0]);};
+  if(kind===0){const n=5+(R(2)*3|0);for(let i=0;i<n;i++)blade(yaw+i*2.4,(.26+R(3+i)*.26)*sz,.034*sz+.012,.25+R(12+i)*.55,false);}
+  else if(kind===1){const n=5+(R(2)*2|0);for(let i=0;i<n;i++)blade(yaw+i*TAU/n+R(3+i)*.4,(.5+R(9+i)*.22)*sz,.075*sz,.95,true);}
+  else if(kind===2){const n=4+(R(2)*2|0);for(let i=0;i<n;i++)blade(yaw+i*TAU/n,(.3+R(3+i)*.12)*sz,.085*sz,.9,true);
+    if(R(8)<.5)blade(yaw,.62*sz,.03,.12,false);}
+  else if(kind===3){const n=2+(R(2)*3|0);for(let i=0;i<n;i++){const a=yaw+i*2.1,l=(.55+R(3+i)*.4)*sz,L=.12+R(6+i)*.25;blade(a,l,.018,L,false);
+      const hx=x+Math.cos(a)*(l*L*.92+.04),hz=z+Math.sin(a)*(l*L*.92+.04),hy=y+l*.9,w=.035;tri([hx-w,hy,hz,.9],[hx,hy+.13,hz,1],[hx+w,hy,hz,.9]);tri([hx,hy,hz-w,.9],[hx,hy+.13,hz,1],[hx,hy,hz+w,.9]);}}   // the seed heads
+  else{const n=4+(R(2)*3|0);for(let i=0;i<n;i++)blade(yaw+i*2.4,(.75+R(3+i)*.6)*sz,.026,.1+R(9+i)*.18,false);}
+}
+function roadGap(x,z){let d=99;for(const s of roads){const dx=s.bx-s.ax,dz=s.bz-s.az,t=clamp(((x-s.ax)*dx+(z-s.az)*dz)/(dx*dx+dz*dz||1),0,1);d=Math.min(d,Math.hypot(x-(s.ax+dx*t),z-(s.az+dz*t)));}return d;}
+/* the slow noise that opens and shuts the ground to them, 0..1 */
+function patchAt(x,z,sd){const N=(u,v,q)=>{const i=Math.floor(u),j=Math.floor(v),f=u-i,g=v-j,h=f*f*(3-2*f),k=g*g*(3-2*g);
+    return (posHash(i,j,q)*(1-h)+posHash(i+1,j,q)*h)*(1-k)+(posHash(i,j+1,q)*(1-h)+posHash(i+1,j+1,q)*h)*k;};
+  return N(x/8.5,z/8.5,sd)*.68+N(x/3.1,z/3.1,sd+5)*.32;}
+/* sow a rectangle. `o`: x0 x1 z0 z1, `obs` what to gather at the foot of, `ok(x,z)`, `water(x,z)` (0 dry, 1 the bank, 2 in it), `thick`, `cell` */
+function sowPlants(o){
+  if(!LOOK.plants)return [];
+  const STEP=.62,seed=RUN.seed%997,H=1.6,nx=Math.ceil((o.x1-o.x0)/STEP),nz=Math.ceil((o.z1-o.z0)/STEP),hug=new Float32Array(nx*nz),made=new Map();
+  const near=(x,z,r,f)=>{const i0=Math.max(0,Math.floor((x-r-o.x0)/STEP)),i1=Math.min(nx-1,Math.ceil((x+r-o.x0)/STEP)),j0=Math.max(0,Math.floor((z-r-o.z0)/STEP)),j1=Math.min(nz-1,Math.ceil((z+r-o.z0)/STEP));
+    for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++){const d=f(o.x0+(i+.5)*STEP,o.z0+(j+.5)*STEP),q=j*nx+i;if(d<-.02)hug[q]=-1;else if(hug[q]>=0&&d<H)hug[q]=Math.max(hug[q],1-d/H);}};
+  for(const b of o.obs){
+    if(b.seg){const sx=b.bx-b.ax,sz=b.bz-b.az,L=sx*sx+sz*sz||1;near((b.ax+b.bx)/2,(b.az+b.bz)/2,Math.sqrt(L)/2+H+b.r,(x,z)=>{const t=clamp(((x-b.ax)*sx+(z-b.az)*sz)/L,0,1);return Math.hypot(x-b.ax-sx*t,z-b.az-sz*t)-b.r-.06;});}
+    else near(b.x,b.z,H+b.r,(x,z)=>Math.hypot(x-b.x,z-b.z)-b.r*.8);}
+  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){
+    const h=hug[j*nx+i];if(h<0)continue;
+    const gx=Math.round(o.x0/STEP)+i,gz=Math.round(o.z0/STEP)+j,x=o.x0+(i+.1+.8*posHash(gx,gz,seed%89+1))*STEP,z=o.z0+(j+.1+.8*posHash(gx,gz,seed%89+2))*STEP;
+    const p=patchAt(x+seed,z-seed,3);let D=clamp((p-.53)/.16,0,1);                            // the patch: a heart, a fringe, and bare ground
+    if(h>0)D=Math.max(D,h*h*.85*clamp((p-.28)/.2,0,1));                                       // and the foot of things, where it is damp
+    let wet=0;if(o.water){wet=o.water(x,z);if(wet===2)continue;if(wet)D=Math.max(D,.72*clamp((p-.3)/.2,0,1));}
+    D*=o.thick||1;
+    if(D<=0||posHash(gx,gz,seed%89+3)>.12+D*.62||D<.06)continue;
+    if(!o.ok(x,z))continue;
+    const rg=roadGap(x,z);if(rg<1.75)continue;
+    const y=heightAt(x,z),kin=patchAt(x*.6-seed,z*.6+seed,31),q=posHash(gx,gz,seed%89+4);
+    const kind=wet&&q<.6?4:kin<.42?(q<.62?1:q<.85?0:2):kin<.56?(q<.6?0:q<.85?2:3):(q<.55?0:3);   // (a patch is mostly its own kind)
+    const key=o.cell?Math.floor(x/o.cell)+'|'+Math.floor(z/o.cell):'';let A=made.get(key);if(!A)made.set(key,A={p:[],c:[],t:[],n:0});
+    plantInto(A,kind,x,y,z,(.55+.75*D)*(rg<2.5?.75:1)*(.85+posHash(gx,gz,seed%89+5)*.35),40);A.n++;}
+  const out=[];
+  for(const [,A] of made){const n=A.t.length;if(!n)continue;
+    const g=new THREE.BufferGeometry(),N=new Float32Array(n*3);for(let i=0;i<n;i++)N[i*3+1]=1;
+    g.setAttribute('position',new THREE.Float32BufferAttribute(A.p,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(A.c,3));g.setAttribute('aTip',new THREE.Float32BufferAttribute(A.t,1));g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,plantMat());m.name='plants';m.userData.plants=A.n;m.userData.baked=true;out.push(m);PLANT.cells.push(m);}
+  return out;
+}
+function sowField(){
+  for(const m of sowPlants({x0:-HEX_AP-6,x1:HEX_AP+6,z0:-HEX_AP-6,z1:HEX_AP+6,cell:18,obs:obstacles,
+    ok:(x,z)=>{for(let e=0;e<6;e++){const a=Math.PI/6+e*Math.PI/3;if(x*Math.cos(a)+z*Math.sin(a)>HEX_AP-1.2)return false;}return rectSD(x,z,PW,PL)>.5&&!inStairsL(x,z);}}))world.add(m);
+}
+function sowTile(t){
+  if(t.kind==='castle'||t.kind==='narrows'||(PATH.codex&&t.k<1))return;
+  const f=t.rav&&t.rav.f,E=pathEdge(t,0);
+  for(const m of sowPlants({x0:-E,x1:E,z0:t.z1+.3,z1:t.z0-.3,obs:t.obs,thick:t.rav?.85:1,
+    ok:(x,z)=>Math.abs(x)<pathEdge(t,z-t.zc)-1.1&&!(PATH.decks.length&&deckAt(x,z)!==null)&&(!t.cath||(rectSD(x,z-t.zc,PW,PL)>.5&&!inStairsL(x,z-t.zc))),
+    water:(x,z)=>{if(f&&f.stream){if(streamNear(f,x,z,.25))return 2;if(streamNear(f,x,z,1.3))return 1;}const w=pathWaterAt(x,z);return w===null?0:2;}}))world.add(m);
+}
+function wornTick(dt){
+  const a=PLANT.BY[RUN.weather]||PLANT.BY.clear,U=PLANT.u,k=PLANT.set?1-Math.exp(-dt*.7):1;PLANT.set=true;
+  U.dry.value+=(a[0]-U.dry.value)*k;U.frost.value+=(a[1]-U.frost.value)*k;PLANT.sink+=(a[2]-PLANT.sink)*k;U.gust.value+=(a[3]-U.gust.value)*k;U.wind.value+=dt*(.7+.3*U.gust.value);
+  MOSS.k.value+=((MOSS.BY[RUN.weather]||1)-MOSS.k.value)*k;MOSS.frost.value+=((MOSS.RIME[RUN.weather]||0)-MOSS.frost.value)*k;
+  const C=PLANT.cells,cx=camera.position.x,cz=camera.position.z;
+  for(let i=C.length-1;i>=0;i--){const m=C[i];if(!m.parent){C.splice(i,1);continue;}
+    const s=m.geometry.boundingSphere;m.visible=PLANT.sink<.47&&Math.hypot(s.center.x+m.position.x-cx,s.center.z+m.position.z-cz)-s.radius<PLANT.FAR;m.position.y=-PLANT.sink;}
+}
+
 /* THE STATIC BAKE.
    A cathedral is three hundred and thirty-one separate things, and the card
    is told about every one of them on every frame, though not a stone of it
@@ -5702,6 +5936,7 @@ function bakeStatic(root,rec,roots,keep){   // (`rec`: remember every folded mes
     merged.setAttribute('position',new THREE.BufferAttribute(pos,3));
     merged.setAttribute('normal',new THREE.BufferAttribute(nrm,3));
     merged.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
+    if(m.userData.moss){root.updateWorldMatrix(true,false);mossFold(merged,m,m.userData.hall,root);}
     merged.computeBoundingSphere();
     const one=new THREE.Mesh(merged,m);one.userData.baked=true;
     root.add(one);if(keep&&!keep.full){keep.geos[made]=merged;keep.nv[made]=nv;}
@@ -5760,7 +5995,7 @@ const SKY={N:16,SIZE:512,off:.16,floor:.42,lo:.08,hi:.8,twins:new WeakMap(),on:t
 try{if(new URLSearchParams(location.search).get('sky')==='0')SKY.on=false;}catch(e){}
 function skyTwin(m){
   let t=SKY.twins.get(m);if(t)return t;
-  t=m.clone();t.color=m.color;if(m.emissive)t.emissive=m.emissive;if(m.specular)t.specular=m.specular;
+  t=m.clone();t.color=m.color;if(m.defaultAttributeValues)t.defaultAttributeValues=m.defaultAttributeValues;if(m.emissive)t.emissive=m.emissive;if(m.specular)t.specular=m.specular;
   const orig=m.onBeforeCompile;
   t.onBeforeCompile=function(sh,r){
     if(orig)orig.call(this,sh,r);
@@ -5903,6 +6138,7 @@ function bakeWorld(){
     merged.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
     merged.setAttribute('normal',new THREE.Float32BufferAttribute(nrm,3));
     merged.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));
+    mossFold(merged,list[0].material,list[0].material.userData.hall);
     merged.computeBoundingSphere();
     const one=new THREE.Mesh(merged,list[0].material);one.userData.baked=true;one.matrixAutoUpdate=false;
     world.add(one);
@@ -5939,6 +6175,7 @@ function buildWorld(){
     grave:mat('grave'),bone:mat('bone'),bark:mat('bark'),iron:mat('iron'),
     leaf:leafMat(0x5b7e38),
   };
+  mossy(M.wall);mossy(M.grave);
   const ICO=new THREE.IcosahedronGeometry(1,0);   // a leaf clump: every crown in the game is a few of these
 
   // rolling ground (unsnapped — see matNS), displaced by heightAt.
@@ -6007,7 +6244,7 @@ function buildWorld(){
      rose window — where the Warden waits. Everything here is built
      relative to the plinth's top. */
   const buildCathedral=(back)=>{   // (back: a second door and stair at the north end, mirrored from the south, and no altar in the way — the path's cathedrals)
-    const cathM=mat('cathedral');
+    const cathM=mossy(mat('cathedral'));cathM.userData.hall=true;
     cathM.map.repeat.set(1.4,2.2);
     M.oss.map.repeat.set(1.6,.9);
     const glassM=new THREE.MeshBasicMaterial({map:texCache.glass,color:0x9aa4c4}); // lit: the moon full behind it
@@ -6318,13 +6555,14 @@ function buildWorld(){
      hollow, a causeway of standing stones, a roofless chapel. Every chunk
      builds about its wedge's centre angle, keeps off the roads, and sits
      on the ground the seed shaped for it. */
-  const graveGeo=new THREE.BoxGeometry(.7,1.1,.16);
+  const graveGeo=mossGeo(new THREE.BoxGeometry(.7,1.1,.16),-.5,.85),graveGeos=LOOK.wear?[0,1,2,3,4].map(chippedStone):[graveGeo];
   const crossV=new THREE.BoxGeometry(.16,1.2,.16);
   const crossH=new THREE.BoxGeometry(.6,.16,.16);
-  const slabGeo=new THREE.BoxGeometry(.8,.18,1.6);
+  mossGeo(crossV,-.6,.8);
+  const slabGeo=mossGeo(new THREE.BoxGeometry(.8,.18,1.6),-.09);
   function stone(px,pz,kind){                                              // a grave: headstone, cross or slab, facing the nave, and it breaks
     let m;
-    if(kind<.6)m=new THREE.Mesh(graveGeo,M.grave);
+    if(kind<.6)m=new THREE.Mesh(graveGeos[Math.floor(posHash(px,pz,88)*graveGeos.length)],M.grave);
     else if(kind<.85){m=new THREE.Group();const v=new THREE.Mesh(crossV,M.grave),hh=new THREE.Mesh(crossH,M.grave);hh.position.y=.35;v.add(hh);m.add(v);v.position.y=.6;}
     else{m=new THREE.Mesh(slabGeo,M.grave);m.position.y=.09;}
     if(m.isMesh&&kind<.6)m.position.y=.5;
@@ -6352,9 +6590,14 @@ function buildWorld(){
     obstacles[obstacles.length-1].tree={h,r:.32-.18*Math.min(1,1.1/h),trunk,grp:tr};   // the trunk itself, its height and its girth at blade height: a swing marks its bark
     if(posHash(px,pz,31)<HANGED_P){const a=posHash(px,pz,37)*TAU;sowOdd('hanged',px+Math.sin(a)*1.05,pz+Math.cos(a)*1.05,{h});}   // (now and then something hangs from it: see THE HANGED)
   }
-  function ruinWall(px,pz,len,ry,h){
-    const w=box(len,h,.55,M.wall,px,heightAt(px,pz)+h/2,pz,ry);w.rotation.z=rr(-.03,.03);world.add(w);MARKABLE.push(w);
+  function ruinWall(px,pz,len,ry,h,keep){
+    const gy=heightAt(px,pz),w=LOOK.wear?new THREE.Mesh(brokenCrown(len,h,.55,px,pz,keep),M.wall):box(len,h,.55,M.wall,0,0,0);
+    w.position.set(px,gy+h/2,pz);w.rotation.y=ry;w.rotation.z=rr(-.03,.03);mossGeo(w.geometry,-h/2);world.add(w);MARKABLE.push(w);
     const lx=Math.cos(ry),lz=-Math.sin(ry);
+    if(LOOK.wear){const D=w.geometry.userData.drop,X=w.geometry.userData.xs,c=h/6;let n=0;                 // what came down off it lies at its foot
+      for(let i=0;i<D.length&&n<7;i++){if(D[i]<1||posHash(px+i,pz,89)>.3+.18*D[i])continue;n++;
+        const sd=posHash(px+i,pz,90)<.5?1:-1,o=.45+posHash(px+i,pz,91)*.7,x=px+lx*X[i]+lz*-sd*o,z=pz+lz*X[i]+lx*sd*o,a=c*(.75+posHash(px+i,pz,92)*.5);
+        const b=fallenBlock(M.wall,a*1.5,a,a*1.1,Math.round(px*7+pz*3+i));b.position.set(x,heightAt(x,z)+a*.3,z);b.rotation.set(posHash(px+i,pz,93)*.7-.35,posHash(px+i,pz,94)*TAU,posHash(px+i,pz,95)*.7-.35);world.add(b);}}
     addWall(px-lx*len/2,pz-lz*len/2,px+lx*len/2,pz+lz*len/2,.3,true,heightAt(px,pz)+h);
   }
   function ruinHouse(cx,cz,ry,wLen,dLen){
@@ -6371,7 +6614,10 @@ function buildWorld(){
     pile.position.set(px,heightAt(px,pz),pz);world.add(pile);
   }
   function standingStone(px,pz,h){
-    const st=cyl(rr(.32,.45),rr(.45,.6),h,5,M.wall,px,heightAt(px,pz)+h/2,pz);st.rotation.z=rr(-.09,.09);st.rotation.y=rnd()*TAU;world.add(st);addObstacle(px,pz,.6,true,heightAt(px,pz)+h);
+    const st=cyl(rr(.32,.45),rr(.45,.6),h,5,M.wall,px,heightAt(px,pz)+h/2,pz);st.rotation.z=rr(-.09,.09);st.rotation.y=rnd()*TAU;
+    if(LOOK.wear){const P=st.geometry.attributes.position,a=posHash(px,pz,96)*TAU,cut=.12+posHash(px,pz,97)*.5;                          // its head broken off on the slant
+      for(let i=0;i<P.count;i++)if(P.getY(i)>h/2-.01){const r=Math.hypot(P.getX(i),P.getZ(i)),k=r<.01?.5:.5+.5*(P.getX(i)*Math.cos(a)+P.getZ(i)*Math.sin(a))/r;P.setY(i,h/2-cut*k);}}
+    world.add(st);addObstacle(px,pz,.6,true,heightAt(px,pz)+h);
   }
   // a random point in the wedge, off the roads and everything placed so far
   const inWedge=(w,minD,maxD,spread,pad)=>{for(let k=0;k<40;k++){const a=w.a+rr(-spread,spread),d=Math.min(HEX_AP-8,rr(minD,maxD)),x=Math.cos(a)*d,z=Math.sin(a)*d;if(clearSpot(x,z,pad))return [x,z];}return null;};
@@ -6418,7 +6664,7 @@ function buildWorld(){
       let a0=w.a,cx=w.cx;const cz=w.cz;
       if(BUILD.plan){const sd=posHash(w.cx,w.cz+BUILD.offZ,7)<.5?1:-1;cx=w.cx+sd*9.5;a0=sd>0?0:Math.PI;}
       const ry=a0+Math.PI/2,lx=Math.cos(ry),lz=-Math.sin(ry),nx=Math.cos(a0),nz=Math.sin(a0);   // the long walls run across the wedge; the door faces the nave
-      ruinWall(cx+nx*2.6,cz+nz*2.6,7,ry,3.2);                                // the back wall, tallest
+      ruinWall(cx+nx*2.6,cz+nz*2.6,7,ry,3.2,X=>Math.abs(X)<1.1);                                // the back wall, tallest
       ruinWall(cx+lx*3.5,cz+lz*3.5,5.2,ry+Math.PI/2,rr(2,2.8));ruinWall(cx-lx*3.5,cz-lz*3.5,5.2,ry+Math.PI/2,rr(2,2.8));
       const glassM=new THREE.MeshBasicMaterial({map:texCache.glass,color:0x9aa4c4});
       for(const sd of[1,-1]){const win=new THREE.Mesh(new THREE.PlaneGeometry(1.1,2.2),glassM);
@@ -6572,7 +6818,7 @@ function buildWorld(){
         for(const sd of[1,-1]){const fg=new THREE.PlaneGeometry(2*f.w*.9,16);fg.rotateY(Math.PI/2);const fm=new THREE.Mesh(fg,FALL_MAT);fm.position.set(sd*(E+.4),f.level-8,zr);fm.renderOrder=1;world.add(fm);}}
       // the deck: planks across, riding the arch
       for(let z=za;z>=zb-.01;z-=.52){const y=dk(z);const n=dk(z-.3),pl=new THREE.Mesh(new THREE.BoxGeometry(3.5,.1,.48),woodM);
-        pl.position.set(rr(-.04,.04),y-.05,z);pl.rotation.x=Math.atan2(n-y,.3);pl.rotation.y=rr(-.02,.02);G.add(pl);}
+        pl.position.set(rr(-.04,.04),y-.05,z);pl.rotation.x=Math.atan2(n-y,.3);pl.rotation.y=rr(-.02,.02);if(LOOK.wear){pl.scale.x=.94+posHash(z,off,98)*.1;pl.position.x+=(posHash(z,off,99)-.5)*.16;pl.position.y-=posHash(z,off,97)<.12?.045:0;}G.add(pl);}
       // the rails, and their walls
       for(const sd of[1,-1]){let prev=null;
         for(let z=za;z>=zb-.01;z-=2.2){const y=dk(z),x=sd*1.72;beam(x,y-.05,z,x,y+1.08,z,.12,.12);if(prev)beam(prev[0],prev[1]+1.02,prev[2],x,y+1.02,z,.08,.1);prev=[x,y,z];}
@@ -7116,8 +7362,8 @@ function buildWorld(){
     if(cL)tileCommit(PATH.tile0,cL,0);
   }
   setupWeather();
-  if(PATH.on){PATH.M=M;PATH.chunks=CHUNKS;PATH.buildCath=buildCathedral;PATH.helpers={bonePile,tree,inWedge,ico:ICO,shared:[graveGeo,crossV,crossH,slabGeo,ICO]};initPath();}
-  else bakeWorld();
+  if(PATH.on){PATH.M=M;PATH.chunks=CHUNKS;PATH.buildCath=buildCathedral;PATH.helpers={bonePile,tree,inWedge,ico:ICO,shared:[graveGeo,...graveGeos,crossV,crossH,slabGeo,ICO]};initPath();}
+  else{bakeWorld();if(!DEF.on)sowField();}
 }
 
 /* ---------------- THE PATH: tiles built ahead, torn down behind ---------------- */
@@ -7529,7 +7775,7 @@ function stepTile(){
     for(const s of plan){const i=roads.indexOf(s);if(i>=0)roads.splice(i,1);}BUILD.plan=false;
     if(t.kind!=='castle'&&!t.rav)bakeHex(c.W);
     BUILD.offZ=0;tileCommit(t,c,offZ,cath?(t.b0||0):0);
-  }else{
+  }else if(t.step===1){
     // the host, sown into the queue (still in the origin's frame)...
     BUILD.offZ=offZ;{const c=tileCapture();if(!PATH.codex){if(t.kind==='fork')forkHost(w,t,tileBudget(k));else if(t.kind==='castle')castleHost();else pathHost(w,tileBudget(k)*(t.kind==='barrow'?.35:1),cath);}BUILD.offZ=0;tileCommit(t,c,offZ);}
     // ...and in the world's own frame: the ground, the road through, a lantern or two
@@ -7557,8 +7803,8 @@ function stepTile(){
     if(t.kind==='barrow'&&!PATH.codex){const A=new ArmHorror(rr(-3,3),t.zc+rr(-4,4));enemies.push(A);t.foes.push(A);}   // (what the barrow keeps: see THE ARM)
     if(t.rav&&t.rav.wyrm&&!PATH.codex){const W=new RavineWyrm(t.rav.f,RAVINE[t.rav.v].fw,t.zc);enemies.push(W);t.foes.push(W);}   // (what the cut keeps: see THE RAVINE WYRM)
     if(t.kind==='castle'&&!PATH.codex){const R=new RiderHorror(0,t.zc+CASTLE.YZ0+5,t);enemies.push(R);t.foes.push(R);t.cs.rider=R;}   // (what the yard keeps: see THE RIDER)
-    PATH.job=null;
-  }
+    if(!LOOK.plants)PATH.job=null;
+  }else{const c=tileCapture();sowTile(t);tileCommit(t,c,0);PATH.job=null;}                    // (the plants, in a frame of their own: ten milliseconds)
   BUILD.tile=-1;t.step++;
 }
 /* THE ROAD'S PLAN. A hex's chunk is built in step 0 and its road laid in
@@ -12610,7 +12856,7 @@ function markStone(hx,hz,tr,sd){
     const src=m.material.map,img=src.image,S=img.width;
     const cv=document.createElement('canvas');cv.width=cv.height=S;cv.getContext('2d',{willReadFrequently:true}).drawImage(img,0,0);
     const tex=new THREE.CanvasTexture(cv);tex.magFilter=src.magFilter;tex.minFilter=src.minFilter;tex.wrapS=src.wrapS;tex.wrapT=src.wrapT;tex.colorSpace=src.colorSpace;tex.anisotropy=1;tex.repeat.copy(src.repeat);
-    const mm=m.material.clone();mm.map=tex;m.material=mm;m.markTex=tex;m.markCv=cv;
+    const mm=m.material.clone();mm.map=tex;mm.onBeforeCompile=m.material.onBeforeCompile;mm.defaultAttributeValues=m.material.defaultAttributeValues;m.material=mm;m.markTex=tex;m.markCv=cv;
   }
   // which face, and where on it: the box's u runs along the face (the +x
   // face from +z, the -x face from -z, the +z face from -x, the -z from +x),
@@ -24008,6 +24254,7 @@ function frame(now){
   perfTick(now);
   let dt=Math.min(.05,(now-last)/1000);last=now;
   Input.pad(dt);   // (ahead of the pause: OPTIONS must be able to end the pause it began)
+  wornTick(Math.min(.1,(now-(PLANT.last||now))/1000));PLANT.last=now;   // (the moss and the plants follow the weather)
   skyTick();       // (a queued cathedral's shade, one step a frame)
   if(IN.pausePressed){IN.pausePressed=false;if(CODEX.on)codexExit();else if(DEF.shopOpen)setShop(false);else setPaused(!G.paused);}
   /* THE PAUSE SCREEN IS NOT A GAME. It used to render the whole field
@@ -24167,7 +24414,7 @@ if(/[?&]go=1/.test(location.search)&&!CODEX.on){try{const u=new URL(location.hre
 // debug/testing handle
 const WX_WHITE=new THREE.Color(0xd8e0ee);
 window.codexShowX=(c,i)=>codexShow(c,i);window.CX_N=()=>CODEX_CATS.map(c=>c.items.length);
-window.BP={SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
+window.BP={LOOK,MOSS,PLANT,sowField,sowTile,SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
   summonGhoul:(x,z)=>{const e=new GraveGhoul(x,z);enemies.push(e);return e;},summonBellHorror,CUT,cutPlay,cutEnd,cutWarden,cutAngel,cutGhoul,cutBell,lockReach,splitEnemy,effects,scars,slashArc,groundWave,breakables,breakPew,ragdolls,obstacles,LOADOUT,cycleLoadout,fillHero,setPaused,FPS,GUNS,CALIBRES,ATTACH,setPov,fireGun,hitscan,gunSpheres,gunAimBase,shootable,RELOAD,reloadPlan,cancelReload,reloadMotion,rlW,MAGDROPS,cycleGun,cycleAtt,attOf,applyAttachment,gunAmmo,resOf,startReload,gunRay,coneNow,gunHeld,gunOf,SHELLS,ejectShell,VIEW,applyFov,adsFovOf,saveView,fillView,dashGhost,rocketBurst,HOLES,punchHole,woundEnemy,clearWounds,popHead,calOf,surfaceHit,holeTargets,lanternLights,applyTime,setWeather,cycleField,snowStamp,TROD,TRAIL,printSnow,snowDeep,lodUpdate,lodSet,lodParts,snowSink,onStone,cathDist,snowPuff,SHADOW,shadeRigs,poseRise,poseBatCharge,poseHomerun,poseLight,homeRun,homeRunOK,resetPose,riseUp,poseWalk,poseWandCast,poseRun,plantHand,riseTip,GP,fireBite,setAblaze,tickBurn,markTree,get treeMarkCount(){return treeMarkCount;},get stoneMarkCount(){return stoneMarkCount;},MARKABLE,markStone,worldLights,texCache,wrapA,GP,paintScar,overBrink,brinkOut,groundGone,groundSurfaceY,fellTree,seamGrab,markY,foeY,lockMarker:()=>lockMarker,thorStrike,throwKatana,recallKatana,BUB:()=>BUBBLES,castBubble,camStone,updateCamera,LPOOL,PATH,buildTile,cathZ,pathHeightAt,constrain,endGame,cath:()=>{let c=null;scene.traverse(o=>{if(o.name==="cath")c=o;});return c;}};
 
 })(); /* end BONEPATH */

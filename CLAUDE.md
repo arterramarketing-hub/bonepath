@@ -157,6 +157,17 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - A bright colour on a dark texture (`rag`, `cloth`) reads black under Lambert: use an
   untextured `lam` with the raw hex.
 
+### The worn world (chips, moss, plants)
+- `LOOK` holds the three switches (`?wear=0`, `?moss=0`, `?plants=0`).
+- Moss is an attribute, `aMoss`, written by the folds (`mossFold`) or by
+  `mossGeo` for a stone drawn alone. A material wears it through `mossy(m)`,
+  after `psx`; a clone needs `onBeforeCompile` AND `defaultAttributeValues`.
+- A ruin's wall stays a `BoxGeometry` (`brokenCrown` moves its top row only):
+  `markStone` and the cover read its `parameters`.
+- Plants are ONE mesh a cell (a hex, on the path), `plantMat()`, the one
+  foliage not in `leafMat()`: they stand in every season and turn by uniform.
+  Shape and place by `posHash`. On the path they are `stepTile`'s third step.
+
 ### Snow and marks
 - **`onStone(x,z)` is asked inside every producer** (`snowStamp`,
   `printSnow`, `snowPuff`, `trailPush`, `trailHead`), never at call sites.
@@ -336,7 +347,7 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
   chunks need a path branch gated on `BUILD.plan`.
 - Ravine trunks are `wood` obstacles; `free()` keeps the trail;
   nothing in a stream bed (`streamNear`).
-- **Every piece of foliage goes through `leafMat()`.**
+- **Every piece of foliage goes through `leafMat()`** (but the plants: `plantMat()`).
 - **Anything `applyTime` writes goes into `xfSnap`/`xfSet`**; `xfTick`
   runs after `updateWeather`. Weathers are checked against `WX_NAMES`.
 - Roads: `layPath`, option object `opt`. The ravine trail is painted

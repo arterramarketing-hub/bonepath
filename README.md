@@ -597,6 +597,23 @@ lantern pools are what light it; from outside the door is a dark mouth.
 It is the trick the consoles of that year used: no light is added, and
 nothing is worked out while you play.
 
+## The worn world
+
+Three things age the ruins. Each can be put out by the address, to compare:
+`?wear=0`, `?moss=0`, `?plants=0`.
+
+- **Worn edges.** Painted blocks have chipped corners with a pale fresh lip. A
+  ruin's wall has come down from one end by whole courses, and what fell lies at
+  its foot. Gravestones have lost a shoulder; standing stones are broken on the
+  slant. Cover and collision are where they were.
+- **Moss that climbs.** Thick at the foot of ruins, graves and the cathedral's
+  plinth, thin by a man's height, with a ragged edge. Rain feeds it; snow greys it.
+- **Plants in patches.** Grass, fern, dock and dead stalks grow in clusters and
+  gather at the foot of walls, stones and trees, with reeds at the ravine's
+  stream. None on a road, a stair or in water. Straw-coloured most of the year,
+  green in summer, half buried in snow, gone under a blizzard. They bend with the
+  wind. Nothing hides in them and nothing is slowed by them.
+
 ## The picture
 
 The pause screen's **the picture** has three settings. `console` is the

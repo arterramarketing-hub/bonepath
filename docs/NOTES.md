@@ -4103,6 +4103,29 @@ height, as `bladeMeetsStone` does. A bone is asked at .2 below its middle
 (it tumbles), and never of the soil: it flies level, and on a slope would have
 buried itself short of anyone standing uphill. `play.js warden` holds all of it.
 
+## The worn world (22 December 2026)
+
+Worn edges, blended moss and clustered plants, tried together because the
+pictures all said the same thing: dead straight walls standing on bare soil.
+
+- **The first broken crown was a battlement.** Every column took its own drop,
+  so a ruin read as a castle's parapet. A wall falls from an END: the drop is now
+  a slope of whole courses from one end, with a rare single bite in what stands.
+  Columns are drawn together at a step so the break is upright, and the uv is
+  moved with the vertex so bricks do not stretch.
+- **The first moss and grass were lime.** `ColorManagement` is off, so a colour
+  written in a shader or a vertex is a LINEAR number and the picture encodes it
+  after: .13 green comes out near .4. Both were halved.
+- **Frost on a blade ate the blade.** White tips on white snow left floating dark
+  shards. In snow they stay straw and sink a hand's width.
+- **Cost, seed 7** (draws / triangles, before to after): the ruins 97 to 110 and
+  61.6k to 75.8k; the cathedral's foot 203 to 215 and 66.8k to 78.3k; the path
+  236 to 239 and 22.9k to 46.8k; the ravine 110 to 113 and 23.6k to 44.6k.
+  Sowing a hex takes about 10 ms on the test machine, so it has a frame of its own.
+- A tile's cell was first cut by `floor(x/200)`, which splits at x 0: two draws a
+  hex for nothing. A hex is one cell now.
+- The Mire has the chips and the moss, and no plants.
+
 ## The long rules (CLAUDE.md as it stood on 2026-11-16)
 
     # BONEPATH — working notes for Claude
