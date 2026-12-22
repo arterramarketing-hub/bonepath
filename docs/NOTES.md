@@ -4103,6 +4103,30 @@ height, as `bladeMeetsStone` does. A bone is asked at .2 below its middle
 (it tumbles), and never of the soil: it flies level, and on a slope would have
 buried itself short of anyone standing uphill. `play.js warden` holds all of it.
 
+## The figures, cut again (22 December 2026)
+
+Five outfits and four horrors, each rebuilt in its own function on the same
+joints, so no pose, blow or hit sphere moved. `tools/models/turn.js` walks round
+any of them. Draws before and after: Knight 56 to 16, Sheet Knight 51 to 21,
+Thief 31 to 14, OG knight 28 to 18, Wizard 31 to 14, Brute 17 to 15, the Drowned
+17 to 15, the Fallen One 54 to 16, the Unburied 37 to 17. Triangles went up:
+about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
+
+- **Thief and Wizard were black slabs** because a colour multiplied into the dark
+  `cloth` and `rag` sheets has nowhere to go. The colour is in the vertices now,
+  over a pale sheet or none.
+- **A merged joint breaks what measured its parts.** `dressSnow` lays a patch on
+  the top of a part's BOX, and the box of a whole joint is a tray in the air: each
+  part sets its own `boundingBox` for the snow.
+- **`lodImpostor`'s boxes have no colours**, and a `vertexColors` material draws
+  them black: a horror painted that way brings its own `rig.imp`.
+- **Cloth stood on end** after a dash, and hung there. `lift` is the share of its
+  hanging depth a stitch always keeps, in the frame it is pinned in.
+- **Arms burned white in first person at noon**, held flat to the sun: `dimArm`
+  takes the steel of the arms down and leaves the leather.
+- The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
+  test machine; the old Knight's took .05.
+
 ## The worn world (22 December 2026)
 
 Worn edges, blended moss and clustered plants, tried together because the

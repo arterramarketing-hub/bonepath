@@ -13027,6 +13027,7 @@ function dressBrute(rig,o){
   rig.jaw.position.set(0,.02*s,.09*s);
   rig.eyes.forEach((e,i)=>{e.geometry=GSph(.015*s,4,2);e.position.set(.058*s*(i?-1:1),.117*s,.25*s);});   // two sparks, deep under the brow
   if(rig.weapon)rig.weapon.position.x=.045*s;                      // the club sits in the middle of the fist, which is broader than a hand
+  if(rig.weapon)rig.weapon.scale.set(1.45,1.06,1.45);            // and it is a club for a body like this one: thicker by half, its reach left where it was
   // the stand-in for a body far off (`lodImpostor` finds it made): its own boxes would ask this painted material for a colour they do not have
   const imp=new THREE.Group();imp.userData.lodKeep=true;imp.visible=false;const im=new THREE.Mesh(G.far,m);im.scale.setScalar(s);imp.add(im);rig.root.add(imp);rig.imp=imp;
 }
