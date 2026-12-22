@@ -4061,6 +4061,48 @@ it. What they found and what was done, by what it taught:
 - **The bot's lesson:** too many browsers at once make a harness lie. Three
   at a time, and long timeouts.
 
+## The Warden fights back (22 December 2026)
+
+Measured with a bot that closes, fires and never dodges, six seeds a row
+(median seconds to kill him / hearts it cost):
+
+| | before | after |
+|---|---|---|
+| M4 | 2.1 / 0 | 11.1 / 11 |
+| UMP | 4.7 / 0 | 10.9 / 11.5 |
+| 1911 | 9.0 / 0 | 10.5 / 11 |
+| Desert Eagle | 4.5 / 0 | 11.8 / 10.5 |
+| SPAS-12 | 5.1 / 0 | 11.5 / 10.5 |
+| Barrett | 3.3 / 0 | 12.2 / 11 |
+| Kar98k | 7.5 / 0 | 12.0 / 13.5 |
+| rocket (untouched) | 9.9 / 7 | 9.9 / 6.5 |
+| sword, frosted | 9.7 / 0 | 11.5 / 5.5 |
+| ultra's thrust | 2.6 / 3 | 7.1 / 5.5 |
+| sword, plain (untouched) | 16.1 / 14.5 | 16.4 / 13 |
+
+The same bot rolling three blows in four loses 0 to 2.5 hearts to a gun.
+
+- **Lead is a budget, not a multiplier.** A flat resistance big enough to
+  make the M4 fair would, by arithmetic, have the Kar98k take over half a minute. `LEAD.RATE` is what his bone gives
+  way to in a second, so every gun comes out near the same time and differs in
+  how it gets there. A shell's stagger is divided by its pellets: undivided,
+  the SPAS still kept him from ever swinging.
+- **He needed a way to arrive.** Without the stagger he was still harmless: his
+  lunge carried 3.4 m and the man shooting stood at ten. Shot at, it is thrown
+  at the speed that covers the distance.
+- **Frost as a shorter hold did not work**: every blow renews it. It is a slow
+  (.5 left him unable to reach a man backing away with an M4; .65 does).
+- **The thrust** is `DUR=.5*swing()` with its lunge still three metres, and
+  `bossK` .5. Cutting the blow itself (.65 for everyone) made a brute take
+  three of them, so the cut is the boss's alone.
+
+**Walls.** Before: 69 of 69 blows and bones tried through ruin walls and the
+nave's side landed. After: 1 of 69, a bone over the top of a low wall. The
+same blows from his own side of the wall still land. `stoneBars` ignores
+height, as `bladeMeetsStone` does. A bone is asked at .2 below its middle
+(it tumbles), and never of the soil: it flies level, and on a slope would have
+buried itself short of anyone standing uphill. `play.js warden` holds all of it.
+
 ## The long rules (CLAUDE.md as it stood on 2026-11-16)
 
     # BONEPATH — working notes for Claude

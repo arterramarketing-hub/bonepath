@@ -269,6 +269,11 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - The rise: depth per metre; a planted hand is a solve; `sstep` blends;
   `riseRate` reads three widths; uninterruptible. Never `easeOut`. Harness:
   exclude `rig.imp` and `lodKeep` from heights.
+- **A swing or claw at the pilgrim asks `stoneBars(x,z,P)`; a thrown thing
+  asks `flightBar` each step.** Slams, leaps, dives and giants do not.
+- Frost SLOWS a `this.boss` (`BOSS_CHILL`), never holds it. Rounds into the
+  Warden go through `leadBite` (`LEAD`, `isWarden`): retune guns there, not
+  in his life. `opts.bossK` scales one blow on a boss.
 - A parry is a blow aimed at you (not `bash`, facing him).
 - Bell-Called: the bell is `tough` + `onHit`; the skull is WARDED, not
   `untouchable`;
@@ -390,7 +395,7 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 cd tools/check && npm install     # once
 node run.js                       # everything, ~8 minutes
 node run.js parse boot            # the quick pass, ~1 minute
-node play.js                      # the game PLAYED: blows, deaths, the pad, saves, the Mire, ~4 minutes
+node play.js                      # the game PLAYED: blows, walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
 ```
 
 `parse` (scripts compile; the three line carries every name), `boot` (all

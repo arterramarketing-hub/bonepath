@@ -325,7 +325,7 @@ screen, begin the same way again at once.
     the release is one motion, a long low lunge of three metres that
     drives it straight out and through whoever stands there — a poke,
     not a swing, four metres of reach, 42 (58 at a full hold), that
-    staggers all but the Warden and throws them back off their feet,
+    staggers all but the Warden (who takes half of the ultra greatsword's) and throws them back off their feet,
     the streak of it a straight line forward at the point's height. Or the **tiger blade**: the hold raises the
     blade high over the head in jodan, and the release drives it into
     the ground a stride ahead — three shock waves heave out of it in a
@@ -915,6 +915,20 @@ the reaper's mark doubles every round on anything but the Warden; and an
 imbued element rides the rounds — fire bites and can take, frost holds
 them where they stand, lightning adds to the damage — exactly as an arrow
 carries them.
+
+**The Warden's bone turns lead.** It gives way to so much a second and
+no more, and what is over that sparks and rings off him: a slow heavy
+round spends itself well, a held trigger mostly makes sparks, and the
+skull still pays. Rounds hardly rock him, and shot at he lunges as far as
+you are standing, up to eight metres, off the same windup: roll across
+it. Any gun takes ten to fourteen seconds to put him down (the M4 took two,
+and never let him swing). The rocket is its own argument.
+
+**Stone stops their blows as it stops yours.** A swing or a claw that has
+a wall, a pillar or the cathedral's side between it and you rings off the
+stone, and a thrown bone breaks on anything solid in its way, though it
+will clear a wall lower than your chest. What comes down from above (a
+slam's shock from a leap, a dive, the Arm's fist) still does.
 
 **Cover is the real height of the thing you are behind.** A round is
 stopped by a wall, a tree, a column, a headstone or a bell only up to that
@@ -2475,7 +2489,8 @@ glowing and shedding sparks: fire sets whatever it bites **burning** —
 a chip of life every half-second for four seconds, shedding embers,
 the way the Unburied's poison works on you — lightning arcs from your victim
 to the next horror in reach — and quickens your arm while it rides
-the blade — and frost FREEZES whatever it bites where it stands for twelve long seconds: no step, no swing, its state clock stopped, a rest pose with a shiver and a rime of mist coming off it.
+the blade — and frost FREEZES whatever it bites where it stands for twelve long seconds: no step, no swing, its state clock stopped, a rest pose with a shiver and a rime of mist coming off it. (The Warden, the Rider unhorsed
+and a round's Gravewarden are too much bone to hold: frost slows those to two thirds of their pace.)
 The element gutters out after a time — or is lost with your life.
 
 **Fire clings, and then it takes.** One hit off a burning blade leaves a

@@ -12427,6 +12427,37 @@ function bladeMeetsStone(x,z,fx,fz,reach,arc){
   return best;
 }
 
+/* ...AND THE STONE STANDS IN THEIR WAY TOO. Your blade never passed a wall
+   and theirs always did: a hollow behind a ruin struck you through it.
+   Every swing and claw of theirs asks this first: is there stone on the
+   straight line between the two of them? (The same stone as above: not a
+   trunk, a pew or the Mire's boards, which stop nobody's blade.) What
+   comes down from ABOVE does not ask — a slam's shock, a leap, a dive, a
+   fist the size of a cart. Sparks off the wall say why nothing landed. */
+function stoneBars(x,z,P){
+  const dx=P.x-x,dz=P.z-z,L=Math.hypot(dx,dz);if(L<.05)return false;
+  let at=-1;
+  for(const o of obstacles){
+    if(!o.stone)continue;
+    if(o.seg){const ex=o.bx-o.ax,ez=o.bz-o.az,den=dx*ez-dz*ex;if(Math.abs(den)<1e-6)continue;
+      const wx=o.ax-x,wz=o.az-z,t=(wx*ez-wz*ex)/den,u=(wx*dz-wz*dx)/den;if(t>0&&t<1&&u>=0&&u<=1){at=t;break;}}
+    else{const t=((o.x-x)*dx+(o.z-z)*dz)/(L*L);if(t>0&&t<1&&Math.hypot(x+dx*t-o.x,z+dz*t-o.z)<o.r){at=t;break;}}
+  }
+  if(at<0&&!DEF.on)for(let i=1,n=Math.ceil(L/.2);i<n;i++){const t=i/n,pz=z+dz*t,cz=cathZ(pz);   // the hall's own walls, and the castle's
+    if((cz<1e8&&camStone(x+dx*t,pz-cz))||(PATH.castle&&!PATH.castle.dead&&castleStone(x+dx*t,pz-PATH.castle.zc))){at=t;break;}}
+  if(at<0)return false;
+  const px=x+dx*at,pz=z+dz*at;clashSparks(px,heightAt(px,pz)+1.1,pz,10);AudioSys.clang('wall');
+  return true;
+}
+// what is THROWN at him stops at anything solid, as his own arrows do: this step of its flight, asked of the rounds' own ray
+const _fb={o:new THREE.Vector3(),d:new THREE.Vector3()};
+function flightBar(p,vx,vy,vz,dt){
+  _fb.o.copy(p);_fb.o.y-=.2;                               // (the low end of a thing that tumbles as it flies)
+  const l=Math.hypot(vx,vy,vz)||1;_fb.d.set(vx/l,vy/l,vz/l);
+  const h=hitscan(_fb.o,_fb.d,l*dt+.1,true);
+  return h.kind==='stone'||h.kind==='wall'||h.kind==='tree'||(h.kind==='break'&&h.b.kind!=='bush');
+}
+
 /* a swing into a TREE leaves its mark IN THE BARK: nothing is added to
    the trunk — its texture is painted. The first blow gives that tree a
    bark of its own (a copy of the shared one), and every blow after
@@ -12572,6 +12603,7 @@ function throwBone(x,z,tx,tz,dmg){
     m.position.x+=vx*dt;m.position.z+=vz*dt;
     m.rotation.x+=13*dt;
     const done=()=>{scene.remove(m);m.geometry.dispose();return false;};
+    if(flightBar(m.position,vx,0,vz,dt)){AudioSys.woodKnock();boneBurst(m.position.x,m.position.y-heightAt(m.position.x,m.position.z),m.position.z,0xcfc4a3,4,2);return done();}
     if(player.state!=='dead'&&
        Math.hypot(player.x-m.position.x,player.z-m.position.z)<.55){
       const res=player.takeHit(dmg,m.position.x-vx*.2,m.position.z-vz*.2,false,'bone');
@@ -13600,6 +13632,7 @@ const player={
         else if(e.warded){}
         else{reaperFinish(e,hv,this.facing);hitAny=true;continue;}
       }
+      if(opts.bossK&&e.boss)dmg=Math.round(dmg*opts.bossK);
       const preHp=e.hp;
       if(this.ultra()){kb*=3.5;hv.up*=1.6;dmg=Math.round(dmg*3);}         // the ultra greatsword: three times the blow, and they leave the ground
       e.takeHit(dmg,(opts.staggerAll||this.ultra())&&!e.boss?99:poise,this.x,this.z,kb,hv);
@@ -14286,18 +14319,18 @@ const player={
       if(p>=1)this.state='free';
     }
     else if(this.state==='kthrust'){
-      const DUR=.5,p=this.t/DUR;                                   // the point was chambered through the charge: it goes straight out
+      const DUR=.5*this.swing(),p=this.t/DUR;                                   // the point was chambered through the charge: it goes straight out
       if(foe&&p<.08)this.facing=angLerp(this.facing,Math.atan2(foe.x-this.x,foe.z-this.z),20*dt);
       if(p<.3){ // the lunge: a long low step behind the point — three metres of it
         // in steps of a sixtieth: at thirty frames one step is longer than a wall is thick
-        for(let i=0,n=Math.ceil(dt/.017);i<n;i++){const pr={x:this.x+Math.sin(this.facing)*22*dt/n,z:this.z+Math.cos(this.facing)*22*dt/n};
+        for(let i=0,n=Math.ceil(dt/.017);i<n;i++){const pr={x:this.x+Math.sin(this.facing)*22/this.swing()*dt/n,z:this.z+Math.cos(this.facing)*22/this.swing()*dt/n};
           pushOut(pr,.32);this.x=pr.x;this.z=pr.z;}
       }
       if(!this.sfxDone){this.sfxDone=true;AudioSys.heavySwing(this.element);G.glowFlash=.5;}
       if(!this.hitDone&&p>=.2){ // the point goes in: a narrow line, driven hard
         this.hitDone=true;
         const wm=this.weapon()==='sword'?1.3:1;                    // the greatsword's point hits harder
-        const hit=this.meleeHit((this.chargeFull?58:42)*wm,4.2,.3,6,2.6,{trail:'thrust',staggerAll:true,noSlice:true});
+        const hit=this.meleeHit((this.chargeFull?58:42)*wm,4.2,.3,6,2.6,{trail:'thrust',staggerAll:true,noSlice:true,bossK:this.ultra()?.5:1});   // (the slab's point, tripled, was the Warden in two)
         if(hit){AudioSys.hit();AudioSys.gore();G.camShake=Math.max(G.camShake,.45);G.hitstop=Math.max(G.hitstop,.12);G.vibr([30,20,50]);}
       }
       if(p>=1)this.state='free';
@@ -14770,7 +14803,7 @@ const player={
       else if(LOADOUT.charge==='tiger')poseTigerCharge(r,this.chargeT/.6,t);
       else poseCharge(r,this.chargeT/.6,t);}
     else if(this.state==='iai')poseIai(r,Math.min(1,this.t/.85));
-    else if(this.state==='kthrust')poseKThrust(r,.28+Math.min(1,this.t/.5)*.72);   // it starts already chambered: the charge held it there
+    else if(this.state==='kthrust')poseKThrust(r,.28+Math.min(1,this.t/(.5*this.swing()))*.72);   // it starts already chambered: the charge held it there
     else if(this.state==='tiger')poseTiger(r,Math.min(1,this.t/.8));
     else if(this.state==='thor'){const p=Math.min(1,this.t/1.0);poseSkyPoint(r,p<.7?1:Math.max(0,1-(p-.7)/.3),t,p<.08?0:p<.3?(p-.08)/.22:1);}   // from the sky the arm sweeps down to point the weapon at the mark — the bolt goes as it comes level — then the carry
     else if(this.state==='kthrow'){const p=Math.min(1,this.t/.55);poseSkyPoint(r,p<.6?1:Math.max(0,1-(p-.6)/.4),t,p<.06?0:p<.3?(p-.06)/.24:1);}   // the same sweep, faster: the blade leaves the hand as it comes level
@@ -14980,6 +15013,29 @@ function packSteer(e,dx,dz,dist){
    Arm, the Wyrm, the wraith, the bride, the gargoyle: every one written
    since the host). Only the host knows 'held' and 'down' (`isHost`); the
    Fallen One, the Unburied and the Bell-Called also know 'stagger'. */
+function isWarden(e){return !!e&&!!e.boss&&!e.rider&&!e.mini;}   // (the one in the cathedral: not the Rider on foot, not a round's Gravewarden)
+/* THE WARDEN AND LEAD. Every gun but the rocket put him down in two to
+   nine seconds without his landing a blow: rounds staggered him faster
+   than he could swing, and he had no way to reach the man firing. So:
+     HIS BONE TURNS LEAD. It gives way to so much a second and no more
+       (`RATE`, with `CAP` in hand when he has not been shot for a while);
+       what is over that sparks off him, but for a `FLOOR` of it. A slow
+       heavy round spends itself well, a held trigger mostly makes sparks,
+       and the skull is worth `HEAD` more on top.
+     IT HARDLY ROCKS HIM (`POISE`).
+     HE COMES FOR YOU. Shot in the last `COME` seconds, his lunge carries
+       as far as you are standing, up to eight metres. The windup is the
+       same: roll across it. */
+const LEAD={RATE:36,CAP:50,FLOOR:.12,HEAD:1.3,POISE:.22,COME:2.5};
+function leadBite(e,dmg,head){   // what a round really does to him; 0..1 of it that went in is left in LEAD.got
+  e.leadS=Math.min(LEAD.CAP,(e.leadS===undefined?LEAD.CAP:e.leadS)+(G.time-(e.leadAt||0))*LEAD.RATE);e.leadAt=G.time;
+  const took=Math.min(dmg,Math.max(e.leadS,dmg*LEAD.FLOOR));e.leadS=Math.max(0,e.leadS-took);LEAD.got=took/dmg;
+  return Math.max(1,Math.round(took*(head?LEAD.HEAD:1)));
+}
+/* FROST DOES NOT STOP A BOSS'S FRAME. It holds a hollow where it stands;
+   on the Warden each blow renewed the hold and he never struck at all.
+   He moves at this share of his pace while it lasts. */
+const BOSS_CHILL=.65;
 function isHost(e){return e instanceof Enemy;}
 function staggers(e){return !!e&&!e.crow&&!e.warded&&(isHost(e)||e.kind==='angel'||e.kind==='ghoul'||e.kind==='hand'||e.kind==='skull');}
 function alertPack(x,z,from){
@@ -15312,11 +15368,13 @@ class Enemy{
     // state clock stopped — for as long as it lasts; mist bleeds off them
     this.chillT=Math.max(0,this.chillT-dt);
     const baseSpeed=this.speed;
-    const frozen=this.chillT>0&&this.hp>0&&!['dormant','rise','dead','scatter','down','held'].includes(this.state);
+    const slowed=this.boss&&this.chillT>0&&this.hp>0;
+    if(slowed){this.t-=dt*(1-BOSS_CHILL);dt*=BOSS_CHILL;}                       // (the Warden's frame is only SLOWED by it, blow and stride and turn alike: see BOSS_CHILL)
+    const frozen=!this.boss&&this.chillT>0&&this.hp>0&&!['dormant','rise','dead','scatter','down','held'].includes(this.state);
     if(frozen)this.t-=dt;                                                       // (its state's clock stands still with it: a blow frozen in the windup has the whole of its tell left)
     if(this.mound&&this.state!=='rise'){scene.remove(this.mound);this.mound.geometry.dispose();this.mound=null;}   // (struck down half way out of the ground)
     if(this.chillT>0){
-      this.speed=0;
+      if(!slowed)this.speed=0;
       if(Math.random()<dt*5)
         elemFleck('ice',this.x+rr3(-.3,.3),.9+rr3(0,.8),this.z+rr3(-.3,.3));
     }
@@ -15444,7 +15502,8 @@ class Enemy{
         else faceP(7);
         if(this.t>=wd){this.state='strike';this.t=0;this.hitDone=false;
           if(this.attack==='lunge'){
-            this.vx=Math.sin(this.facing)*13;this.vz=Math.cos(this.facing)*13;
+            const v=isWarden(this)&&this.leadAt&&G.time-this.leadAt<LEAD.COME?clamp((dist-1.2)/.26,13,30):13;   // (shot at, it carries as far as he stands: see THE WARDEN AND LEAD)
+            this.vx=Math.sin(this.facing)*v;this.vz=Math.cos(this.facing)*v;
           }
           AudioSys.heavySwing(null,'bone');   // (the host swings its own bone, not the pilgrim's steel)
         }
@@ -15456,7 +15515,7 @@ class Enemy{
           this.x+=this.vx*dt;this.z+=this.vz*dt;
           this.vx*=Math.pow(.1,dt);this.vz*=Math.pow(.1,dt);
           if(!this.hitDone&&dist<this.reach*.75){
-            this.hitDone=true;this.frostBite(P.takeHit(hd,this.x,this.z,true,this.big||this.boss?'heavy':'blade'));
+            this.hitDone=true;if(!stoneBars(this.x,this.z,P))this.frostBite(P.takeHit(hd,this.x,this.z,true,this.big||this.boss?'heavy':'blade'));
           }
         }else if(!this.hitDone&&this.t>=sd*.45){
           this.hitDone=true;
@@ -15467,11 +15526,11 @@ class Enemy{
             shockRing(this.x+Math.sin(this.facing)*1.6,this.z+Math.cos(this.facing)*1.6,0xd8b34a,4.2,.5);
             const sx=this.x+Math.sin(this.facing)*1.6,sz=this.z+Math.cos(this.facing)*1.6;
             const sd2=Math.hypot(P.x-sx,P.z-sz);
-            if(sd2<3.6)this.frostBite(P.takeHit(hd+5,sx,sz,true,this.big||this.boss?'heavy':'blade'));
+            if(sd2<3.6&&!stoneBars(this.x,this.z,P))this.frostBite(P.takeHit(hd+5,sx,sz,true,this.big||this.boss?'heavy':'blade'));
           }else{
             const ang=Math.abs(wrapA(Math.atan2(dx,dz)-this.facing));
             const arc=this.attack==='sweep'?1.9:1.05;
-            if(dist<this.reach&&ang<arc)this.frostBite(P.takeHit(hd,this.x,this.z,this.heavyHitter,this.big||this.boss?'heavy':'blade'));
+            if(dist<this.reach&&ang<arc&&!stoneBars(this.x,this.z,P))this.frostBite(P.takeHit(hd,this.x,this.z,this.heavyHitter,this.big||this.boss?'heavy':'blade'));
             if(this.attack==='bash'&&this.segT&&(this.segT.roof?this.segT.roof.alive:this.segT.state<2)){   // and the wall, if it is the wall it was at
               const n=segNear(this.segT,this.x,this.z);if(n.d<this.reach+.4)bashSeg(this.segT,this.bashPower||1,n.x,n.z);}
           }
@@ -15568,7 +15627,7 @@ class Enemy{
     }
     resetPose(r);
     const sham=!this.boss;
-    const frozenPose=this.chillT>0&&this.hp>0&&!['dormant','rise','dead','scatter','down','held'].includes(this.state);
+    const frozenPose=!this.boss&&this.chillT>0&&this.hp>0&&!['dormant','rise','dead','scatter','down','held'].includes(this.state);
     switch(frozenPose?'frozen':this.state){
       case 'frozen':{   // held fast: the rest pose, a rime of frost, a shiver
         poseRest(r,.4);r.torso.rotation.z+=Math.sin(G.time*38)*.012;r.head.rotation.x+=Math.sin(G.time*44)*.01;
@@ -15967,7 +16026,7 @@ function bileGlob(x,z,tx,tz){
       Math.hypot(player.x-s.position.x,player.z-s.position.z)<.75;
     if(near){const r=player.takeHit(8,s.position.x,s.position.z,false);
       if(r==='hit'||r==='dead')player.poison(6);}
-    if(y<=gy+.1||near||life>2.5){
+    if(y<=gy+.1||near||life>2.5||flightBar(s.position,vx,vy,vz,dt)){
       poisonPuddle(s.position.x,s.position.z,1.1,7);
       elemBurst('poison',s.position.x,gy+.3,s.position.z);
       scene.remove(s);s.material.dispose();return false;
@@ -15987,6 +16046,7 @@ function featherShard(x,z,ang,dmg){
     life+=dt;m.position.x+=vx*dt;m.position.z+=vz*dt;m.rotation.z+=7*dt;
     m.position.y=heightAt(m.position.x,m.position.z)+1.3-life*.35;
     const done=()=>{scene.remove(m);m.geometry.dispose();return false;};
+    if(flightBar(m.position,vx,0,vz,dt)){sparkBurst(m.position.x,m.position.y,m.position.z,4);return done();}
     if(player.state!=='dead'&&Math.hypot(player.x-m.position.x,player.z-m.position.z)<.6){
       const res=player.takeHit(dmg,m.position.x-vx*.2,m.position.z-vz*.2,false,'bone');
       if(res!=='iframe')return done();
@@ -16092,7 +16152,7 @@ class FallenAngel{
         else{wingBack=-1;
           if(!this.hitDone){this.hitDone=true;AudioSys.heavySwing(null,'bone');G.camShake=Math.max(G.camShake,.12);
             const ang=Math.abs(wrapA(Math.atan2(dx,dz)-this.facing));
-            if(dist<this.reach&&ang<1.45)P.takeHit(this.dmg,this.x,this.z,true,'heavy');   // the Warden's weight
+            if(dist<this.reach&&ang<1.45&&!stoneBars(this.x,this.z,P))P.takeHit(this.dmg,this.x,this.z,true,'heavy');   // the Warden's weight
             slashArc(this.x+Math.sin(this.facing)*1.2,this.z+Math.cos(this.facing)*1.2,1.6,this.facing,0x6a4a7a);}
         }
         if(this.t>=WD+SD+.5){this.state='hover';this.cool=.9+Math.random()*.6;}
@@ -16286,7 +16346,7 @@ class GraveGhoul{
         else{armRaise=-1;
           if(!this.hitDone){this.hitDone=true;AudioSys.heavySwing(null,'bone');
             const ang=Math.abs(wrapA(Math.atan2(dx,dz)-this.facing));
-            if(dist<this.reach&&ang<1.2){const res=P.takeHit(this.dmg,this.x,this.z,true);
+            if(dist<this.reach&&ang<1.2&&!stoneBars(this.x,this.z,P)){const res=P.takeHit(this.dmg,this.x,this.z,true);
               if(res==='hit'||res==='dead')P.poison(7);}
             slashArc(this.x+Math.sin(this.facing)*1.1,this.z+Math.cos(this.facing)*1.1,1.2,this.facing,0x6a8a2a);}
         }
@@ -16986,7 +17046,7 @@ class FogWraith{
         if(this.t<W)this.glide=Math.min(22,Math.max(0,dist-1.1)/.3);                  // sized to where she is as it gathers...
         if(this.t>=W&&this.t<W+.3){const st=this.glide*sp*dt;this.x+=Math.sin(this.facing)*st;this.z+=Math.cos(this.facing)*st;}   // ...and it glides the whole way in
         if(!this.hitDone&&this.t>=W+.3){this.hitDone=true;
-          if(live&&dist<2.3&&Math.abs(wrapA(toP-this.facing))<1.1)P.takeHit(this.dmg,this.x,this.z,false,'blade');}
+          if(live&&dist<2.3&&Math.abs(wrapA(toP-this.facing))<1.1&&!stoneBars(this.x,this.z,P))P.takeHit(this.dmg,this.x,this.z,false,'blade');}
         if(this.t>=W+.45)this.go('linger');
         break;}
       case 'linger':op=1;reach=Math.max(0,1-this.t/.4);if(this.t>=.9)this.go('fade');break;   // the beat to strike it in
@@ -17624,7 +17684,7 @@ class Gargoyle{
         this.lt+=dt;constrain(this,false);this.y=heightAt(this.x,this.z);
         if(this.state==='landed'){face(5);if(live&&dist<2.2&&this.lt>.9&&this.t>.4){this.go('swipe');AudioSys.windup();}}   // (it lands, and the first beat is yours)
         else{face(3);if(!this.hitDone&&this.t>=.45){this.hitDone=true;const off=Math.abs(wrapA(Math.atan2(dx,dz)-this.facing));
-            if(live&&dist<2.5&&off<1)P.takeHit(this.dmg,this.x,this.z,false,'blade');}
+            if(live&&dist<2.5&&off<1&&!stoneBars(this.x,this.z,P))P.takeHit(this.dmg,this.x,this.z,false,'blade');}
           if(this.t>=.9)this.go('landed');}
         if(this.lt>=2.6){this.go('rise');AudioSys.screech();}
         break;}
@@ -17783,7 +17843,7 @@ class OssuaryKing{
       case 'sweep':{   // drawn back across the body (.75s), swung flat through the front
         if(this.t<.7)face(4);
         if(!this.hitDone&&this.t>=.85){this.hitDone=true;AudioSys.heavySwing&&AudioSys.heavySwing();G.camShake=Math.max(G.camShake,.2);
-          const off=Math.abs(wrapA(Math.atan2(dx,dz)-this.facing));if(live&&dist<4.8&&off<1.5)P.takeHit(this.dmg,this.x,this.z,true,'heavy');}
+          const off=Math.abs(wrapA(Math.atan2(dx,dz)-this.facing));if(live&&dist<4.8&&off<1.5&&!stoneBars(this.x,this.z,P))P.takeHit(this.dmg,this.x,this.z,true,'heavy');}
         if(this.t>=1.7){this.go('chase');this.cool=1.1/sp;}
         break;}
       case 'stomp':
@@ -21596,9 +21656,9 @@ function gunSpheres(e){
    cathedral's own stone (`camStone`, the same shell the camera walks
    against), and every round obstacle and breakable by the closest
    approach of the ray to it. Whatever is nearest wins the bullet. */
-function hitscan(o,d,range){
+function hitscan(o,d,range,solid){   // (`solid`: only what stands — no horror, no soil: see flightBar)
   let best=null,bt=range;
-  for(const e of enemies){
+  if(!solid)for(const e of enemies){
     if(!shootable(e))continue;
     /* the trunk's sphere is generous and it wraps the skull's and the
        limbs' — so a ray through the skull would always meet the trunk
@@ -21650,7 +21710,7 @@ function hitscan(o,d,range){
     const step=.35,n=Math.ceil(bt/step);
     for(let i=1;i<=n;i++){
       const t=Math.min(bt,i*step),px=o.x+d.x*t,py=yAt(t),pz=o.z+d.z*t;
-      if(py<heightAt(px,pz)){bt=t;best={kind:'ground',t};break;}
+      if(!solid&&py<heightAt(px,pz)){bt=t;best={kind:'ground',t};break;}
       const cz=cathZ(pz);
       if(cz<1e8&&py<(PATH.on?(pathCath(pz)||{}).b0||0:0)+PH+10.5&&camStone(px,pz-cz)){bt=t;best={kind:'wall',t};break;}   // (the aisle walls' crown, on whatever ground the hall stands)
     }
@@ -21827,14 +21887,16 @@ function gunHit(g,hit,o,d,dmgScale){
   if(Math.random()<.08)dmg*=1.5;                         // a telling shot
   if(player.reaperT>0&&!e.boss)dmg*=2;                   // the mark leans on the round
   dmg=Math.round(dmg);
-  const hv={dx:d.x,dz:d.z,up:head?1.1:.5};
-  gore(e,p.x,p.y,p.z,head?9:5,head?1.2:.8);
-  woundEnemy(e,o,d,hit.t,head?.09:.07);
+  const hv={dx:d.x,dz:d.z,up:head?1.1:.5},ward=isWarden(e);
+  if(ward)dmg=leadBite(e,dmg,head);
+  if(ward&&LEAD.got<.6){sparkBurst(p.x,p.y,p.z,4);if(!(G.time-(e.tinkAt||0)<.16)){e.tinkAt=G.time;AudioSys.clang('stone');}}   // turned: it rings off him
+  else{gore(e,p.x,p.y,p.z,head?9:5,head?1.2:.8);
+    woundEnemy(e,o,d,hit.t,head?.09:.07);}
   if(head&&!(e.rig&&e.rig.skeletal))bloodDecal(e.x+rr3(-.3,.3),e.z+rr3(-.3,.3),.3);
   if(head&&C.strong)popHead(e,hv,p);
   else if(limb&&(C.strong||(g.pellets&&hit.t<6))&&Math.random()<(g.pellets?.35:.5))popLimb(e,hv,limb,p);
   if(e.state==='patrol'){e.state='chase';e.t=0;}         // shot at, it comes
-  e.takeHit(dmg,g.poise*(head?2:1),player.x,player.z,g.kb,hv);
+  e.takeHit(dmg,g.poise*(head?2:1)*(ward?LEAD.POISE/(g.pellets||1):1),player.x,player.z,g.kb,hv);
   if(el){elemBurst(el,p.x,p.y,p.z);
     if(el==='fire')fireBite(e);else if(el==='ice'){AudioSys.iceHit();e.chillT=6;}else AudioSys.zapHit();}
   return {kill:e.hp<=0,head};

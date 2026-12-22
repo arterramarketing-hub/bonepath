@@ -12,6 +12,8 @@
    pad     a controller's every button does what the README says, and a pad pulled out mid-stride lets go of the stick
    save    junk in every key the game keeps still boots, begins, pauses and ends a run; a save copied out and loaded back is
            the same record
+   warden  stone stops a horror's blow and a thrown bone as it stops yours, and open ground stops neither; the Warden still
+           strikes with frost on him, and a held trigger takes him longer than eight seconds and is answered
    mire    five rounds: the wave, the tell, each of the five bosses, the lull, the shop, the house brought down, the end
    sky     every weather and hour under the running game, the three pictures, first person: and a second tour compiles nothing
 
@@ -22,7 +24,7 @@
 const fs=require('fs'),path=require('path');
 const argv=process.argv.slice(2);
 const FILE=path.resolve((argv.find(a=>a.startsWith('--file='))||'').slice(7)||path.join(__dirname,'../../index.html'));
-const ALL=['combat','death','pad','save','mire','sky'];
+const ALL=['combat','death','pad','save','warden','mire','sky'];
 const want=argv.filter(a=>!a.startsWith('--')),RUN=want.length?want:ALL;
 for(const w of RUN)if(!ALL.includes(w)){console.error('unknown check '+w+' — one of '+ALL.join(', '));process.exit(2);}
 function chromePath(){
@@ -281,6 +283,35 @@ async function checkSave(){
 }
 
 /* ---- the Mire ---- */
+async function checkWarden(){
+  const p=await open('mode=field&seed=7&time=noon&wx=clear',{blind:true});
+  const r=await p.pg.evaluate(()=>{const B=BP,P=B.player,G=B.G,bad=[],W=B.boss,E=W.constructor;G.angelCame=true;
+    const place=(x,z)=>{P.state='free';P.t=0;P.hurtGrace=0;P.vx=P.vz=0;P.x=x;P.z=z;P.hp=1e6;};
+    const blow=(kind,atk,px,pz,ex,ez)=>{__clear();place(px,pz);const e=new E(kind,ex,ez,{plain:true});
+      e.facing=Math.atan2(px-ex,pz-ez);e.state='windup';e.attack=atk;e.t=0;e.hitDone=false;B.enemies.push(e);
+      for(let i=0;i<100;i++){P.x=px;P.z=pz;e.x=ex;e.z=ez;__pump(1);if(P.hp<1e6)return true;if(e.state==='chase')e.state='recover';}return false;};
+    const segs=B.obstacles.filter(o=>o.seg&&o.stone&&!o.brk&&o.r<.6&&Math.hypot(o.bx-o.ax,o.bz-o.az)>1.5&&o.top-B.heightAt((o.ax+o.bx)/2,(o.az+o.bz)/2)>1.3).slice(0,4);
+    if(segs.length<2)bad.push('only '+segs.length+' ruin walls to try');
+    for(const o of segs){const L=Math.hypot(o.bx-o.ax,o.bz-o.az),nx=-(o.bz-o.az)/L,nz=(o.bx-o.ax)/L,x=(o.ax+o.bx)/2,z=(o.az+o.bz)/2;
+      if(blow('hollow','chop',x+nx*.8,z+nz*.8,x-nx*.8,z-nz*.8))bad.push('a chop came through a wall');
+      if(blow('caster','throw',x+nx*1.2,z+nz*1.2,x-nx*4,z-nz*4))bad.push('a bone came through a wall');
+      if(!blow('hollow','chop',x+nx*.8,z+nz*.8,x+nx*2.3,z+nz*2.3))bad.push('a chop beside a wall did not land');}
+    if(!blow('hollow','chop',0,46,0,44.4))bad.push('a chop in the open did not land');
+    if(!blow('caster','throw',0,46,0,40))bad.push('a bone in the open did not land');
+    // the Warden, up and fighting in his nave
+    const raise=()=>{__clear();G.cathedralOpen=true;G.bossDead=false;G.bossActive=true;W.reset();W.x=0;W.z=4;W.state='chase';W.t=0;W.rig.root.position.y=B.heightAt(0,4);B.enemies.push(W);place(0,14);P.facing=Math.PI;G.camYaw=0;};
+    raise();let struck=0;for(let i=0;i<600;i++){W.chillT=12;P.x=W.x;P.z=W.z+2.4;P.hp=1e6;__pump(1);if(B.CUT.on)B.cutEnd();if(W.state==='strike')struck++;}
+    if(!struck)bad.push('frost keeps the Warden from ever striking');
+    B.LOADOUT.weapon='m4';P.rebuild();raise();const g=B.gunOf();g&&(B.gunAmmo(g).mag=g.mag);for(const k in B.FPS.res)B.FPS.res[k]=999;
+    let on=true;const poll=B.Input.poll;B.Input.poll=dt=>{poll(dt);if(!on)return;const a=B.gunAmmo(g);
+      if(a.mag<=0){if(!B.FPS.reloading)B.IN.reloadPressed=true;B.IN.fireHeld=false;}else{B.IN.fireHeld=!!G.lockTarget;B.IN.firePressed=true;}};
+    let t=0,hurt=0;for(;t<60*40&&W.hp>0;t++){__pump(1);if(B.CUT.on)B.cutEnd();if(P.hp<1e6){hurt++;P.hp=1e6;}}on=false;
+    const s=t/60;if(W.hp>0)bad.push('the m4 never killed the Warden ('+W.hp+' left)');else if(s<8)bad.push('the m4 killed the Warden in '+s.toFixed(1)+' s');
+    if(!hurt)bad.push('the Warden never reached the man shooting him');
+    return {bad,walls:segs.length,struck,s:s.toFixed(1),hurt};});
+  const e=await p.all();verdict('warden',r.bad.concat(e),r.walls+' walls hold off blade and bone; frosted he still strikes; the m4 takes '+r.s+' s and is hit '+r.hurt+' times');
+  await p.ctx.close();
+}
 async function checkMire(){
   const p=await open('mode=defend&'+F);
   const r=await p.pg.evaluate(()=>{const B=BP,P=B.player,G=B.G,D=B.DEF,bad=[],seen=[];
@@ -349,7 +380,7 @@ async function checkSky(){
 
 (async()=>{
   if(!fs.existsSync(FILE)){console.error('no such file '+FILE);process.exit(2);}
-  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,death:checkDeath,pad:checkPad,save:checkSave,mire:checkMire,sky:checkSky};
+  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,death:checkDeath,pad:checkPad,save:checkSave,warden:checkWarden,mire:checkMire,sky:checkSky};
   for(const w of RUN){const t=Date.now();console.log('\n['+w+']');
     try{await D[w]();}catch(e){fail(w,'harness: '+String(e&&e.message||e).split('\n').slice(0,2).join(' '));}
     console.log('  ('+((Date.now()-t)/1000).toFixed(0)+'s)');}
