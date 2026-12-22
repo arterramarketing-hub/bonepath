@@ -9921,6 +9921,7 @@ function buildHumanoid(o){
   rig.hunch=o.hunch||0;
   rig.humanoid=true;rig.s=s;rig.AL=AL;rig.L=L;rig.skeletal=!!sk;   // the ragdoll and the gore read these
   rig.baseY=(0.92+((o.legLen||1)-1)*.8)*s;
+  o.makeCloth=makeCloth;if(o.dress)o.dress(rig,o);               // a figure with its own dressing: see THE DRESSINGS
   if(o.sheet)sheetDress(rig,o);                                   // the sheet knight: lofted plate over the same bones
   rig.capeSway=0;rig._spNow=0;
   return rig;
@@ -11615,6 +11616,45 @@ function updateRigExtras(r,dt){
   }
 }
 
+/* THE DRESSINGS. `buildHumanoid` makes the joints, the weapon and the cloth;
+   a figure's `dress` takes the plain primitives off those joints and hangs its
+   own body on them (as `sheetDress` does). The joints never move. */
+
+/* ---- THE KNIGHT ---- */
+function dressKnight(rig,o){
+}
+/* ---- end of THE KNIGHT ---- */
+
+
+/* ---- THE THIEF ---- */
+function dressThief(rig,o){
+}
+/* ---- end of THE THIEF ---- */
+
+
+/* ---- THE FIRST KNIGHT ---- */
+function dressOg(rig,o){
+}
+/* ---- end of THE FIRST KNIGHT ---- */
+
+
+/* ---- THE WIZARD ---- */
+function dressWizard(rig,o){
+}
+/* ---- end of THE WIZARD ---- */
+
+
+/* ---- THE BRUTE ---- */
+function dressBrute(rig,o){
+}
+/* ---- end of THE BRUTE ---- */
+
+
+/* ---- THE DROWNED ---- */
+function dressDrowned(rig,o){
+}
+/* ---- end of THE DROWNED ---- */
+
 /* factory: the cast */
 function makeKnightRig(lo){
   lo=lo||{};
@@ -11653,6 +11693,7 @@ function makeKnightRig(lo){
        one the camera behind him sees, the lining is the far side, which
        is why the warm gold is the LINING and the indigo is the cloak. */
     cape:mat('cloth',{color:0xd0ceff}),capeLiningColor:0xc89a4e,
+    dress:dressWizard,
     legLen:1.2,mirrorArms:true,hood:true,hoodPeak:1.9,noPauldron:true,clothCape:true,
     capeLen:.78,
   }:sheet?{
@@ -11678,6 +11719,7 @@ function makeKnightRig(lo){
     bladeMat:mat('blade'),gripMat:mat('bark',{color:0x9a8a74}),
     weapon:wpn,clothMat:mat('bark',{color:0x8a7a62}),
     chestMat:mat('rag',{color:0x9a7a58}),cape:mat('rag'),
+    dress:dressThief,
     legLen:1.15,mirrorArms:true,hood:true,noPauldron:true,clothCape:true,capeLiningColor:0x4a4a52,
   }:og?{
     // the first knight, as it was: primitives and a hinged cape
@@ -11686,6 +11728,7 @@ function makeKnightRig(lo){
     bladeMat:mat('blade'),gripMat:mat('iron'),
     weapon:wpn,clothMat:bow||kat?mat('bark',{color:0x8a7a62}):mat('rag'),
     chestMat:mat('iron'),cape:mat('rag'),
+    dress:dressOg,
     legLen:1.15,mirrorArms:true,
   }:{
     // the knight, after the reference: a crested helm with a slit visor, a
@@ -11698,6 +11741,7 @@ function makeKnightRig(lo){
     weapon:wpn,clothMat:mat('leather'),
     chestMat:mat('iron'),
     upperMat:mat('mail'),legMat:mat('leather',{color:0x8a7a6a}),leatherMat:mat('leather'),furMat:mat('fur'),
+    dress:dressKnight,
     legLen:1.15,mirrorArms:true,sculpt:true,faraam:true,
   });
   r.loadout={weapon:isGunKey(lo.weapon)?lo.weapon:bow?'bow':kat?'katana':wand?'wand':'sword',armour:wiz?'wizard':sheet?'sheet':thief?'thief':og?'og':'knight'};
@@ -11711,6 +11755,7 @@ function makeHollowRig(big,caster){
     bladeMat:mat('blade'),gripMat:mat('bark'),
     weapon:big?'club':caster?null:'sword',
     heldBone:!!caster,
+    dress:big?dressBrute:null,
     skeletal:true,hunch:(big?.22:caster?.38:.3)+Math.random()*.06,
     eyes:big?0x86d9c2:caster?0x9fe06a:0x1a2622,   // every hollow has eyes now — the small ones dark in their sockets, until the tell flares them
   });
@@ -11755,6 +11800,7 @@ function makeZombieRig(o){
     torsoMat:flesh,headMat:flesh,limbMat:fleshD,
     bladeMat:mat('blade'),gripMat:mat('bark'),
     weapon:null,skeletal:true,hunch:.34+Math.random()*.08,
+    dress:dressDrowned,variant:o,
     eyes:0xd6dfc0,
   });
   r.skeletal=false;                                   // it bleeds
