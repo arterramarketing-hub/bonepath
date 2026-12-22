@@ -767,6 +767,7 @@ var THREE=(()=>{var Ka=Object.defineProperty;var wp=Object.getOwnPropertyDescrip
    ambience, the light pool, glows .... updateAmbient, LPOOL, "EVERY GLOW IN ONE DRAW" (glow, glowSync, GLOW)
    rig geometry, the ground shade ..... geoCache, gq, "THE GROUND SHADE", shadeRigs, foldRig, RIGFOLD
    level of detail .................... lodUpdate
+   the two real harnesses ............. "THE HARNESS" (hsLoft, hsPlate, hsMat, hsRoom), knightCut, sheetCut
    poses .............................. resetPose, seg4, poseWalk, poseRise, plantHand,
                                         poseHomerun, poseFloored, seamGrab
    rig builders ....................... makeKnightRig, makeHollowRig, makeCrowRig,
@@ -8802,7 +8803,7 @@ function dressSnow(rig){
     const wep=onWeapon(o);
     const sh=wep?0:clamp((.88-(v.y-y0))/.5,0,1);
     let m=o.material;
-    if(sh>0){m=m.clone();psx(m);m.needsUpdate=true;o.material=m;}   // its own steel, and its wobble back
+    if(sh>0){m=m.clone();psx(m);if(m.userData.hs)hsWear(m);m.needsUpdate=true;o.material=m;}   // its own steel, and its wobble back
     /* THE WEAPON IS LISTED BUT NEVER PAINTED. It has to be in the list or
        the thief's dash ghost fades a body and leaves a solid sword hanging
        in it — `dashGhost` walks exactly this array. But its COLOUR is out
@@ -9390,213 +9391,92 @@ function busterBlade(s){
 function flatMat(hex,extra){return psx(new THREE.MeshLambertMaterial(Object.assign({color:new THREE.Color(hex).convertSRGBToLinear(),flatShading:true,vertexColors:true},extra||{})));}   // (hex is the colour as SEEN: sRGB)
 
 /* ---- THE SHEET KNIGHT ---- */
-/* His hide, plate, cloth and leather, a hull at a time. Every joint is ONE
-   mesh: the colour is in the corners (as seen, times how much light reaches
-   it), so a lip of steel, the dark under it and the strap across it are one
-   draw. Nothing in it is random, so each shape is cut once and kept. */
-const SHEET_GEO=new Map();
-const SHC={plate:0x565e3c,plateL:0x8c9264,plateD:0x1a1e16,steel:0x6e7560,steelL:0x9ba186,brass:0x8c6c30,mail:0x3a3e38,breech:0x33291f,
-  leather:0x5e3620,leatherL:0x82522c,leatherD:0x2c1a0e,boot:0x6a5538,bootL:0x957d52,bootD:0x35291c,fur:0xaaa07e,furL:0xf0e8c8,furD:0x443a28,void:0x050605};
-const SHEET_BASE=.3,SHEET_PALE=.55;                      // the materials' own grey, steel's and the hide's: snow and blood lerp THIS, so a corner is written as its share of it
-function sheetKit(seed,base){base=base||SHEET_BASE;
-  const pos=[],col=[],uv=[],c3=new THREE.Color();let sd=seed||1;
-  const rn=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;};   // (his own dice: never the world's)
-  const lin={};const rgb=(hex,k)=>{const v=lin[hex]||(lin[hex]=c3.setHex(hex).convertSRGBToLinear().toArray());return [v[0]*k/base,v[1]*k/base,v[2]*k/base];};
-  const K={rn,rgb,amt:.05,shade:null,
-    tri(a,b,c,ca,cb,cc){const j=1+(rn()*2-1)*K.amt;
-      for(const [p,q] of[[a,ca],[b,cb],[c,cc]]){const k=j*(K.shade?K.shade(p[0],p[1],p[2]):1);pos.push(p[0],p[1],p[2]);col.push(q[0]*k,q[1]*k,q[2]*k);uv.push(p[3]||0,p[4]||0);}},
-    quad(a,b,c,d,ca,cb,cc,cd){K.tri(a,b,c,ca,cb,cc);K.tri(a,c,d,ca,cc,cd||ca);},
-    ring(n,rx,rz,y,q){q=q||{};const out=[];                   // the first corner at the back's middle, so there is a spine and a keel
-      for(let i=0;i<n;i++){const t=i/n*TAU-Math.PI/2,c=Math.cos(t),s=Math.sin(t);
-        out.push([c*rx*(q.w?q.w(c,s):1)+(q.dx||0),y+(q.yf?q.yf(c,s):0),s*rz*(s<0?(q.back||1):1)+(q.dz||0)]);}
-      return out;},
-    /* rings from the bottom of the outline to its top, and a colour for each run between two of them: [hex, light at its foot, light at its
-       head]. An outline may turn in and out again: that is how a lip gets an underside, and the dark under it */
-    loft(R,C,q){q=q||{};
-      const lap=X=>q.wrap?[X[0],X[1],X[2],X[3]+q.wrap,X[4]]:X;                  // (a texture's seam meets itself)
-      for(let i=0;i<R.length-1;i++){const A=R[i],B=R[i+1],cc=C[Math.min(i,C.length-1)],k0=cc[1],k1=cc[2]===undefined?k0:cc[2],a=rgb(cc[0],k0),b=rgb(cc[3]||cc[0],k1),n=Math.max(A.length,B.length);
-        for(let j=0;j<n;j++){const J=(j+1)%n;if(q.arc&&!q.arc(j,n))continue;
-          if(B.length===1)K.tri(A[j],B[0],A[J],a,b,a);else if(A.length===1)K.tri(A[0],B[j],B[J],a,b,b);
-          else{const AJ=J?A[J]:lap(A[0]),BJ=J?B[J]:lap(B[0]);K.tri(A[j],B[j],BJ,a,b,b);K.tri(A[j],BJ,AJ,a,b,a);}}}
-      if(q.bottom!==undefined){const A=R[0],m=mid(A),c=rgb(C[0][0],q.bottom);for(let j=0;j<A.length;j++)K.tri(A[j],A[(j+1)%A.length],m,c,c,c);}
-      if(q.top!==undefined){const A=R[R.length-1],m=mid(A),c=rgb(C[C.length-1][0],q.top);for(let j=0;j<A.length;j++)K.tri(A[(j+1)%A.length],A[j],m,c,c,c);}},
-    /* a small block, its top lit and its underside not */
-    box(hex,w,h,d,x,y,z,o){o=o||{};const e=new THREE.Object3D().rotation.set(o.rx||0,o.ry||0,o.rz||0),v=new THREE.Vector3(),k=o.k||1,t=o.taper||1;
-      const p=(sx,sy,sz)=>{const f=sy<0?t:1;v.set(sx*w/2*f,sy*h/2,sz*d/2*f).applyEuler(e);return [v.x+x,v.y+y,v.z+z];};
-      const c=k2=>rgb(hex,k*k2);
-      const F=(a,b,cc,dd,l,h2)=>K.quad(p(...a),p(...b),p(...cc),p(...dd),c(l),c(l),c(h2),c(h2));
-      F([-1,-1,1],[1,-1,1],[1,1,1],[-1,1,1],.8,1.05);F([1,-1,-1],[-1,-1,-1],[-1,1,-1],[1,1,-1],.8,1.05);
-      F([1,-1,1],[1,-1,-1],[1,1,-1],[1,1,1],.75,1);F([-1,-1,-1],[-1,-1,1],[-1,1,1],[-1,1,-1],.75,1);
-      F([-1,1,1],[1,1,1],[1,1,-1],[-1,1,-1],1.15,1.15);F([-1,-1,-1],[1,-1,-1],[1,-1,1],[-1,-1,1],.4,.4);},
-    /* a strap: a run of points and, at each, which way is out */
-    strap(P,w,th,hex,kE){const a=new THREE.Vector3(),b=new THREE.Vector3(),n=new THREE.Vector3(),L=[],H=[],l=[],h=[];
-      for(let i=0;i<P.length;i++){const p=P[Math.max(0,i-1)],q=P[Math.min(P.length-1,i+1)];a.set(q[0]-p[0],q[1]-p[1],q[2]-p[2]).normalize();n.set(P[i][3],P[i][4],P[i][5]).normalize();b.crossVectors(a,n).normalize();
-        const at=(s,o)=>[P[i][0]+b.x*w/2*s+n.x*o,P[i][1]+b.y*w/2*s+n.y*o,P[i][2]+b.z*w/2*s+n.z*o];L.push(at(1,th));H.push(at(-1,th));l.push(at(1,-.02));h.push(at(-1,-.02));}
-      const c=rgb(hex,1),e=rgb(hex,kE||.45);for(let i=0;i<P.length-1;i++){K.quad(L[i],L[i+1],H[i+1],H[i],c,c,c,c);K.quad(l[i],l[i+1],L[i+1],L[i],e,e,e,e);K.quad(H[i],H[i+1],h[i+1],h[i],e,e,e,e);}},
-    scale(k){for(let i=0;i<pos.length;i++)pos[i]*=k;},
-    geo(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
-      g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.computeVertexNormals();return g;}};
-  const mid=A=>{let x=0,y=0,z=0;for(const p of A){x+=p[0];y+=p[1];z+=p[2];}return [x/A.length,y/A.length,z/A.length];};
-  return K;}
-
-/* the hide's lie: how far out and how high it is at `t` round him and `u` from the throat (0) to the hem (1). It is slung like a saddle:
-   short over the shoulders, so the steel domes come out from under it, and long down the back, where its weight is */
-const SHEET_HIDE={side:[[.12,.70],[.26,.705],[.365,.68],[.435,.635],[.465,.575]],back:[[.13,.71],[.20,.655],[.262,.56],[.292,.42],[.285,.27]],front:[[.115,.67],[.185,.63],[.24,.56],[.262,.48],[.262,.41]]};
-function sheetHide(t,u,out){                                 // (`out`: how far proud of that it stands)
-  const c=Math.cos(t),s=Math.sin(t),f=(T,i)=>{const x=Math.min(3.999,Math.max(0,u*4)),a=x|0,k=u>1?1+(u-1)*4:x-a;return T[a][i]+(T[a+1][i]-T[a][i])*k;};
-  const F=s<0?SHEET_HIDE.back:SHEET_HIDE.front,w=s*s,y=f(SHEET_HIDE.side,1)*(1-w)+f(F,1)*w,p=v=>Math.sign(v)*Math.pow(Math.abs(v),.86);
-  return [p(c)*(f(SHEET_HIDE.side,0)+(out||0)),y+(out||0)*.5,p(s)*(f(F,0)+(out||0))];}
-
-const SHEET_CUT={
-  /* THE HELM: a bascinet with a keel down its face, a brow band, the one dark T, a point set back over the nape, and a dark curtain of mail
-     between it and the hide so the two never run together */
-  head(){const K=sheetKit(11),n=10,R=(rx,rz,y,q)=>K.ring(n,rx,rz,y,q),C=SHC;
-    const chin={yf:(c,s)=>s>.5?-.045*s:0},face=(c,s)=>s>.2;
-    K.loft([R(.185,.185,-.045,{dz:-.01}),R(.15,.15,.09)],[[C.mail,.55,.9]],{bottom:.2});                                   // the mail curtain
-    K.loft([R(.105,.11,.045,chin),R(.128,.142,.045,chin),R(.148,.166,.115),R(.152,.172,.2)],[[C.steel,.3],[C.steelL,1,.9,C.steel],[C.steel,.86,1]]);   // cheeks and jaw
-    K.loft([R(.152,.172,.2),R(.13,.14,.206),R(.13,.14,.25),R(.172,.19,.252)],[[C.void,1]],{arc:(j,m)=>j>=2&&j<=7});      // the slit, let into it
-    K.loft([R(.152,.172,.2),R(.157,.177,.252)],[[C.steel,.8,.55]],{arc:(j,m)=>j<2||j>7});
-    K.loft([R(.15,.165,.25),R(.174,.194,.252),R(.176,.196,.292),R(.158,.177,.3)],[[C.plateD,.7],[C.brass,.85,1.2],[C.brass,1.35]]);   // the brow band
-    K.loft([R(.158,.177,.3),R(.149,.167,.355,{dz:-.006}),R(.113,.13,.42,{dz:-.022}),R(.058,.068,.468,{dz:-.042}),[[0,.512,-.066]]],
-      [[C.steel,.62,1],[C.steel,1,1.12],[C.steelL,.95,1.05],[C.steelL,1.08,1.2]]);                                // the skull, up to its point
-    {const v=K.rgb(C.void,1),B=[[.21,.176],[.115,.169],[.058,.150]];for(let i=0;i<2;i++){const [y0,z0]=B[i],[y1,z1]=B[i+1];                           // the bar of the T, lying on the keel
-      K.quad([0,y0,z0],[0,y1,z1],[.021,y1,z1-.007],[.021,y0,z0-.007],v,v,v,v);K.quad([0,y0,z0],[-.021,y0,z0-.007],[-.021,y1,z1-.007],[0,y1,z1],v,v,v,v);}}
-    {const cb=[[.296,.177],[.355,.161],[.42,.108],[.468,.026],[.512,-.066],[.468,-.11],[.42,-.152],[.355,-.173],[.296,-.177]],c=K.rgb(C.brass,.75),d=K.rgb(C.brass,1.25),   // the comb, brow to nape, its foot in the steel
-      at=(p,o,x)=>{const l=Math.hypot(p[0]-.34,p[1]);return [x,p[0]+(p[0]-.34)/l*o,p[1]+p[1]/l*o];};
-      for(let i=0;i<cb.length-1;i++){const p=cb[i],q=cb[i+1],P=at(p,.02,0),Q=at(q,.02,0),u=.019,w=-.008;K.quad(at(p,w,u),P,Q,at(q,w,u),c,d,d,c);K.quad(at(p,w,-u),at(q,w,-u),Q,P,c,c,d,d);}}
-    return K;},
-  /* THE CUIRASS: plates lapped one over the next down to a real waist, each with a bright lip and the dark it throws on the one beneath it;
-     the belt, the buckle, a pouch behind the hip, and the baldric right round him */
-  torso(){const K=sheetKit(23),n=8,C=SHC,sq={back:.92},R=(rx,rz,y,q)=>K.ring(n,rx,rz,y,Object.assign({},sq,q));
-    K.shade=(x,y,z)=>1-.28*Math.max(0,Math.min(1,(Math.abs(x)-.17)/.1))*(y>.2?1:.5);                                       // under the arms
-    const E=[[.05,.176,.150],[.145,.196,.166],[.245,.226,.186],[.350,.250,.202]],T=[[.165,.142],[.183,.156],[.21,.174],[.236,.192]],rs=[],cs=[];
-    for(let i=0;i<4;i++){const [y,rx,rz]=E[i],dip={yf:(c,s)=>-.022*s*s};                                                  // (the lips dip at the spine and the breastbone)
-      const y1=i<3?E[i+1][0]+.012:.52,t=i<3?T[i+1]:[.252,.196];
-      rs.push(R(T[i][0]-.012,T[i][1]-.012,y+.006,dip),R(rx+.018,rz+.018,y,dip),R(rx+.017,rz+.017,y+.022,dip),...(i<3?[R(t[0]+.004,t[1]+.004,y1-.036,dip)]:[]),R(t[0],t[1],y1,i<3?dip:{}));
-      cs.push([C.plateD,.5],[C.plateL,1.05,.95],[C.plate,1.08,i<3?.72:.8],...(i<3?[[C.plateD,1.2,.7]]:[]),[C.plateD,.5]);}
-    rs.push(R(.2,.165,.585),R(.12,.11,.63));cs[cs.length-1]=[C.plate,.8,.7];cs.push([C.plate,.6,.4]);
-    K.loft(rs,cs,{top:.3});K.shade=null;
-    K.loft([R(.165,.14,-.05),R(.198,.172,-.05),R(.204,.178,.005),R(.196,.170,.06),R(.16,.14,.062)],[[C.leatherD,.5],[C.leather,.75,1.05],[C.leatherL,.95,1.0],[C.leatherD,.9]],{bottom:.3});   // the belt
-    K.box(C.brass,.082,.085,.022,0,.005,.187,{k:1.15});K.box(C.leatherD,.042,.045,.024,0,.005,.190);
-    K.box(C.leather,.115,.12,.07,.105,-.045,-.185,{ry:2.75,taper:.86,k:.95});K.box(C.leatherL,.125,.05,.08,.105,.0,-.187,{ry:2.75,k:1.05});K.box(C.brass,.022,.026,.012,.123,-.022,-.232,{ry:2.75});   // the pouch
-    const st=[];for(let i=0;i<=12;i++){const a=i/12*TAU,lx=Math.sin(a),lz=Math.cos(a),y=.30-.29*lx;                       // the baldric: over the sword shoulder, under the other arm
-      const f=Math.max(0,Math.min(1,y/.4)),rx=.198+.07*f,rz=(.172+.05*f)*(lz<0?.94:1);st.push([lx*rx,y,lz*rz,lx/rx,.12,lz/rz]);}
-    K.strap(st,.05,.012,C.leather);
-    K.loft([R(.10,.095,.56),R(.122,.112,.62),R(.112,.105,.68)],[[0x2c5a45,.5,1],[0x2c5a45,1,.6]]);                        // the green at his throat
-    return K;},
-  /* THE HIDE: an under-pelt, and four courses of locks laid over one another like shingles, dark at the root where the course above lies on
-     them; a brass pin on the breast; a ruff stood up behind the neck */
-  hide(){const K=sheetKit(37,SHEET_PALE),C=SHC,n=12,D=C.furD,M=C.fur,L=C.furL;K.amt=.09;
-    const N=n,row=u=>{const o=[];for(let i=0;i<N;i++)o.push([...sheetHide(i/N*TAU-Math.PI/2,u),i/N*4,-u*1.6]);return o;};
-    K.loft([row(1),row(.6),row(.2),row(0)],[[M,.42,.36],[M,.4],[M,.6]],{wrap:4});
-    /* one course: a band of hide right round him, its lower edge torn to points of uneven length, each point folded a little down its middle */
-    const course=(u,cnt,len,lift,k,ph)=>{const at=(t,v,o)=>[...sheetHide(t,v,o),(t+Math.PI/2)/TAU*4,-v*1.6],T=[],V=[];
-      for(let i=0;i<cnt;i++){T.push((i+ph+(K.rn()-.5)*.3)/cnt*TAU-Math.PI/2);V.push(len*(.38+K.rn()*.26));}
-      const r=K.rgb(D,1.15*k),e=K.rgb(M,1.0*k),h=K.rgb(M,1.3*k),q=K.rgb(L,1.12*k),d=K.rgb(D,.5);
-      for(let i=0;i<cnt;i++){const t0=T[i],t1=i<cnt-1?T[i+1]:T[0]+TAU,v0=V[i],v1=V[(i+1)%cnt],m=(t0+t1)/2+(K.rn()-.5)*.1,back=Math.max(0,-Math.sin(m)),l=len*(.86+K.rn()*.34+.16*back);
-        const a=at(t0,u,.004),b=at(t1,u,.004),wa=at(t0,u+v0,lift*.7),wb=at(t1,u+v1,lift*.7),c=at(m,u+Math.min(v0,v1)*.9,lift*1.35),p=at(m+(K.rn()-.5)*.12,u+l,lift*.8);
-        K.tri(a,c,wa,r,h,e);K.tri(a,b,c,r,r,h);K.tri(b,wb,c,r,e,h);K.tri(wa,c,p,e,h,q);K.tri(c,wb,p,h,e,q);K.tri(wa,p,wb,d,d,d);}};
-    course(.62,11,.56,.030,.84,.5);course(.34,12,.50,.032,.94,0);course(.06,11,.46,.030,1.04,.5);
-    K.box(C.brass,.07,.07,.025,0,.43,.30,{rz:Math.PI/4,rx:-.1,k:1.2});
-    for(let g=0;g<2;g++)for(let i=0;i<8-g;i++){const c=i-(7-g)/2,t=-Math.PI/2+c*.44,w=.31,ab=Math.abs(c),at=(a,r,y)=>[Math.cos(a)*r*1.1,y,Math.sin(a)*r-.012,(a+Math.PI/2)/TAU*4,-y*3];     // the ruff, two deep, leaning off the neck
-      const o=g*.028,y=.03*g+ab*.012,a=at(t-w,.17+o,.665-y),b=at(t+w,.17+o,.665-y),m=at(t,.215+o,.715-y),p=at(t+(K.rn()-.5)*.24,.235+o*1.6,.775-y+(K.rn()-.5)*.03),r=K.rgb(M,.6),h=K.rgb(M,1.3),q=K.rgb(L,g?1.0:1.15),d=K.rgb(D,.8);
-      K.tri(a,p,m,r,q,h);K.tri(m,p,b,h,q,r);K.tri(a,m,b,r,h,r);if(!g)K.tri(a,b,p,d,d,d);}
-    return K;},
-  /* the pauldron: a dome and two lames, brass at the lowest lip */
-  dome(sd){const K=sheetKit(41),C=SHC,x=sd*.018,R=(r,y,q)=>K.ring(8,r,r*1.02,y,Object.assign({dx:x},q));
-    K.loft([R(.12,-.125),R(.158,-.135),R(.160,-.112),R(.152,-.055),R(.166,-.062),R(.168,-.038),R(.156,.022),R(.168,.016),R(.167,.04),R(.13,.092),R(.07,.125),[[x,.136,0]]],
-      [[C.plateD,.4],[C.brass,1.1],[C.plate,1,.5],[C.plateD,.5],[C.plateL,1],[C.plate,1,.5],[C.plateD,.5],[C.plateL,1.05],[C.plate,1.05,1.1],[C.plate,1.1,1.2],[C.plateL,1,1.05]],{bottom:.25});
-    return K;},
-  /* the upper arm: a mail sleeve, a plate strapped round the outside of it */
-  upper(sd){const K=sheetKit(43),C=SHC,R=(r,y,k)=>K.ring(6,r,r*(k||1),y);
-    K.loft([R(.05,-.355),R(.058,-.33),R(.066,-.2),R(.074,-.04)],[[C.mail,.5],[C.mail,.75,1],[C.mail,.95,.5]],{bottom:.4,top:.4});
-    K.loft([R(.068,-.272,1.05),R(.081,-.274,1.05),R(.082,-.252,1.05),R(.089,-.12,1.05),R(.07,-.115,1.05)],[[C.plateD,.5],[C.plateL,1],[C.plate,1.05,.55],[C.plate,.5]]);
-    return K;},
-  /* the forearm: the elbow's cop and its wing, a vambrace that goes in at the wrist, and a gauntlet with a bell cuff, knuckles and a thumb */
-  fore(sd){const K=sheetKit(47),C=SHC,R=(r,y,q,k)=>K.ring(7,r,r*(k||1),y,q);
-    K.loft([R(.052,-.075),R(.074,-.062),R(.080,-.012),R(.06,.045),[[0,.07,0]]],[[C.plateD,.5],[C.plateL,.95,1.05],[C.plateL,1,1.1],[C.plateL,1.1]]);
-    K.box(C.plate,.02,.10,.085,sd*.083,-.012,.0,{rz:sd*.12,k:1.05});
-    K.loft([R(.050,-.245),R(.072,-.10),R(.068,-.05)],[[C.plate,.65,1.05],[C.plate,1,.55]]);
-    K.loft([R(.05,-.30),R(.056,-.275),R(.088,-.185),R(.075,-.183),R(.05,-.23)],[[C.steel,.6,.8],[C.steel,.8,1.05],[C.steelL,1.15],[C.plateD,.5]]);   // the cuff
-    K.loft([K.ring(6,.030,.036,-.425),K.ring(6,.046,.050,-.40),K.ring(6,.052,.056,-.345),K.ring(6,.044,.044,-.285)],[[C.steel,.55],[C.steel,.75,1],[C.steelL,1,.8]],{bottom:.4,top:.4});
-    K.box(C.steelL,.094,.03,.07,0,-.352,.028,{k:1.02});K.box(C.steel,.03,.07,.03,-sd*.052,-.345,.03,{rz:sd*.35});
-    return K;},
-  /* the mail skirt, its hem in points */
-  fauld(){const K=sheetKit(53),n=16,z=i=>(i&1)?-.035:0;
-    const rg=(rx,rz,y,zg)=>K.ring(n,rx,rz,y).map((p,i)=>[p[0],p[1]+(zg?z(i):0),p[2],i/n*6,y*5]);
-    const A=[rg(.25,.185,-.23,1),rg(.232,.18,-.14),rg(.205,.17,-.02),rg(.185,.16,.06)],W=[[0xe8e8dc,.5,.8],[0xe8e8dc,.8,.75],[0xe8e8dc,.6,.35]];
-    K.loft(A,W,{wrap:6});return K;},
-  /* the thigh: dark breeches that taper to the knee, a cuisse on the front of them, a tasset hung over the hip */
-  thigh(sd,L){const K=sheetKit(59),C=SHC,d=sd*.02,R=(r,y,q)=>K.ring(8,r,r*1.02,y,Object.assign({dx:d},q));
-    K.loft([R(.062,-.42*L),R(.074,-.39*L),R(.09,-.24*L),R(.108,-.05)],[[C.breech,.6],[C.breech,.85,1.05],[C.breech,1.05,.5]],{bottom:.4,top:.4});
-    K.loft([R(.08,-.372*L),R(.090,-.372*L),R(.105,-.2*L),R(.118,-.09)],[[C.plateD,.6],[C.plateL,.95,.8,C.plate],[C.plate,.95,.5]],{arc:(j)=>j>=2&&j<=5});
-    const pt={yf:(c)=>c*sd>.9?-.045:0};K.loft([R(.118,-.225,pt),R(.136,-.23,pt),R(.137,-.205,pt),R(.126,-.03)],[[C.plateD,.5],[C.plateL,1.1],[C.plate,1.05,.4]],{arc:(j)=>sd>0?j<3:j>4});
-    return K;},
-  /* the shin: a winged knee, a greave with a calf behind it, and a tan boot, turned down at the top, with a heel, an instep and a toe */
-  shin(sd,L){const K=sheetKit(61),C=SHC,d=sd*.02,R=(rx,rz,y,q)=>K.ring(8,rx,rz,y,Object.assign({dx:d},q));
-    K.loft([R(.066,.07,-.075),R(.086,.094,-.062,{dz:.008}),R(.092,.102,-.008,{dz:.012}),R(.07,.078,.05,{dz:.006}),[[d,.078,0]]],[[C.plateD,.5],[C.steel,.85,1.1],[C.steelL,1,1.05],[C.steelL,1,.9]]);
-    K.loft([R(.062,.066,-.25*L),R(.08,.088,-.15*L,{dz:-.014}),R(.072,.076,-.05)],[[C.plate,.7,1.08],[C.plate,1.08,.5]]);
-    const T=-.215*L,sole=-.475*L;
-    K.loft([R(.07,.076,T-.045),R(.090,.098,T-.05,{dz:-.006}),R(.094,.104,T+.012,{dz:-.008}),R(.07,.076,T+.014)],[[C.bootD,.5],[C.bootL,.85,1.1],[C.bootL,1.15]]);         // the turned cuff
-    K.loft([R(.062,.076,-.415*L,{dz:.012}),R(.056,.062,-.355*L,{dz:-.002}),R(.074,.082,T-.03,{dz:-.008})],[[C.boot,.95,1],[C.boot,1.02,.45]]);                              // the leg of it
-    const S=(w,y,a,b)=>{const m=(a+b)/2,h=(b-a)/2,o=[];for(let i=0;i<8;i++){const t=i/8*TAU-Math.PI/2+Math.PI/8,c=Math.cos(t),s=Math.sin(t);o.push([d+Math.sign(c)*Math.pow(Math.abs(c),.75)*w*(s>.6?.72:s<-.6?.8:1)+(s>.6?sd*.012:0),y,m+s*h*1.06]);}return o;};
-    K.loft([S(.066,sole,-.092,.187),S(.066,sole+.026,-.088,.184),S(.066,sole+.055,-.084,.168),S(.06,-.385*L,-.075,.085)],[[C.bootD,.7,1.1],[C.boot,.8,1],[C.boot,1,.95]],{bottom:.35,top:.7});
-    return K;},
-};
-function sheetGeo(name,s,sd,L){const k=name+'|'+s+'|'+(sd||0)+'|'+(L||0);let g=SHEET_GEO.get(k);if(!g){const K=SHEET_CUT[name](sd,L);K.scale(s);g=K.geo();SHEET_GEO.set(k,g);}return g;}
-
-/* the green: one cloth for the back, a narrower one for the split front. Folds and the damp at the hem are painted in; the border is cut
-   big, because a cross two texels wide is a grey line from where the camera stands */
-function sheetCloth(name,asp,seed,device){
-  if(!texCache[name])makeTex(name,128,(ctx,S)=>{let q=seed;const rn=()=>{q=(Math.imul(q,1664525)+1013904223)>>>0;return q/4294967296;};
-    const W=128*asp;ctx.save();ctx.scale(1/asp,1);                       // (drawn in the panel's own proportion)
-    const cream='#f4eac0',old='#a49a6c',band=device?20:15;
-    ctx.fillStyle='#143a2b';ctx.fillRect(0,0,W,S);ctx.fillStyle='#33805a';ctx.fillRect(band+3,0,W-2*band-6,S-band-3);
-    for(let i=0;i<22;i++){ctx.fillStyle=rn()<.5?'rgba(14,44,32,.2)':'rgba(110,176,130,.14)';const w=3+rn()*9;ctx.fillRect(band+3+rn()*(W-2*band-10),rn()*(S-band-8),w*.6,w*2.2);}
-    ctx.fillStyle=cream;ctx.fillRect(0,0,3,S);ctx.fillRect(W-3,0,3,S);ctx.fillRect(0,S-4,W,4);
-    ctx.fillStyle=old;ctx.fillRect(band,0,1.5,S-band);ctx.fillRect(W-band-1.5,0,1.5,S-band);ctx.fillRect(band,S-band-1.5,W-2*band,1.5);
-    const cross=(x,y,k)=>{ctx.fillRect(x-k,y-3*k,2*k,6*k);ctx.fillRect(x-3*k,y-k,6*k,2*k);};
-    const lily=(x,y,k)=>{ctx.beginPath();ctx.moveTo(x,y-3.6*k);ctx.lineTo(x+1.3*k,y-.6*k);ctx.lineTo(x,y+.6*k);ctx.lineTo(x-1.3*k,y-.6*k);ctx.fill();
-      for(const s of[1,-1]){ctx.beginPath();ctx.moveTo(x+s*.4*k,y+.5*k);ctx.lineTo(x+s*1.6*k,y-1.9*k);ctx.lineTo(x+s*3.3*k,y-1.7*k);ctx.lineTo(x+s*3.4*k,y+.2*k);ctx.lineTo(x+s*2.4*k,y-.6*k);ctx.lineTo(x+s*1.3*k,y+1*k);ctx.fill();}
-      ctx.fillRect(x-1.9*k,y+.7*k,3.8*k,.9*k);ctx.fillRect(x-.6*k,y+1.4*k,1.2*k,2*k);};
-    ctx.fillStyle=cream;const k=device?2.1:1.6,mx=band/2+1.5;let i=0;
-    for(let y=S-band/2-2;y>4;y-=17,i++)for(const x of[mx,W-mx])(i&1?lily:cross)(x,y,k);
-    const m=Math.max(1,Math.round((W-2*mx)/17));for(let j=1;j<m;j++)(j&1?lily:cross)(mx+(W-2*mx)*j/m,S-band/2-2,k);
-    if(device){ctx.fillStyle='#e2d8a6';const X=W/2,Y=S*.44,a=11;ctx.fillRect(X-3.5,Y-26,7,58);ctx.fillRect(X-22,Y-8.5,44,7);
-      const bud=(x,y,dx,dy)=>{ctx.beginPath();ctx.moveTo(x+dx*a,y+dy*a);ctx.lineTo(x+dy*8-dx*2,y+dx*8-dy*2);ctx.lineTo(x-dx*4,y-dy*4);ctx.lineTo(x-dy*8-dx*2,y-dx*8-dy*2);ctx.fill();};
-      bud(X,Y-26,0,-1);bud(X,Y+32,0,1);bud(X-22,Y-5,-1,0);bud(X+22,Y-5,1,0);}
-    for(let j=0;j<(device?5:2);j++){const x=W*(j+.5)/(device?5:2),g=ctx.createLinearGradient(x-W*.1,0,x+W*.1,0);g.addColorStop(0,'rgba(4,20,14,0)');g.addColorStop(.5,'rgba(4,20,14,.34)');g.addColorStop(.62,'rgba(190,230,190,.12)');g.addColorStop(1,'rgba(190,230,190,0)');ctx.fillStyle=g;ctx.fillRect(x-W*.1,0,W*.2,S);}   // the folds
-    let g=ctx.createLinearGradient(0,0,0,S*.3);g.addColorStop(0,'rgba(4,14,10,.6)');g.addColorStop(1,'rgba(4,14,10,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,S*.3);          // the belt's shadow
-    g=ctx.createLinearGradient(0,S*.7,0,S);g.addColorStop(0,'rgba(46,36,20,0)');g.addColorStop(1,'rgba(46,36,20,.42)');ctx.fillStyle=g;ctx.fillRect(0,S*.7,W,S*.3);          // the road, on its hem
-    ctx.restore();});
-  return texCache[name];}
-
+/* After a browned bascinet with its studded face (Met 21988), the mail that
+   hangs from one, and a brigandine of about 1400 (23080): small plates under
+   cloth, and all you see of them is the rows of rivets. His is his own green.
+   Older than the Knight's harness by a century, and it reads so: a point and
+   a hole for a face, a soft body, mail showing wherever it can. */
+function sheetOwn(c,H,rn){                                                     // the brigandine's cloth: wool velvet, bald at the seams, and brass in rows
+  c.fillStyle='#3d4430';c.fillRect(0,0,H,H);
+  for(let i=0;i<260;i++){c.fillStyle=rn()<.55?`rgba(12,30,18,${rn(.08,.26)})`:`rgba(132,142,100,${rn(.05,.18)})`;c.fillRect(rn(0,H)|0,rn(0,H)|0,rn(2,7),rn(3,12));}
+  const X=[.06,.27,.48,.70,.94];                                               // (u 0 the front seam, 1 the back's: two seams a side, and the side itself)
+  for(const x of X){const g=c.createLinearGradient(x*H-7,0,x*H+7,0);g.addColorStop(0,'rgba(8,22,12,0)');g.addColorStop(.42,'rgba(8,22,12,.62)');g.addColorStop(.58,'rgba(160,164,120,.34)');g.addColorStop(1,'rgba(160,164,120,0)');c.fillStyle=g;c.fillRect(x*H-7,0,14,H);}
+  for(let r=0;r<4;r++){c.fillStyle='rgba(8,20,12,.5)';c.fillRect(0,(r+.96)*H/4,H,2);c.fillStyle='rgba(160,186,136,.22)';c.fillRect(0,(r+.96)*H/4+2,H,1.4);}
+  const stud=(x,y)=>{c.fillStyle='rgba(10,14,8,.8)';c.fillRect(x-1.6,y-1,4,4);c.fillStyle='#96753f';c.fillRect(x-1.5,y-1.5,3,3);c.fillStyle='#d2b880';c.fillRect(x-1.5,y-1.5,1.4,1.4);};
+  for(const x of X)for(let y=5;y<H;y+=8.2)for(const d of[-5,5])stud((x*H+d)|0,y|0);
+  for(let x=10;x<H;x+=9)stud(x|0,.965*H|0);
+}
+function sheetCut(s,L){
+  const key='sh|'+s+'|'+L;if(HS_KEEP.has(key))return HS_KEEP.get(key);
+  const C={iron:0x5d564c,ironL:0x6e675b,ironD:0x3e372f,ink:0x050506,brass:0xa27e3e,leather:0x412c1e,leatherD:0x2d2018,hose:0x33301f,tan:0x3a2b1f,own:0xffffff},J={},bag=k=>J[k]=hsBag(),q=L/1.15,IR={c:C.iron,st:.8};
+  const rivets=(b,a0,a1,n,y,w,f,bk,r)=>{for(let i=0;i<n;i++){const a=(a0+(a1-a0)*i/(n-1))*Math.PI/180,S=Math.sin(a),Q=Math.cos(a),yy=typeof y==='function'?y(a*180/Math.PI):y;
+      const nn=new THREE.Vector3(S/w,0,Q/(Q>0?f:bk)).normalize(),m=new THREE.Matrix4().makeBasis(new THREE.Vector3(nn.z,0,-nn.x),nn,new THREE.Vector3(0,-1,0)).setPosition(w*S,yy,(Q>0?f:bk)*Q);
+      hsLoft(b,[{y:-.002,w:r||.0055,k:.7},{y:.0045,w:(r||.0055)*.5,k:1.4}],{n:4,e:1,c:C.brass,st:.5,top:true,m});}};
+  {const b=bag('head');
+    hsLoft(b,[{y:-.03,w:.100,f:.068,b:.09},{y:.14,w:.104,f:.070,b:.1},{y:.195,w:.110,f:.088,b:.1},{y:.252,w:.112,f:.118,b:.1}],{c:C.ink,st:0,n:16});
+    const face=a=>{const d=Math.abs(((a+180)%360)-180);return d<54?.246-.052*Math.pow(d/54,3.2):.194;};                                       // the arch over the eyes
+    hsPlate(b,[{y:.0,w:.112,f:.108,b:.118},{y:.07,w:.110,f:.116,b:.117},{y:.13,w:.113,f:.122,b:.120},{y:.197,w:.117,f:.126,b:.124}],{arc:[54,306],n:16,...IR});
+    hsPlate(b,[{y:face,w:.1175,f:.1265,b:.1245},{y:.262,w:.112,f:.117,b:.124,keel:.003},{y:.305,w:.090,f:.086,b:.112,z:-.010},{y:.345,w:.056,f:.050,b:.082,z:-.028},{y:.380,w:.022,f:.02,b:.036,z:-.056},{y:.398,w:.003,z:-.074}],{n:18,...IR,lip:.005});
+    for(const sg of[1,-1]){hsLoft(b,[{y:.002,w:.0065,f:.012,b:.030,k:1.0},{y:.215,w:.0065,f:.012,b:.030,k:1.0}],{n:4,e:1,c:C.ironL,st:.8,m:hsAt(sg*.0935,0,.070,.035,sg*.9,0)});     // the studded edge of the face
+      for(let i=0;i<6;i++)hsDisc(b,.0064,.005,hsAt(sg*.104,.020+i*.032,.066+i*.0012,1.25,0,-sg*.95),{n:4,c:C.brass,st:.4});
+      hsDisc(b,.016,.010,hsAt(sg*.118,.208,.012,0,0,-sg*Math.PI/2),{n:8,c:C.ironL,st:.8});}
+    rivets(b,58,302,13,.014,.1145,.112,.1205,.0055);rivets(b,-46,46,7,a=>face(a)+.013,.118,.128,.125,.0055);
+  }
+  {const b=bag('torso');
+    hsLoft(b,[{y:.10,w:.160,f:.116,b:.104,k:.7},{y:.16,w:.170,f:.130,b:.108},{y:.25,w:.190,f:.153,b:.119},{y:.35,w:.207,f:.163,b:.129},{y:.45,w:.208,f:.152,b:.130},{y:.53,w:.17,f:.116,b:.110,k:.6}],{n:14,c:C.own,st:0,q:3,soft:.8,uv:[1,0,1],tint:a=>1-.42*Math.pow(Math.abs(Math.sin(a*Math.PI/180)),5)});
+    // the mail that hangs from the helm, over the shoulders like a short cape
+    hsMail(b,[{y:zig(.372,.026,16),w:a=>.268-.03*Math.abs(Math.cos(a*Math.PI/180)),f:.196,b:.172,k:.75},{y:.44,w:.268,f:.190,b:.168,k:.95},{y:.505,w:.232,f:.168,b:.154,k:1.05},{y:.56,w:.158,f:.138,b:.134,k:1.1},{y:.61,w:.120,f:.122,b:.122,k:.9},{y:.665,w:.112,f:.112,b:.116,k:.5}],{n:16,uv:[2.6,0,1]});
+    hsRoot(b);
+    hsStrap(b,.112,{w:.164,f:.121,b:.108},.046,C.leather);
+    hsLoft(b,[{y:-.026,w:.026,f:.005},{y:.026,w:.026,f:.005}],{n:4,e:.5,c:C.brass,st:.6,m:hsAt(.0,.112,.130,0,0,0),top:true,foot:true});
+    hsLoft(b,[{y:-.10,w:.030,f:.020,k:.6},{y:-.085,w:.042,f:.030,k:.9},{y:-.02,w:.040,f:.028,k:1.05},{y:-.004,w:.034,f:.02,k:.8}],{n:8,e:.6,c:C.leatherD,st:0,q:2,top:true,foot:true,m:hsAt(-.145,.105,-.085,0,2.3,0)});
+    for(const sd of[1,-1]){const m=hsAt(0,.30,sd*.0,0,0,.72);hsLoft(b,[{y:-.004,w:.21,f:.176,b:.142,k:.7},{y:.028,w:.21,f:.178,b:.144,k:1.1}],{arc:sd>0?[-62,62]:[118,242],n:10,c:C.leather,st:0,q:2,m});}      // the baldric
+  }
+  {const b=bag('body');
+    hsMail(b,[{y:zig(-.275,.030,18),w:.252,f:.192,b:.180,k:.6,c:0x8a744a},{y:-.250,w:.248,f:.188,b:.177,k:.8,c:0x7e7052},{y:-.235,w:.245,f:.185,b:.175,k:.85},{y:-.08,w:.215,f:.160,b:.150,k:.9},{y:.02,w:.19,f:.13,b:.12,k:.5}],{n:18,uv:[2.4,0,1]});   // the shirt, its last rows brass
+    const hem=a=>{const d=Math.abs(((a+180)%360)-180);return -.115+(d<26?.055*(1-d/26):0)+(d>158?.045*((d-158)/22):0);};
+    hsLoft(b,[{y:a=>hem(a)+.004,w:.222,f:.164,b:.153,k:.2},{y:hem,w:.232,f:.174,b:.163,k:.8,hard:true},{y:-.02,w:.212,f:.157,b:.144},{y:.09,w:.180,f:.130,b:.117},{y:.168,w:.162,f:.116,b:.105,k:.55}],{n:16,c:C.own,st:0,q:3,soft:.75,uv:[1,0,1]});
+  }
+  for(const [n,sg] of[['P',1],['N',-1]]){
+    {const b=bag('thigh'+n),x=sg*.004;
+      hsLoft(b,[{y:-.46*q,w:.066,f:.068,x,k:.8},{y:-.24*q,w:.083,f:.086,x},{y:-.02*q,w:.098,f:.102,x,k:.6},{y:.03,w:.085,x,k:.4}],{n:10,c:C.hose,st:0,q:2});
+      hsPlate(b,[{y:-.40*q,w:.079,f:.083,b:.074,x},{y:-.26*q,w:.088,f:.095,b:.08,x},{y:-.15*q,w:.095,f:.103,b:.085,x,k:.7}],{arc:[-100,100],n:10,c:C.leather,st:.12,q:2,edge:1.2});
+      for(const a of[-40,0,40])for(const y of[-.34,-.22])rivets(b,a,a+.1,2,y*q,.079+(-y<.3?.012:.003),.086+(-y<.3?.012:.003),.08,.0065);
+    }
+    {const b=bag('shin'+n);
+      hsLoft(b,[{y:-.46*q,w:.048,f:.052,k:.7},{y:-.36*q,w:.050,f:.052},{y:-.17*q,w:.070,f:.066,b:.080},{y:.02,w:.070,k:.5}],{n:10,c:C.hose,st:0,q:2});
+      hsPlate(b,[{y:-.440*q,w:.053,f:.058,b:.05},{y:-.30*q,w:.062,f:.066,b:.06},{y:-.17*q,w:.074,f:.076,b:.075},{y:-.075*q,w:.071,f:.075,b:.07,k:.8}],{arc:[-112,112],n:10,...IR});
+      hsPlate(b,[{y:-.062,w:.072,f:.084,b:.066},{y:-.02,w:.083,f:.102,b:.07},{y:.026,w:.081,f:.098,b:.07},{y:.066,w:.066,f:.074,b:.06,k:1.1}],{arc:[-118,118],n:12,c:C.ironL,st:.8});
+      hsDisc(b,.036,.016,hsAt(sg*.082,.002,-.008,0,0,-sg*Math.PI/2),{c:C.iron,n:8,st:.8});
+      for(const y of[-.14,-.27,-.38])hsStrap(b,y*q,{w:y<-.3?.054:y<-.2?.062:.073,f:y<-.3?.058:y<-.2?.066:.073,b:y<-.3?.054:y<-.2?.064:.081},.016,C.leatherD,{arc:[96,264],n:6});
+      hsFoot(b,-.518*q,C.tan,{st:0,q:2});
+      hsLoft(b,[{y:-.49*q,w:.056,f:.066,b:.062,k:.8},{y:-.425*q,w:.060,f:.064,b:.062,k:1.1},{y:-.42*q,w:.050,f:.052,b:.052,k:.3,hard:true}],{n:10,c:C.tan,st:0,q:2});
+    }
+    {const b=bag('paul'+n),x=-sg*.030;                                                                         // mail over the point of the shoulder, and one plain cup of iron on it
+      hsMail(b,[{y:zig(-.165,.02,12),w:.086,f:.092,x,k:.65},{y:-.08,w:.092,f:.098,x},{y:.02,w:.094,f:.1,x},{y:.075,w:.066,f:.074,x:x*1.3},{y:.093,w:.028,f:.034,x:x*1.5}],{n:12,uv:[1.2,0,1],top:true});
+      hsPlate(b,[{y:-.075,w:.098,f:.104,x},{y:-.02,w:.105,f:.110,x},{y:.03,w:.100,f:.104,x},{y:.066,w:.074,f:.078,x:x*.9,k:.8}],{arc:sg>0?[10,170]:[190,350],n:10,...IR});
+    }
+    {const b=bag('arm'+n),x=-sg*.014;hsMail(b,[{y:-.345,w:.056,f:.058,x:x*.3,k:.7},{y:-.16,w:.068,f:.072,x,k:1},{y:.0,w:.076,f:.08,x,k:.6}],{n:10,uv:[1,0,1]});}
+    {const b=bag('fore'+n);
+      hsMail(b,[{y:-.10,w:.052,f:.054,k:.6},{y:.05,w:.056,f:.058,k:.8}],{n:10,uv:[1,0,1]});
+      hsPlate(b,[{y:-.048,w:.062,f:.062,b:.068},{y:-.01,w:.070,f:.064,b:.080},{y:.034,w:.060,f:.058,b:.066,k:.9}],{n:10,c:C.ironL,st:.8});
+      hsDisc(b,.040,.016,hsAt(sg*.068,-.004,-.010,0,0,-sg*Math.PI/2),{c:C.iron,n:8,st:.8});
+      hsPlate(b,[{y:-.245,w:.042,f:.044},{y:-.13,w:.056,f:.058},{y:-.06,w:.058,f:.06,k:.7}],{n:10,c:C.leather,st:.1,q:2});
+      for(const y of[-.10,-.16])rivets(b,0,300,6,y,.0565,.0585,.0585,.006);
+      hsPlate(b,[{y:-.290,w:.046,f:.050},{y:-.255,w:.040,f:.042},{y:-.215,w:.052,f:.054},{y:-.158,w:.082,f:.080},{y:-.155,w:.070,f:.068,k:.25,hard:true}],{n:12,...IR,c:C.ironL});     // the hourglass of an old gauntlet
+      hsStrap(b,-.164,{w:.078,f:.076,b:.076},.010,C.brass,{st:.5,q:0});
+      hsHand(b,C.iron,sg,{st:.8});
+    }
+  }
+  const out={};for(const k in J){if(/^fore/.test(k))dimArm(J[k].c,.10,.85);out[k]=hsGeo(J[k],s);}HS_KEEP.set(key,out);return out;
+}
 /* dressed: the primitives buildHumanoid hung on the groups come off, and these go on. Nothing about the joints changes. */
 function sheetDress(rig,o){
-  const s=rig.s,AL=rig.AL||1,L=rig.L||1;
-  const strip=(g,keep)=>{for(const c of g.children.slice()){if(keep&&keep(c))continue;if(c.isMesh)g.remove(c);}};
-  strip(rig.head);strip(rig.torso);strip(rig.body,c=>c===rig.saya);
-  for(const k of['armR','armL','foreR','foreL','legR','legL','kneeR','kneeL'])strip(rig[k]);
-  const own=(k,map)=>psx(new THREE.MeshLambertMaterial({color:new THREE.Color(k,k,k),map:map||null,flatShading:true,vertexColors:true}));
-  const mBody=own(SHEET_BASE),mHide=own(SHEET_PALE,texCache.shFur),hang=(g,name,m,sd,l)=>{const me=new THREE.Mesh(sheetGeo(name,s,sd,l),m);g.add(me);return me;};
-  /* `dressSnow` lays a flat patch on the top of each part's box, and one part is now a whole head or a whole pelt: these two boxes say where
-     snow would lie (the crown, the back of the shoulders) and not how far the part reaches. The first look had him in a mortarboard */
-  const ledge=(m,x0,y0,z0,x1,y1,z1)=>{m.geometry.boundingBox=new THREE.Box3(new THREE.Vector3(x0*s,y0*s,z0*s),new THREE.Vector3(x1*s,y1*s,z1*s));};
-  ledge(hang(rig.head,'head',mBody),-.10,-.04,-.15,.10,.465,.07);hang(rig.torso,'torso',mBody);ledge(hang(rig.torso,'hide',mHide),-.2,.5,-.3,.2,.66,-.16);
-  for(const [sh,el] of[[rig.armR,rig.foreR],[rig.armL,rig.foreL]]){const sd=Math.sign(sh.position.x)||1;hang(sh,'dome',mBody,sd);hang(sh,'upper',mBody,sd);hang(el,'fore',mBody,sd);}
-  hang(rig.body,'fauld',own(SHEET_BASE,texCache.shMail));
-  for(const [hip,kn] of[[rig.legR,rig.kneeR],[rig.legL,rig.kneeL]]){const sd=Math.sign(hip.position.x)||1;hang(hip,'thigh',mBody,sd,L);hang(kn,'shin',mBody,sd,L);}
-  /* the tabard, cut again: gathered into the belt, wider at the hem, the back drawn to a shallow point; held off him by the shape of his hips
-     and not by one ball round the lot, which is what stood the old one out like a board */
-  for(const cl of rig.cloths)for(const c of rig.root.children.slice())if(c.isMesh&&c.geometry===cl.geo)rig.root.remove(c);
-  rig.cloths=[];
-  const V=(x,y,z)=>new THREE.Vector3(x*s,y*s,z*s),balls=[{g:rig.body,at:V(.075,-.1,0),r:.225*s},{g:rig.body,at:V(-.075,-.1,0),r:.225*s}];
-  for(const [hip,kn] of[[rig.legR,rig.kneeR],[rig.legL,rig.kneeL]]){const d=(Math.sign(hip.position.x)||1)*.02;
-    balls.push({g:hip,at:V(d,-.14*L,0),r:.135*s},{g:hip,at:V(d,-.3*L,0),r:.125*s},{g:kn,at:V(d,-.0*L,.0),r:.118*s},{g:kn,at:V(d,-.16*L,-.01),r:.118*s},{g:kn,at:V(d,-.3*L,0),r:.112*s});}
-  const cut=(cols,rows,tex,fn)=>o.makeCloth({parent:rig.body,ROWS:rows,COLS:cols,mat:new THREE.MeshLambertMaterial({map:tex}),liningColor:0x2c4a38,lift:.5,spheres:balls,rest:(r,c)=>{const [x,y,z]=fn(r/(rows-1),c/(cols-1)*2-1);return V(x,y,z);}});
-  const bk=sheetCloth('shClothB',.78,71,true),fr=sheetCloth('shClothF',.36,73,false);
-  cut(7,6,bk,(v,u)=>[u*(.185+.085*v),.03-v*(.68-.1*Math.abs(u)),-(.178*Math.sqrt(1-.45*u*u))-.05*v+Math.cos(u*Math.PI*3)*.014*(.4+v)]);
-  for(const d of[-1,1])cut(3,6,fr,(v,u)=>{const w=(u+1)/2,x=d<0?-.175+.165*w:.01+.165*w;return [x*(1+.28*v),.03-v*(.66-.07*Math.abs(d<0?w:1-w)),.186*Math.sqrt(1-20*x*x*.55)+.04*v];});
+  const s=rig.s,L=rig.L||1;
+  const strip=g=>{for(const c of g.children.slice())if(c.isMesh)g.remove(c);};
+  hsHang(rig,sheetCut(s,L),hsMat(hsSheet('shSheet',7741,sheetOwn)),{head:[0,.37,-.03,.09,.11],torso:[0,.585,-.13,.26,.1],body:[0,.02,0,.2,.2],paul:[-.03,.098,0,.1,.12],arm:[0,.02,0,.1,.1],fore:[0,.06,0,.08,.08],thigh:[0,-.03,0,.12,.12]});
+  const wool=lam({map:hsWool('shWool',313,'#474a33','18,24,12','140,140,96','#a89a6c',.12),vertexColors:true,alphaTest:.5});
+  hsSkirt(rig,o,wool,[{a0:128,a1:232,n:6,y:-.02,len:.62,w:.205,f:.15,b:.152,flare:.26,u0:.02,u1:.6},{a0:-34,a1:34,n:4,y:-.02,len:.62,w:.205,f:.160,b:.15,flare:.18,u0:.62,u1:.98}],7,{lining:0x4a4c3c});
   const sword=o.weapon==='sheetsword'||o.weapon==='ultra',U=o.weapon==='ultra';if(!sword)return;
   strip(rig.weapon);
   const C={plate:0x46523f,plateD:0x384334,steel:0x6a7460,leather:0x5a3e28,blade:0xb4b8ba};
@@ -12024,257 +11904,229 @@ function updateRigExtras(r,dt){
    a figure's `dress` takes the plain primitives off those joints and hangs its
    own body on them (as `sheetDress` does). The joints never move. */
 
-/* ---- THE KNIGHT ---- */
-/* One painted material wears the whole man: `knAtlas` holds the GRAIN of four
-   stuffs in greys (steel, fur, hide, mail) and the colour and the baked light
-   are in the vertices, so every joint is ONE mesh. The hulls are the same for
-   every pilgrim ever built, so they are cut once (KN_GEO) and kept. */
-const KN_GEO=new Map();
-/* the steel of an arm, a step down: behind the eyes it is held flat to the noon sun and burned white. Its leather is left. */
-function dimArm(c){for(let i=0;i<c.length;i+=3)if(c[i]*.3+c[i+1]*.59+c[i+2]*.11>.09)for(let j=0;j<3;j++)c[i+j]*=.62;}
-function knightAtlas(){
-  if(texCache.knAtlas)return;
-  let h=0x51ab7;const rn=()=>(h=(Math.imul(h,1664525)+1013904223)>>>0)/4294967296,rg=(a,b)=>a+rn()*(b-a);   // (its own dice: the world's are not touched)
-  makeTex('knAtlas',128,(ctx)=>{
-    const cell=(cx,cy,base,fn)=>{ctx.save();ctx.beginPath();ctx.rect(cx*64,cy*64,64,64);ctx.clip();ctx.translate(cx*64,cy*64);
-      ctx.fillStyle=base;ctx.fillRect(0,0,64,64);fn();ctx.restore();};
-    const px=(x,y,w,hh,v,a)=>{ctx.fillStyle=`rgba(${v},${v},${v},${a})`;ctx.fillRect(x|0,y|0,w,hh);};
-    cell(0,0,'#d2d2d2',()=>{                                             // steel: brushed, knocked about, a little pitted
-      for(let y=0;y<64;y+=2)px(0,y,64,1,rn()<.5?255:120,rg(.04,.16));
-      for(let i=0;i<34;i++)px(rg(0,64),rg(0,64),rg(2,5),rg(1,4),rn()<.6?96:250,rg(.12,.34));
-      for(let i=0;i<9;i++){let x=rg(0,64),y=rg(0,64);const dx=rg(-1,1);for(let k=0;k<rg(5,14);k++){px(x,y,1,1,k&1?250:70,.5);x+=dx;y+=1;}}});
-    cell(1,0,'#b9b9b9',()=>{                                             // fur: locks, each dark at the root and pale at the tip
-      for(let i=0;i<230;i++){const x=rg(-2,64),y=rg(-6,64),l=rg(7,15),d=rg(-.2,.2),w=1;
-        for(let k=0;k<l;k++)px(x+d*k,y+k,w,1,k<l*.4?110:k>l*.75?245:180,.42);}});
-    cell(0,1,'#cccccc',()=>{                                             // hide and wool: a soft mottle, creased
-      for(let i=0;i<150;i++)px(rg(0,64),rg(0,64),rg(1,4),rg(1,3),rn()<.55?90:245,rg(.08,.24));
-      for(let i=0;i<10;i++)px(rg(0,64),rg(0,64),rg(5,14),1,64,.34);});
-    cell(1,1,'#6e6e6e',()=>{                                             // mail: rows of rings
-      for(let y=0;y<64;y+=4)for(let x=-2;x<66;x+=4){const o=(y>>2)&1?2:0;px(x+o,y,3,1,235,rg(.6,.95));px(x+o,y+1,1,2,190,.6);px(x+o+1,y+3,3,1,16,.7);}});
-  });
-  /* the tabard: teal wool, its selvedge worked in worn bone thread, the hem
-     gone to ribbons. Left half a front panel, right half the back one. */
-  makeTex('knTab',128,(ctx)=>{
-    ctx.clearRect(0,0,128,128);
-    for(let p=0;p<2;p++){const X=p*64;
-      ctx.fillStyle='#2f6f68';ctx.fillRect(X,0,64,128);
-      for(let y=0;y<128;y+=2){ctx.fillStyle=`rgba(16,56,56,${rg(.05,.22)})`;ctx.fillRect(X,y,64,1);}
-      for(let i=0;i<90;i++){ctx.fillStyle=rn()<.5?`rgba(96,160,146,${rg(.08,.22)})`:`rgba(14,48,50,${rg(.1,.28)})`;ctx.fillRect(X+rg(0,60)|0,rg(0,124)|0,rg(1,5)|0,rg(2,9)|0);}
-      const T=(x,y,w,hh)=>{for(let a=0;a<w;a++)for(let b=0;b<hh;b++)if(rn()<.86){ctx.fillStyle=rn()<.7?'#a89e7e':'#7d7458';ctx.fillRect(X+x+a,y+b,1,1);}};
-      T(4,0,5,112);T(55,0,5,112);T(4,104,56,5);T(4,112,56,2);
-      ctx.fillStyle='rgba(12,40,42,.7)';ctx.fillRect(X+10,0,1,103);ctx.fillRect(X+53,0,1,103);ctx.fillRect(X+10,102,44,1);
-      if(p)for(let y=0;y<44;y++){const u=y/43,w=y<18?1+11*Math.sin(u*2.44*1.5708/1.02):12;                        // a lancet window, the pilgrim's sign, half rubbed away
-        for(const sx of[-1,1])for(let k=0;k<3;k++)if(rn()<.8){ctx.fillStyle='#9c9274';ctx.fillRect(X+32+Math.round(sx*(Math.min(12,w)-k))-(sx>0?1:0),34+y,1,1);}
-        if(y>14&&rn()<.75){ctx.fillStyle='#9c9274';ctx.fillRect(X+31,34+y,2,1);}}
-      const g=ctx.createLinearGradient(0,84,0,128);g.addColorStop(0,'rgba(58,44,26,0)');g.addColorStop(1,'rgba(58,44,26,.62)');ctx.fillStyle=g;ctx.fillRect(X,84,64,44);   // the road, up from the hem
-      for(let x=0,cut=3;x<64;x++){if(x%3===0)cut=Math.max(0,Math.min(20,cut+rg(-7,7)));ctx.clearRect(X+x,128-cut,1,cut);}
-      for(let i=0;i<4;i++){const x=rg(8,54),n=rg(10,24);for(let k=0;k<n;k++)ctx.clearRect(X+(x+k*.08|0),128-k,k<n*.6?2:1,1);}}
-  });
+/* ---- THE HARNESS ---- */
+/* TWO SUITS TAKEN FROM TWO REAL ONES. The Knight is the composed armour of
+   the later fifteenth century in the Metropolitan Museum (object 24814),
+   and the sheet knight a bascinet (21988) over a riveted cloth brigandine
+   (23080) and a shirt of mail (26849). Every width below was read off the
+   photographs, as a share of the figure's height, and set on our joints,
+   which already stood where a man's do. What the photographs taught:
+     a helm is a seventh of him, not a fifth; the waist is HIGH and small;
+     a leg is slim; a plate is one calm face with one hard line at its edge;
+     and steel is not a colour but what it is standing in.
+   So the steel is a reflection: `hsMat` looks a small painted room up by the
+   way each corner faces (`hsRoom`), and the light then falls on that. It is
+   the machine's own trick, and it costs one lookup.
+   `loft` takes rings from the FOOT UP: y, half-width w, depth in front f and
+   behind b, shift x z, a keel at the front, colour c, shade k. */
+const HS_KEEP=new Map(),HS_C=new THREE.Color(),HS_E=new THREE.Object3D();
+function hsRoom(){
+  if(texCache.hsRoom)return texCache.hsRoom;
+  makeTex('hsRoom',64,(ctx,S)=>{const id=ctx.createImageData(S,S),d=id.data,sm=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
+    for(let j=0;j<S;j++)for(let i=0;i<S;i++){const x=i/(S-1)*2-1,y=1-j/(S-1)*2,X=x+y*.18;
+      let v=.40+.16*y;                                                       // the sky over him, the ground under
+      v+=.50*Math.exp(-Math.pow((X+.46)/.15,2))*(.55+.45*sm(-.7,.5,y));      // the window: a hard bright stripe
+      v+=.20*Math.exp(-Math.pow((X-.42)/.26,2));                             // and the wall across from it
+      v-=.23*Math.exp(-Math.pow((X+.02)/.17,2));                             // the dark of himself between them
+      v-=.20*sm(.66,.98,Math.abs(x));v+=.18*sm(-.72,-.98,y);v-=.10*Math.exp(-Math.pow((y+.28)/.14,2));
+      v=clamp(v,.10,1);const q=(j*S+i)*4;d[q]=255*Math.min(1,v*.97);d[q+1]=255*Math.min(1,v*.99);d[q+2]=255*Math.min(1,v*1.03);d[q+3]=255;}
+    ctx.putImageData(id,0,0);});
+  return texCache.hsRoom;
 }
-/* the cutter: rings of points, bottom to top, each ring with its own colour
-   above and below, turned into flat triangles with the grain laid on */
-function knightCut(s,AL,L){
-  const key=s+'|'+AL+'|'+L;if(KN_GEO.has(key))return KN_GEO.get(key);
-  let h=0x2f6e2b1;const rn=()=>(h=(Math.imul(h,1664525)+1013904223)>>>0)/4294967296;
-  const cols={},lin=(hex)=>cols[hex]||(cols[hex]=(()=>{const c=new THREE.Color(hex).convertSRGBToLinear();return [c.r,c.g,c.b];})());
-  const CELL=[[0,.5],[.5,.5],[0,0],[.5,0]],STEEL=0,FUR=1,HIDE=2,MAIL=3,GAIN=[.62,.66,.74,.95];   // (GAIN lifts the grey of the grain back to the colour asked for)
-  const mk=()=>({p:[],n:[],c:[],u:[]});
-  const tri=(G,a,b,c,ca,cb,cc,cell,jit)=>{
-    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
-    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz);if(l<1e-7)return;nx/=l;ny/=l;nz/=l;
-    const k=GAIN[cell]*(1+(rn()*2-1)*jit),ax=Math.abs(nx),ay=Math.abs(ny),az=Math.abs(nz),q=[a,b,c],col=[ca,cb,cc],uv=[];
-    let mu=9,mv=9,Mu=-9,Mv=-9;
-    for(const t of q){const u=(ay>.8?t[0]:az>=ax?t[0]*Math.sign(nz||1):-t[2]*Math.sign(nx||1))*2.1,v=(ay>.8?t[2]:t[1])*2.1;uv.push(u,v);mu=Math.min(mu,u);mv=Math.min(mv,v);Mu=Math.max(Mu,u);Mv=Math.max(Mv,v);}
-    let ou=Math.floor(mu),ov=Math.floor(mv);if(Mu-ou>1)ou=Mu-1;if(Mv-ov>1)ov=Mv-1;   // (each face keeps inside its own cell of the grain)
-    for(let i=0;i<3;i++){const t=q[i],cc2=col[i];G.p.push(t[0]*s,t[1]*s,t[2]*s);G.n.push(nx,ny,nz);G.c.push(cc2[0]*k,cc2[1]*k,cc2[2]*k);
-      G.u.push(CELL[cell][0]+.01+.48*Math.min(1,Math.max(0,uv[i*2]-ou)),CELL[cell][1]+.01+.48*Math.min(1,Math.max(0,uv[i*2+1]-ov)));}};
-  const quad=(G,a,b,c,d,ca,cc,cell,jit)=>{tri(G,a,d,c,ca,cc,cc,cell,jit);tri(G,a,c,b,ca,cc,ca,cell,jit);};
-  /* a ring: {y,rx,rz,f,b,dx,dz,c,e}: f/b stretch the front and the back, `c` its colour (or [below,above]), `e(i,cos,sin)` moves a point */
-  const hull=(G,n,R,cell,o)=>{o=o||{};const jit=o.jit===undefined?.05:o.jit,ph=o.ph===undefined?Math.PI/2:o.ph,pts=[];
-    for(const r of R){const P=[];if(!r.rx){P.push([r.dx||0,r.y,r.dz||0]);pts.push(P);continue;}
-      for(let i=0;i<n;i++){const t=ph+i/n*TAU,co=Math.cos(t),si=Math.sin(t);
-        const q=[co*r.rx+(r.dx||0),r.y,si*(r.rz||r.rx)*(si>0?r.f||1:r.b||1)+(r.dz||0)];if(r.e)r.e(q,i,co,si);P.push(q);}
-      pts.push(P);}
-    const C=(r,up)=>lin(Array.isArray(r.c)?r.c[up?1:0]:r.c);
-    for(let k=0;k<R.length-1;k++){const A=pts[k],B=pts[k+1],a0=C(R[k],true),b0=C(R[k+1],false);
-      for(let i=0;i<n;i++){let ca=a0,cb=b0,ce=cell;if(o.face){const f=o.face(k,i);if(f===null)continue;if(f!==undefined)ca=cb=lin(f);}
-        const j=(i+1)%n;
-        if(B.length===1)tri(G,A[i],B[0],A[j],ca,cb,ca,ce,jit);
-        else if(A.length===1)tri(G,A[0],B[i],B[j],ca,cb,cb,ce,jit);
-        else quad(G,A[i],A[j],B[j],B[i],ca,cb,ce,jit);}}
-    const cap=(P,c,up)=>{const m=[0,0,0];for(const q of P)for(let j=0;j<3;j++)m[j]+=q[j]/P.length;
-      for(let i=0;i<P.length;i++){const j=(i+1)%P.length;if(up)tri(G,P[i],m,P[j],c,c,c,cell,jit);else tri(G,P[i],P[j],m,c,c,c,cell,jit);}};
-    if(o.top)cap(pts[pts.length-1],C(R[R.length-1],true),true);if(o.bot)cap(pts[0],C(R[0],false),false);return pts;};
-  // a plate with a thickness, from an outline in the y/z plane (a comb, a ridge): `hw` half its width, thinner at the edge by `ed`
-  const fin=(G,pts,x,hw,c,cEdge,cell)=>{const ca=lin(c),ce=lin(cEdge);                       // pts: [[yIn,zIn,yOut,zOut],...] along the ridge
-    for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],ai=(sx)=>[x+sx*hw,a[0],a[1]],bi=(sx)=>[x+sx*hw,b[0],b[1]],ao=(sx)=>[x+sx*hw*.45,a[2],a[3]],bo=(sx)=>[x+sx*hw*.45,b[2],b[3]];
-      for(const sx of[1,-1]){const p=ai(sx),q=bi(sx),r=bo(sx),t=ao(sx);                      // the two cheeks, each turned outward
-        const nx=(q[1]-p[1])*(r[2]-p[2])-(q[2]-p[2])*(r[1]-p[1]);
-        if(nx*sx>0){tri(G,p,q,r,ca,ca,ce,cell,.04);tri(G,p,r,t,ca,ce,ce,cell,.04);}else{tri(G,p,r,q,ca,ce,ca,cell,.04);tri(G,p,t,r,ca,ce,ce,cell,.04);}}
-      {const p=ao(1),q=ao(-1),r=bo(-1),t=bo(1),oy=a[2]+b[2]-a[0]-b[0],oz=a[3]+b[3]-a[1]-b[1];   // ...and the edge between them
-        const ux=q[0]-p[0],vy=r[1]-p[1],vz=r[2]-p[2],ny=-ux*vz,nz=ux*vy;
-        if(ny*oy+nz*oz>0){tri(G,p,q,r,ce,ce,ce,cell,0);tri(G,p,r,t,ce,ce,ce,cell,0);}else{tri(G,p,r,q,ce,ce,ce,cell,0);tri(G,p,t,r,ce,ce,ce,cell,0);}}}};
-  // a strap laid over a surface: points with their outward normals
-  const strap=(G,P,w,t,c,cE,cell)=>{const cc=lin(c),ce=lin(cE);const E=P.map((q,i)=>{const a=P[Math.max(0,i-1)],b=P[Math.min(P.length-1,i+1)];
-      let tx=b[0]-a[0],ty=b[1]-a[1],tz=b[2]-a[2];const l=Math.hypot(tx,ty,tz);tx/=l;ty/=l;tz/=l;const n=[q[3],q[4],q[5]];
-      const bx=ty*n[2]-tz*n[1],by=tz*n[0]-tx*n[2],bz=tx*n[1]-ty*n[0],W=q[6]||w;
-      const at=(k,o)=>[q[0]+bx*k*W+n[0]*o,q[1]+by*k*W+n[1]*o,q[2]+bz*k*W+n[2]*o];
-      return {o1:at(1,t),o0:at(-1,t),i1:at(1,-.012),i0:at(-1,-.012),m:at(0,t*1.25)};});
-    for(let i=0;i<E.length-1;i++){const a=E[i],b=E[i+1];
-      tri(G,a.m,a.o1,b.o1,cc,ce,ce,cell,.06);tri(G,a.m,b.o1,b.m,cc,ce,cc,cell,.06);tri(G,a.o0,a.m,b.m,ce,cc,cc,cell,.06);tri(G,a.o0,b.m,b.o0,ce,cc,ce,cell,.06);
-      if(t>.01){tri(G,a.o1,b.i1,b.o1,ce,ce,ce,cell,0);tri(G,a.o1,a.i1,b.i1,ce,ce,ce,cell,0);tri(G,a.o0,b.o0,b.i0,ce,ce,ce,cell,0);tri(G,a.o0,b.i0,a.i0,ce,ce,ce,cell,0);}}};
-  const block=(G,x,y,z,w,hh,d,c,cell,cT)=>{const a=lin(c),b=lin(cT||c),X=w/2,Y=hh/2,Z=d/2,p=(i,j,k)=>[x+i*X,y+j*Y,z+k*Z];
-    quad(G,p(-1,-1,1),p(1,-1,1),p(1,1,1),p(-1,1,1),a,b,cell,.04);quad(G,p(1,-1,-1),p(-1,-1,-1),p(-1,1,-1),p(1,1,-1),a,b,cell,.04);
-    quad(G,p(1,-1,1),p(1,-1,-1),p(1,1,-1),p(1,1,1),a,b,cell,.04);quad(G,p(-1,-1,-1),p(-1,-1,1),p(-1,1,1),p(-1,1,-1),a,b,cell,.04);
-    quad(G,p(-1,1,1),p(1,1,1),p(1,1,-1),p(-1,1,-1),b,b,cell,.04);quad(G,p(-1,-1,-1),p(1,-1,-1),p(1,-1,1),p(-1,-1,1),a,a,cell,.04);};
-  // the colours as seen: ivory at an edge, steel, the dark of a seam; fur, wool, hide
-  const IV=0xd2ccb6,ST=0x90989b,SM=0x6d767b,SD=0x474f56,SK=0x23282d,BL=0x08090b,F1=0xe2dccb,F2=0x847e77,F3=0x3d3b3b,
-    T1=0x3c9385,T2=0x266a62,T3=0x143f3b,H1=0x80532f,H2=0x5c3920,H3=0x332014,B1=0x664429,B2=0x482c1a,B3=0x26170f,M1=0x7c868c,M2=0x4a5258,BR=0xa58443;
-  const out={};let G;
-  // ---- THE HELM: a tall close helm, keeled before and behind, a dark slit either side of the bar, a comb over the crown
-  G=out.head=mk();
-  hull(G,8,[{y:-.03,rx:.085,c:SK},{y:.10,rx:.08,c:SK}],MAIL);                                                   // the neck, in mail
-  hull(G,10,[{y:.115,rx:.11,rz:.115,c:BL},{y:.035,rx:.162,rz:.165,b:1.22,c:[SK,SM],e:(q,i,c,n)=>{if(n>.2)q[1]-=.035*n;if(n<-.2)q[1]-=.03;}},
-    {y:.09,rx:.143,rz:.160,b:.98,c:ST},{y:.243,rx:.146,rz:.166,b:.95,c:[SM,BL]},
-    {y:.247,rx:.132,rz:.140,b:1.02,c:BL},{y:.283,rx:.132,rz:.140,b:1.02,c:BL},{y:.286,rx:.158,rz:.176,b:.98,c:[SK,IV]},
-    {y:.318,rx:.156,rz:.172,b:.98,c:[ST,SM]},{y:.322,rx:.146,rz:.158,b:1,c:ST},{y:.385,rx:.120,rz:.130,b:1.04,c:0xc2c5c0},{y:.432,rx:.066,rz:.074,c:IV},{y:.448,c:IV}],STEEL,
-    {face:(k,i)=>k>=3&&k<=5&&(i>=2&&i<=7)?(k===4?SM:SK):undefined});
-  fin(G,[[.02,.150,.00,.185],[.10,.140,.09,.178],[.20,.145,.20,.186],[.30,.150,.30,.196],[.36,.120,.385,.172],[.41,.070,.462,.098],[.43,.0,.492,.0],[.41,-.07,.462,-.112],[.34,-.13,.372,-.180],[.24,-.145,.25,-.178]],0,.021,ST,IV,STEEL);
-  for(const x of[1,-1])for(const y of[.12,.175]){const k=lin(BL),a=[x*.066-.008,y-.015,.169],b=[x*.066+.008,y-.015,.169],c=[x*.066+.008,y+.015,.169],d=[x*.066-.008,y+.015,.169];quad(G,a,b,c,d,k,k,STEEL,0);}                    // breaths, either side of the bar
-  for(const x of[1,-1])block(G,x*.153,.302,.01,.022,.034,.034,BR,STEEL);                                       // the hinge pins
-  // ---- THE TRUNK: a keeled breastplate, a waist, a backplate with its spine; belt, baldric, scarf and pelt
-  G=out.torso=mk();
-  const CU=[{y:-.03,rx:.180,rz:.150,b:.93},{y:.07,rx:.176,rz:.146,b:.93},{y:.17,rx:.212,rz:.176,b:.88},{y:.31,rx:.268,rz:.210,b:.84},{y:.43,rx:.284,rz:.205,b:.86},{y:.53,rx:.225,rz:.165,b:.9},{y:.60,rx:.13,rz:.12}],
-    CC=[SK,SD,SM,ST,ST,SD,SK];
-  hull(G,10,CU.map((r,i)=>Object.assign({c:CC[i]},r)),STEEL,{top:true});
-  const skin=(y,a,o)=>{let i=0;while(i<CU.length-2&&y>CU[i+1].y)i++;const A=CU[i],B=CU[i+1],k=clamp((y-A.y)/(B.y-A.y),0,1),rx=lerp(A.rx,B.rx,k),rz=lerp(A.rz,B.rz,k),
-    si=Math.sin(a),co=Math.cos(a),b=si>0?1:lerp(A.b||1,B.b||1,k),x=co*rx,z=si*rz*b,l=Math.hypot(co/rx,si/(rz*b));return [x+co/rx/l*(o||0),y,z+si/(rz*b)/l*(o||0),co/rx/l,0,si/(rz*b)/l];};
-  for(const [y,r0,r1] of[[.075,.192,.206]])                                                   // a lame at the waist
-    hull(G,10,[{y:y,rx:r0,rz:r0*.82,b:.93,c:SK},{y:y+.004,rx:r1,rz:r1*.83,b:.93,c:[SM,ST]},{y:y+.07,rx:r0+.006,rz:r0*.82,b:.9,c:SD}],STEEL);
-  fin(G,[[.08,-.13,.08,-.172],[.18,-.145,.18,-.194],[.31,-.165,.31,-.212],[.44,-.165,.44,-.208]],0,.034,SM,IV,STEEL);   // the spine
-  fin(G,[[.02,.14,.02,.166],[.17,.165,.17,.192],[.31,.20,.31,.226],[.43,.195,.43,.216],[.52,.16,.52,.18]],0,.022,ST,IV,STEEL);
-  {const f=[],b=[];                                                                                         // the baldric, off the left shoulder and under the right arm, and round behind
-    for(let i=0;i<6;i++){const k=i/5;f.push(skin(lerp(.52,.09,k),lerp(.95,2.72,k),.012));}
-    for(let i=0;i<5;i++){const k=i/4;b.push(skin(lerp(.09,.46,k),lerp(3.56,4.9,k),.02));}
-    strap(G,f,.034,.012,H1,H2,HIDE);strap(G,b,.034,.012,H1,H2,HIDE);
-    const q=f[3];block(G,q[0],q[1]-.01,q[2]+.018,.05,.05,.012,BR,STEEL,IV);}
-  hull(G,10,[{y:-.07,rx:.214,rz:.182,b:.95,c:H2},{y:-.02,rx:.216,rz:.184,b:.95,c:H1},{y:.02,rx:.206,rz:.176,b:.95,c:H2}],HIDE);   // the belt
-  block(G,0,-.026,.186,.085,.078,.02,BR,STEEL,IV);block(G,0,-.026,.196,.045,.04,.012,H3,HIDE);                  // its buckle
-  // the scarf: two loose turns, slumped to the front, knotted off the left shoulder with its tail down the back
-  {const tw=(y,rx,rz,t,tilt,c1,c2,c3,dz)=>{const e=(q,i,c,n)=>{q[1]+=-tilt*n+.012*Math.sin(i*2.4);};
-      hull(G,10,[{y:y-t*.8,rx:rx+.01,rz:rz+.01,dz,c:c3,e},{y:y-.01,rx:rx+t*.55,rz:rz+t*.55,dz,c:c2,e},{y:y+t*.7,rx:rx+.012,rz:rz+.012,dz,c:c1,e},{y:y+t*.75,rx:rx-.05,rz:rz-.05,dz,c:c3,e}],HIDE,{jit:.12});};
-    tw(.575,.180,.165,.075,.045,T1,T2,T3,.01);tw(.645,.142,.135,.060,.03,T1,T2,T3,0);
-    const bib=[[-.13,.555,.150],[.13,.545,.150],[.018,.33,.252]],m=[0,.50,.232],a=lin(T1),b=lin(T2),d=lin(T3);     // the bib, folded to a point on the breast
-    tri(G,bib[0],bib[2],m,d,b,a,HIDE,.05);tri(G,bib[2],bib[1],m,b,d,a,HIDE,.05);tri(G,bib[1],bib[0],m,d,d,a,HIDE,.05);}
-  // the pelt: a beast's whole back, laid over the shoulders inside the plates and hanging to a torn point behind
-  {const hang=(n)=>n<0?Math.pow(-n,1.5):0;
-    const pelt=(n,ph,R)=>{const e=(r)=>(q,i,c,sn)=>{const h1=hang(sn),odd=i&1,j=1+(rn()-.5)*r.j;
-          q[1]-=h1*r.dn;q[1]+=(rn()-.5)*r.j*.16;if(r.hem){q[1]+=odd?r.hem:-r.hem*.35*(rn());}
-          q[0]*=j*(1-h1*.12);q[2]*=j;if(sn<0)q[2]-=h1*r.bk;if(sn>.25)q[1]+=r.fr*sn;};
-        hull(G,n,R.map(r=>Object.assign({},r,{e:e(r)})),FUR,{ph,jit:.16});};
-    pelt(16,Math.PI/2,[{y:.36,rx:.26,rz:.17,j:.02,dn:.15,bk:.02,fr:.10,c:F3},{y:.395,rx:.325,rz:.215,j:.08,dn:.215,bk:.035,fr:.10,hem:.085,c:[F3,F1]},
-      {y:.45,rx:.35,rz:.230,j:.07,dn:.17,bk:.045,fr:.06,c:F2},{y:.56,rx:.31,rz:.22,j:.06,dn:.06,bk:.04,fr:.03,c:F3},{y:.60,rx:.18,rz:.16,j:.03,dn:0,bk:0,fr:0,c:F3}]);
-    pelt(16,Math.PI/2+.2,[{y:.47,rx:.30,rz:.20,j:.02,dn:.07,bk:.045,fr:.07,c:F3},{y:.50,rx:.345,rz:.232,j:.09,dn:.10,bk:.06,fr:.07,hem:.075,c:[F3,F1]},
-      {y:.565,rx:.328,rz:.235,j:.08,dn:.08,bk:.06,fr:.03,c:F2},{y:.635,rx:.23,rz:.20,j:.08,dn:0,bk:.03,fr:-.02,c:0x5c5955},{y:.64,rx:.15,rz:.13,j:.03,dn:0,bk:0,fr:-.03,c:F3}]);}
-  {const tail=(P,w,ca,cb)=>{const n=P.length;strap(G,P.map((p,i)=>[p[0],p[1],p[2],.1,.12,-1,w*(.6+.4*i/(n-1))]),w,.006,ca,cb,HIDE);
-      const e=P[n-1],t=lin(cb),u=lin(T3),z=e[2]-.008;                                       // ...each end torn in two
-      tri(G,[e[0]-w,e[1],z],[e[0],e[1],z],[e[0]-w*.7,e[1]-.075,z],t,t,u,HIDE,0);tri(G,[e[0],e[1],z],[e[0]+w,e[1],z],[e[0]+w*.8,e[1]-.045,z],t,t,u,HIDE,0);};
-    tail([[.085,.61,-.17],[.125,.53,-.285],[.15,.42,-.318],[.165,.30,-.315]],.036,T1,T2);
-    tail([[.06,.60,-.17],[.075,.54,-.290],[.085,.45,-.330]],.030,T2,T3);}
-  // ---- THE HIPS: mail skirt, two broad lames at each side, the pouch on the belt
-  G=out.body=mk();
-  hull(G,10,[{y:-.30,rx:.20,rz:.15,c:SK},{y:-.31,rx:.275,rz:.198,b:.95,c:[SK,M1]},{y:-.14,rx:.235,rz:.180,b:.95,c:M2},{y:.03,rx:.19,rz:.155,c:SK}],MAIL,{bot:true});
-  for(const [y,a,b2] of[[-.25,.250,.296],[-.14,.215,.262]])
-    hull(G,10,[{y:y,rx:b2,rz:b2*.70,b:.95,c:ST},{y:y+.13,rx:a-.01,rz:a*.72,b:.95,c:SD}],STEEL);
-  block(G,-.205,-.075,-.125,.085,.115,.075,H2,HIDE,H1);block(G,-.207,-.035,-.130,.095,.05,.086,H1,HIDE,H1);block(G,-.212,-.062,-.176,.022,.026,.012,BR,STEEL);   // the pouch
-  // ---- THE ARMS, right (+x) and left (-x)
-  for(const S of[1,-1]){const nm=S>0?'P':'N';
-    G=out['paul'+nm]=mk();                                                                                       // the shoulder: three plates lapped like a beetle's back, broad
-    const rl=(y,a,b2,hh,dx)=>hull(G,8,[{y,rx:b2,rz:b2*.98,dx:dx*S,c:IV},{y:y+.020,rx:b2-.003,rz:b2*.97,dx:dx*S,c:ST},{y:y+hh,rx:a,rz:a,dx:dx*.8*S,c:SK}],STEEL,{ph:Math.PI/8});
-    hull(G,8,[{y:-.12,rx:.10,dx:.02*S,c:BL},{y:-.19,rx:.140,dx:.024*S,c:SK}],STEEL,{ph:Math.PI/8});                // (the dark inside, seen when the arm is up)
-    rl(-.195,.148,.156,.09,.024);rl(-.125,.166,.180,.095,.030);rl(-.045,.168,.199,.10,.034);
-    hull(G,8,[{y:.036,rx:.180,dx:.030*S,c:IV},{y:.054,rx:.174,dx:.028*S,c:[IV,SD]},{y:.106,rx:.105,rz:.11,dx:.012*S,c:ST},{y:.128,c:ST}],STEEL,{ph:Math.PI/8});
-    fin(G,[[.04,-.15,.060,-.190],[.09,-.09,.126,-.118],[.11,0,.152,0],[.09,.09,.126,.118],[.04,.15,.060,.190]],.012*S,.020,ST,IV,STEEL);   // its keel
-    G=out['arm'+nm]=mk();                                                                                        // the upper arm: mail, with a plate strapped to the outside of it
-    hull(G,8,[{y:-.36*AL,rx:.066,c:SK},{y:-.33*AL,rx:.080,c:M2},{y:-.17*AL,rx:.094,c:M1},{y:.03,rx:.080,c:SK}],MAIL,{ph:Math.PI/8,top:true,bot:true});
-    hull(G,8,[{y:-.285*AL,rx:.093,c:H2},{y:-.242*AL,rx:.099,c:H1}],HIDE,{ph:Math.PI/8});
-    G=out['fore'+nm]=mk();                                                                                       // the elbow's cop with its wing, the vambrace, the gauntlet
-    hull(G,8,[{y:-.075,rx:.070,c:SK},{y:-.045,rx:.094,rz:.092,c:[SK,IV]},{y:0,rx:.098,rz:.098,c:SM},{y:.055,rx:.070,c:SM},{y:.086,c:ST}],STEEL,{ph:Math.PI/8});
-    {const x=S*.085,a=lin(ST),b=lin(IV),c=lin(SD),t=[S*.128,-.002,-.01],f=[[x,.062,-.02],[x,.0,.072],[x,-.07,-.01],[x,.0,-.088]];
-      for(let i=0;i<4;i++){const p=f[i],q=f[(i+1)%4];if(S>0)tri(G,p,t,q,a,b,a,STEEL,.05);else tri(G,p,q,t,a,a,b,STEEL,.05);if(S>0)tri(G,p,q,[S*.05,0,0],c,c,c,STEEL,0);else tri(G,q,p,[S*.05,0,0],c,c,c,STEEL,0);}}
-    hull(G,8,[{y:-.255*AL,rx:.062,c:SD},{y:-.15*AL,rx:.076,rz:.080,c:ST},{y:-.05*AL,rx:.088,rz:.090,c:SM}],STEEL,{ph:Math.PI/8});
-    hull(G,8,[{y:-.142*AL,rx:.083,rz:.086,c:H2},{y:-.110*AL,rx:.087,rz:.09,c:H1}],HIDE,{ph:Math.PI/8});
-    hull(G,8,[{y:-.318*AL,rx:.060,rz:.056,c:SK},{y:-.29*AL,rx:.064,rz:.060,c:SM},{y:-.225*AL,rx:.096,rz:.092,c:[IV,IV]},{y:-.24*AL,rx:.055,c:BL}],STEEL,{ph:Math.PI/8});
-    // the hand: a closed fist with a flat back, a row of knuckles, a hide palm and a thumb across it
-    hull(G,8,[{y:-.418*AL,rx:.050,rz:.044,c:[SK,SD]},{y:-.395*AL,rx:.066,rz:.060,c:SM},{y:-.345*AL,rx:.070,rz:.064,c:ST},{y:-.300*AL,rx:.056,rz:.052,c:SD}],STEEL,{ph:Math.PI/8,bot:true});
-    block(G,0,-.375*AL,.062,.108,.040,.026,ST,STEEL,IV);
-    block(G,-S*.058,-.352*AL,.028,.034,.078,.040,H2,HIDE,H1);block(G,0,-.375*AL,-.052,.096,.062,.024,H3,HIDE,H2);
-    // ---- THE LEGS: hide breeches under a cuisse; a winged knee; a greave with a calf in it; a boot with a cuff, a heel and a toe
-    const dx=S*.018;
-    G=out['thigh'+nm]=mk();
-    hull(G,8,[{y:-.42*L,rx:.080,rz:.086,dx,c:B3},{y:-.36*L,rx:.094,rz:.100,dx,c:B2},{y:-.2*L,rx:.116,rz:.122,dx,c:B1},{y:-.02,rx:.124,rz:.13,dx,c:B3}],HIDE,{ph:Math.PI/8,top:true,bot:true});
-    hull(G,8,[{y:-.33*L,rx:.098,rz:.104,dx,dz:.006,c:SK},{y:-.335*L,rx:.110,rz:.120,dx,dz:.008,c:[SK,IV]},{y:-.30*L,rx:.114,rz:.124,dx,dz:.008,c:ST},{y:-.13*L,rx:.132,rz:.140,dx,dz:.008,c:SD}],STEEL,{ph:Math.PI/8,face:(k,i)=>i>=4&&i<=6?null:undefined});
-    G=out['shin'+nm]=mk();G.at=-.15*L;
-    hull(G,8,[{y:-.055,rx:.098,rz:.106,dx,dz:.01,c:IV},{y:0,rx:.103,rz:.116,dx,dz:.012,c:ST},{y:.06,rx:.085,rz:.092,dx,dz:.008,c:IV}],STEEL,{ph:Math.PI/8,top:true});
-    {const x=S*.092+dx,a=lin(ST),b=lin(IV),t=[x+S*.036,.0,.0],f=[[x,.06,0],[x,0,.075],[x,-.06,0],[x,0,-.075]];
-      for(let i=0;i<4;i++){const p=f[i],q=f[(i+1)%4];if(S>0)tri(G,p,t,q,a,b,a,STEEL,.05);else tri(G,p,q,t,a,a,b,STEEL,.05);}}
-    hull(G,8,[{y:-.335*L,rx:.066,rz:.070,dx,dz:.0,c:SD},{y:-.24*L,rx:.082,rz:.088,b:1.12,dx,c:ST},{y:-.13*L,rx:.096,rz:.098,b:1.22,dx,c:0xb9bdb9},{y:-.045*L,rx:.090,rz:.094,b:1.05,dx,c:SD}],STEEL,{ph:Math.PI/8});
-    hull(G,8,[{y:-.200*L,rx:.092,rz:.096,b:1.18,dx,c:H2},{y:-.166*L,rx:.097,rz:.101,b:1.2,dx,c:H1}],HIDE,{ph:Math.PI/8});
-    hull(G,8,[{y:-.452*L,rx:.090,rz:.155,b:.68,dx,dz:.030,c:[B3,B3]},{y:-.425*L,rx:.090,rz:.158,b:.66,dx,dz:.030,c:[B3,B2]},{y:-.39*L,rx:.082,rz:.115,b:.80,dx,dz:.018,c:B1},
-      {y:-.35*L,rx:.076,rz:.082,b:.98,dx,dz:.0,c:B2},{y:-.285*L,rx:.088,rz:.092,b:1.05,dx,c:H1},{y:-.27*L,rx:.102,rz:.105,b:1.06,dx,c:[H1,H1]},{y:-.262*L,rx:.082,rz:.084,dx,c:B3}],HIDE,{ph:Math.PI/8,bot:true});
-    hull(G,8,[{y:-.436*L,rx:.060,rz:.050,dx,dz:.120,c:SK},{y:-.392*L,rx:.045,rz:.05,dx,dz:.095,c:SM}],STEEL,{ph:Math.PI/8,top:true});   // a steel cap on the toe
-  }
-  for(const k in out){const q=out[k],g=new THREE.BufferGeometry();if(/^(arm|fore)/.test(k))dimArm(q.c);
-    if(q.at)for(let i=1;i<q.p.length;i+=3)q.p[i]-=q.at*s;
-    g.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));
-    g.setAttribute('color',new THREE.Float32BufferAttribute(q.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));
-    g.userData={at:(q.at||0)*s};out[k]=g;}
-  KN_GEO.set(key,out);return out;
+/* the sheets: four quarters. 0 plate (pits and hair scratches), 1 mail, 2 leather and wool, 3 the suit's own cloth */
+function hsSheet(name,seed,own){
+  if(texCache[name])return texCache[name];
+  let q=seed;const rn=(a,b)=>{q=(Math.imul(q,1664525)+1013904223)>>>0;const v=q/4294967296;return a===undefined?v:a+(b-a)*v;};
+  makeTex(name,256,(ctx,S)=>{const H=S/2;ctx.fillStyle='#e8e8e8';ctx.fillRect(0,0,S,S);
+    for(let i=0;i<90;i++){const x=rn(0,H),y=rn(0,H),r=rn(5,17),g=ctx.createRadialGradient(x,y,0,x,y,r),a=rn(.05,.16);g.addColorStop(0,`rgba(70,72,78,${a})`);g.addColorStop(1,'rgba(70,72,78,0)');ctx.fillStyle=g;ctx.fillRect(0,0,H,H);}
+    for(let i=0;i<150;i++){ctx.fillStyle=rn()<.6?`rgba(52,46,42,${rn(.2,.6)})`:`rgba(120,82,56,${rn(.2,.45)})`;ctx.fillRect(rn(0,H-3)|0,rn(0,H-3)|0,rn(1,3)|0,rn(1,3)|0);}
+    for(let i=0;i<36;i++){ctx.strokeStyle=rn()<.55?`rgba(255,255,255,${rn(.25,.6)})`:`rgba(60,62,68,${rn(.2,.4)})`;ctx.lineWidth=1;const x=rn(4,H-16),y=rn(4,H-16),a=rn(-.5,.5)+(rn()<.5?1.5:0),l=rn(4,14);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(clamp(x+Math.cos(a)*l,0,H-2),clamp(y+Math.sin(a)*l,0,H-2));ctx.stroke();}
+    ctx.fillStyle='#3c3c3e';ctx.fillRect(H,0,H,H);                            // mail: rows of links, each row leaning the other way
+    for(let y=0,r=0;y<H;y+=5,r++)for(let x=(r&1)*3;x<H;x+=6){const v=rn(150,232)|0;ctx.fillStyle=`rgb(${v},${v},${v+4})`;ctx.fillRect(H+x,y,4,1.6);ctx.fillRect(H+x+(r&1?3:0),y+1,1.5,3);ctx.fillStyle='rgba(20,20,22,.75)';ctx.fillRect(H+x+1,y+2,2,2);}
+    ctx.fillStyle='#d8d4ce';ctx.fillRect(0,H,H,H);                            // leather
+    for(let i=0;i<340;i++){ctx.fillStyle=rn()<.6?`rgba(60,44,32,${rn(.06,.2)})`:`rgba(255,246,230,${rn(.06,.22)})`;ctx.fillRect(rn(0,H-7)|0,H+rn(0,H-3)|0,rn(2,7),rn(1,2.5));}
+    ctx.save();ctx.beginPath();ctx.rect(H,H,H,H);ctx.clip();ctx.translate(H,H);own(ctx,H,rn);ctx.restore();});
+  return texCache[name];
 }
-function dressKnight(rig,o){
-  const s=rig.s,AL=rig.AL||1,L=rig.L||1;knightAtlas();
-  const strip=(g,keep)=>{for(const c of g.children.slice()){if(keep&&keep(c))continue;if(c.isMesh)g.remove(c);}};
-  strip(rig.head);strip(rig.torso);strip(rig.body,c=>c===rig.saya);
-  for(const k of['armR','armL','foreR','foreL','legR','legL','kneeR','kneeL'])strip(rig[k]);
-  const G=knightCut(s,AL,L);
-  /* `dressSnow` lays its patches on the top face of a part's box. A part is a
-     whole joint now, and the top of ITS box is a tray in the air: so each is
-     told where snow would lie on it. Told again every time, because
-     `fpsMaskRig` measures the arms' boxes afresh, on these same hulls. */
-  const lie=(k,x,y,z,w,d)=>{G[k].boundingBox=new THREE.Box3(new THREE.Vector3((x-w/2)*s,(y-.3)*s,(z-d/2)*s),new THREE.Vector3((x+w/2)*s,(y+.012)*s,(z+d/2)*s));};
-  lie('head',0,.432,-.01,.17,.19);lie('torso',0,.60,-.20,.44,.17);lie('body',0,-.03,0,.34,.26);
-  for(const n of['P','N']){const S=n==='P'?1:-1;lie('paul'+n,.022*S,.112,0,.20,.20);lie('arm'+n,0,.02,0,.12,.12);lie('fore'+n,0,.074,0,.10,.10);lie('thigh'+n,0,-.04,0,.18,.18);}
-  const stuff=lam({map:texCache.knAtlas,vertexColors:true});
-  const hang=(j,k)=>{const m=new THREE.Mesh(G[k],stuff);m.position.y=G[k].userData.at;j.add(m);return m;};   // (the shin's own origin sits at the calf: `dressSnow` packs a part by how low it is hung)
+function hsMat(sheet){
+  return hsWear(lam({map:sheet,vertexColors:true}));
+}
+function hsWear(m){                                                          // (call it again on a clone, after `psx`: `clone` drops it)
+  const pre=m.onBeforeCompile;m.userData.hs=true;m.defaultAttributeValues={aSt:[0]};
+  m.onBeforeCompile=(sh,r)=>{pre(sh,r);sh.uniforms.uRoom={value:hsRoom()};
+    sh.vertexShader='attribute float aSt;varying vec3 vRm;\n'+sh.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n{vec3 rn=normalize(normalMatrix*normal);vRm=vec3(rn.xy*.49+.5,aSt);}');
+    sh.fragmentShader='uniform sampler2D uRoom;varying vec3 vRm;\n'+sh.fragmentShader.replace('#include <color_fragment>','#include <color_fragment>\n{vec3 rm=texture2D(uRoom,vRm.xy).rgb;diffuseColor.rgb*=mix(vec3(1.),rm*2.25+.02,vRm.z);}');};
+  return m;
+}
+const hsBag=()=>({p:[],n:[],c:[],u:[],t:[]});
+function hsLin(hex){HS_C.setHex(hex).convertSRGBToLinear();return [HS_C.r,HS_C.g,HS_C.b];}
+const HS_Q=[[0,.5],[.5,.5],[0,0],[.5,0]];                                      // where each quarter of the sheet begins (v runs up)
+/* opt: n round it, arc [a0,a1] in degrees (0 the front, 90 his +x side), c colour, st how much of it is steel, q the quarter, e the section's
+   squareness, soft (0 cut, 1 turned), m a matrix, top/foot: close it, tint(a,r): a shade by angle, uv [turns, v0, v1] */
+function hsLoft(b,rings,o){
+  o=o||{};const n=o.n||12,D=Math.PI/180,A0=o.arc?o.arc[0]*D:0,A1=o.arc?o.arc[1]*D:TAU,shut=!o.arc,e=o.e||.9,soft=o.soft==null?.6:o.soft,R=rings.length,q=HS_Q[o.q||0],sg=o.sg||1;
+  const val=(v,a)=>typeof v==='function'?v(a/D):v,P=[];
+  for(const r of rings){const row=[];for(let i=0;i<=n;i++){const a=A0+(A1-A0)*i/n,S=Math.sin(a),C=Math.cos(a),w=val(r.w,a),z=C>0?val(r.f==null?r.w:r.f,a):val(r.b==null?(r.f==null?r.w:r.f):r.b,a);
+      let x=w*Math.sign(S)*Math.pow(Math.abs(S),e),zz=z*Math.sign(C)*Math.pow(Math.abs(C),e);
+      if(r.keel)zz+=r.keel*Math.pow(Math.max(0,C),14);if(r.spine)zz-=r.spine*Math.pow(Math.max(0,-C),14);
+      row.push(new THREE.Vector3((x+(r.x||0))*1,val(r.y,a),zz+(r.z||0)));}P.push(row);}
+  const ab=new THREE.Vector3(),ac=new THREE.Vector3(),F=[];
+  for(let r=0;r<R-1;r++){const f=[];for(let i=0;i<n;i++){ab.subVectors(P[r+1][i+1],P[r][i]);ac.subVectors(P[r+1][i],P[r][i+1]);f.push(new THREE.Vector3().crossVectors(ab,ac).normalize());}F.push(f);}
+  const nrm=(r,i,k)=>{const v=new THREE.Vector3();                             // the corner of ring k, column i, as band r sees it
+    for(const rr of[k-1,k]){if(rr<0||rr>=R-1)continue;if(rr!==r&&rings[k].hard)continue;for(let ii of[i-1,i]){if(shut)ii=(ii+n)%n;else if(ii<0||ii>=n)continue;v.add(F[rr][ii]);}}
+    return v.lengthSq()?v.normalize():F[r][Math.min(i,n-1)].clone();};
+  const v0=rings.reduce((m,r)=>Math.min(m,val(r.y,A0)),9),v1=rings.reduce((m,r)=>Math.max(m,val(r.y,A0)),-9),um=o.uv||[1,0,1];
+  const put=(r,i,k,cap)=>{const p=P[k][i].clone(),N=cap?cap.clone():nrm(r,i,k).multiplyScalar(soft);if(!cap)N.add(put.f.clone().multiplyScalar(1-soft)).normalize();
+    if(o.m){p.applyMatrix4(o.m);N.transformDirection(o.m);}
+    const c=hsLin(rings[k].c==null?o.c:rings[k].c),a=A0+(A1-A0)*i/n,sh=(rings[k].k==null?1:rings[k].k)*(o.tint?o.tint(a/D,k):1);
+    b.p.push(p.x,p.y,p.z);b.n.push(N.x,N.y,N.z);b.c.push(c[0]*sh,c[1]*sh,c[2]*sh);b.t.push(o.st==null?1:o.st);
+    let u=i/n*um[0]*(shut?2:1);u=Math.abs(((u%2)+2)%2);if(u>1)u=2-u;const vv=clamp((P[k][i].y-v0)/Math.max(1e-4,v1-v0),0,1)*(um[2]-um[1])+um[1];
+    b.u.push(q[0]+.008+u*.484,q[1]+.008+vv*.484);};
+  const tri=(r,A,B,C,f)=>{put.f=f;put(r,A[1],A[0]);put(r,B[1],B[0]);put(r,C[1],C[0]);};
+  for(let r=0;r<R-1;r++)for(let i=0;i<n&&!rings[r].skip;i++){const f=F[r][i];tri(r,[r,i],[r,i+1],[r+1,i+1],f);tri(r,[r,i],[r+1,i+1],[r+1,i],f);
+    if(o.two){const g=f.clone().negate();put.f=g;for(const X of[[r,i],[r+1,i+1],[r,i+1],[r,i],[r+1,i],[r+1,i+1]])put(r,X[1],X[0],g);}}
+  for(const [on,k,up] of[[o.foot,0,-1],[o.top,R-1,1]])if(on){const N=new THREE.Vector3(0,up,0);for(let i=1;i<n-1;i++){const T=up>0?[0,i,i+1]:[0,i+1,i];for(const j of T)put(0,j,k,N);}}
+}
+/* a plate with an edge to it: its lip turned under and dark, then a bright line where the edge is worn. `rows` from the foot up */
+function hsPlate(b,rows,o){const f=rows[0],lip=o.lip==null?.007:o.lip,g=(r,d,dy,k,h)=>Object.assign({},r,{w:gr(r.w,-d),f:gr(r.f==null?r.w:r.f,-d),b:gr(r.b==null?(r.f==null?r.w:r.f):r.b,-d),y:gr(r.y,dy),k,hard:h}),gr=(v,d)=>typeof v==='function'?a=>v(a)+d:v+d;
+  hsLoft(b,[g(f,lip*1.6,.004,.22,true),g(f,0,0,o.edge||1.35,true),Object.assign(g(f,0,lip,o.edge||1.35,true),{skip:true}),g(f,.0006,lip*1.1,f.k==null?.86:f.k,true),...rows.slice(1)],o);}
+function hsAt(x,y,z,rx,ry,rz){const e=HS_E;e.position.set(x,y,z);e.rotation.set(rx||0,ry||0,rz||0);e.updateMatrix();return e.matrix.clone();}
+// a boss, a rondel, a rivet: turned about its own y, set by a matrix; `petals` flutes it
+function hsDisc(b,r,h,m,o){o=Object.assign({n:10,c:0xffffff,st:1},o);const pt=o.petals;
+  hsLoft(b,[{y:-.004,w:r*.96,k:.3},{y:0,w:pt?a=>r*(.90+.10*Math.abs(Math.cos(a*Math.PI/180*pt/2))):r,k:1.25,hard:true},{y:h*.55,w:r*.6,k:.95},{y:h,w:r*.10,k:1.2}],Object.assign({top:true,e:1,m,tint:pt?(a=>(Math.round(a/(180/pt))&1)?.62:1.12):null},o,pt?{n:pt*2}:{}));}
+function hsStrap(b,y,r,h,c,o){hsLoft(b,[Object.assign({},r,{y:y-h/2,k:.5}),Object.assign({},r,{y:y-h/2+.002,w:r.w+.006,f:r.f+.006,b:r.b+.006,k:.95,hard:true}),Object.assign({},r,{y:y+h/2-.002,w:r.w+.006,f:r.f+.006,b:r.b+.006,k:1.15}),Object.assign({},r,{y:y+h/2,k:.6,hard:true})],Object.assign({c,st:0,q:2,n:12},o));}
+function hsGeo(b,s){const g=new THREE.BufferGeometry(),p=b.p.map(v=>v*s);g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.u,2));g.setAttribute('aSt',new THREE.Float32BufferAttribute(b.t,1));return g;}
+/* the cloth below the belt: panels in one sheet, the stitches between them left out. `P`: {a0,a1,n,len,w,f,b,flare,y,u0,u1} */
+function hsSkirt(rig,o,mat,P,R,opt){
+  const s=rig.s,L=rig.L||1,V=(x,y,z)=>new THREE.Vector3(x*s,y*s,z*s),COLS=P.reduce((n,p)=>n+p.n,0),of=[];P.forEach((p,k)=>{for(let i=0;i<p.n;i++)of.push([p,i/(p.n-1),k,i]);});
+  for(const cl of rig.cloths)for(const m of rig.root.children.filter(c=>c.isMesh&&c.geometry===cl.geo))rig.root.remove(m);rig.cloths.length=0;
+  const balls=[1,-1].map(k=>({g:rig.body,at:V(.085*k,-.12,0),r:.19*s}));
+  for(const [hip,kn] of[[rig.legR,rig.kneeR],[rig.legL,rig.kneeL]])balls.push({g:hip,at:V(0,-.13*L,0),r:.135*s},{g:hip,at:V(0,-.28*L,0),r:.115*s},{g:kn,at:V(0,0,0),r:.115*s},{g:kn,at:V(0,-.16*L,-.01),r:.1*s},{g:kn,at:V(0,-.3*L,0),r:.085*s});
+  const cl=o.makeCloth({parent:rig.body,ROWS:R,COLS,mat,liningColor:opt.lining||0x5a5a5a,lift:.45,spheres:[...balls,{g:rig.body,at:V(0,.12,-.80),r:.62*s}],
+    rest:(r,c)=>{const [p,u,,i]=of[c],k=r/(R-1),a=(p.a0+(p.a1-p.a0)*u)*Math.PI/180,S=Math.sin(a),C=Math.cos(a),pl=(i&1?-1:1)*(.006+.022*k),g=1+p.flare*k;
+      return V((p.w+pl)*g*S,p.y-k*p.len*(p.cut?p.cut(u):1),((C>0?p.f:p.b)+pl)*g*C);}});
+  const edge=c=>c+1<COLS&&of[c][2]!==of[c+1][2];
+  cl.C=cl.C.filter(q=>{const a=q.a%COLS,b=q.b%COLS;for(let c=Math.min(a,b);c<Math.max(a,b);c++)if(edge(c))return false;return true;});
+  const ix=[],uv=cl.geo.attributes.uv,col=new Float32Array(R*COLS*3);
+  for(let r=0;r<R;r++)for(let c=0;c<COLS;c++){const q=r*COLS+c,[p,u,,i]=of[c],k=r/(R-1);if(r<R-1&&c<COLS-1&&!edge(c)){const w=q+1,d=q+COLS,e=d+1;ix.push(q,d,w,w,d,e);}
+    uv.setXY(q,p.u0+(p.u1-p.u0)*u,1-k);const f=(i&1?.52:1.1)*(r===0?.35:r===1?.75:1);col[q*3]=col[q*3+1]=col[q*3+2]=f;}
+  cl.geo.setIndex(ix);cl.geo.setAttribute('color',new THREE.BufferAttribute(col,3));return cl;
+}
+/* the cloth itself: wool, worn thin at the folds, the road in its hem, and the hem in rags. What is torn is not drawn (alphaTest) */
+function hsWool(name,seed,base,lo,hi,band,rag){
+  if(texCache[name])return texCache[name];let q=seed;const rn=(a,b)=>{q=(Math.imul(q,1664525)+1013904223)>>>0;const v=q/4294967296;return a===undefined?v:a+(b-a)*v;};
+  makeTex(name,128,(ctx,S)=>{ctx.fillStyle=base;ctx.fillRect(0,0,S,S);
+    for(let i=0;i<150;i++){ctx.fillStyle=rn()<.55?`rgba(${lo},${rn(.06,.22)})`:`rgba(${hi},${rn(.05,.16)})`;ctx.fillRect(rn(0,S)|0,rn(0,S)|0,rn(1,4),rn(5,26));}
+    for(let y=0;y<S;y+=2){ctx.fillStyle=`rgba(${lo},.07)`;ctx.fillRect(0,y,S,1);}
+    if(band){ctx.fillStyle=band;ctx.globalAlpha=.8;ctx.fillRect(0,S-22,S,2);ctx.fillRect(0,S-14,S,4);ctx.globalAlpha=1;for(let i=0;i<60;i++){ctx.fillStyle=base;ctx.fillRect(rn(0,S)|0,S-23+rn(0,14)|0,rn(1,6),2);}}
+    const g=ctx.createLinearGradient(0,S*.55,0,S);g.addColorStop(0,'rgba(44,36,26,0)');g.addColorStop(1,'rgba(44,36,26,.72)');ctx.fillStyle=g;ctx.fillRect(0,0,S,S);
+    for(let i=0;i<4;i++)ctx.clearRect(rn(6,S-10)|0,rn(S*.5,S*.85)|0,rn(1,4)|0,rn(2,7)|0);
+    for(let i=0;i<16;i++){const x=(i+rn(-.2,.6))/16*S,w=rn(.3,.8)*S/16,h=rn(.15,1)*rag*S;for(let y=0;y<h;y++)ctx.clearRect((x-w*(1-y/h)/2)|0,S-1-y,Math.max(1,(w*(1-y/h))|0),1);}});
+  return texCache[name];
+}
+/* strips the parts buildHumanoid hung, and hangs these. `lie` says where snow would lie on a joint: `dressSnow` puts a tray on the top of its box */
+function hsHang(rig,G,mat,lie){
+  const s=rig.s;for(const k of['head','torso','body','armR','armL','foreR','foreL','legR','legL','kneeR','kneeL']){const g=rig[k];for(const c of g.children.slice())if(c.isMesh&&c!==rig.saya)g.remove(c);}
+  const hang=(g,k)=>{const q=lie[k.replace(/[PN]$/,'')]||[0,0,0,.05,.05],sd=/P$/.test(k)?1:-1,geo=G[k];
+    geo.boundingBox=new THREE.Box3(new THREE.Vector3((q[0]*sd-q[3]/2)*s,(q[1]-.3)*s,(q[2]-q[4]/2)*s),new THREE.Vector3((q[0]*sd+q[3]/2)*s,q[1]*s,(q[2]+q[4]/2)*s));const m=new THREE.Mesh(geo,mat);g.add(m);return m;};
   hang(rig.head,'head');hang(rig.torso,'torso');hang(rig.body,'body');
   for(const [sh,el] of[[rig.armR,rig.foreR],[rig.armL,rig.foreL]]){const n=sh.position.x>0?'P':'N';hang(sh,'paul'+n);hang(sh,'arm'+n);hang(el,'fore'+n);}
   for(const [hp,kn] of[[rig.legR,rig.kneeR],[rig.legL,rig.kneeL]]){const n=hp.position.x>0?'P':'N';hang(hp,'thigh'+n);hang(kn,'shin'+n);}
-  /* the tabard, cut again: ONE sheet of cloth, slit into a back panel and two
-     front ones by leaving out the stitches between them. It is gathered at the
-     belt and falls in pleats, and the pleats are painted as well as hung. */
-  for(const cl of rig.cloths)for(const m of rig.root.children.filter(c=>c.isMesh&&c.geometry===cl.geo))rig.root.remove(m);
-  rig.cloths.length=0;
-  const ROWS=7,B=7,F=4,COLS=B+F*2,cut=c=>c===B-1||c===B+F-1;               // (columns: the back, then the front's two)
-  const legS=[];
-  for(const [hip,kn] of[[rig.legR,rig.kneeR],[rig.legL,rig.kneeL]]){const x=(Math.sign(hip.position.x)||1)*.018*s;
-    legS.push({g:hip,at:new THREE.Vector3(x,-.12*L*s,0),r:.155*s},{g:hip,at:new THREE.Vector3(x,-.27*L*s,.004*s),r:.14*s},
-      {g:kn,at:new THREE.Vector3(x,0,.005*s),r:.135*s},{g:kn,at:new THREE.Vector3(x,-.16*L*s,-.005*s),r:.125*s},{g:kn,at:new THREE.Vector3(x,-.3*L*s,0),r:.115*s});}
-  const hipS=[1,-1].map(k=>({g:rig.body,at:new THREE.Vector3(.09*k*s,-.17*s,0),r:.215*s}));
-  const cl=o.makeCloth({parent:rig.body,ROWS,COLS,mat:lam({map:texCache.knTab,vertexColors:true,alphaTest:.5}),liningColor:0x5a5a5a,lift:.5,
-    rest:(r,c)=>{const k=r/(ROWS-1),back=c<B,i=back?c:(c-B)%F,n=back?B:F,u=i/(n-1);
-      const a=back?lerp(-1,1,u):(c<B+F?lerp(-.86,-.05,u):lerp(.05,.86,u));                // across the belt, from hip to hip
-      const pl=(i&1?-1:1)*(.012+.020*k),x=a*(.165+.075*k),y=.03-k*(back?.90:.80);
-      const z=(back?-1:1)*((.182-.045*a*a)+.055*k+pl);
-      return new THREE.Vector3(x*s,y*s,z*s);},
-    // (and one great ball of nothing in the air behind him: at a sprint the back panel streams out UNDER it, and does not fly up over his shoulders)
-    spheres:[...hipS,...legS,{g:rig.body,at:new THREE.Vector3(0,.12*s,-.80*s),r:.62*s}]});
-  cl.C=cl.C.filter(q=>{const a=q.a%COLS,b=q.b%COLS,l=Math.min(a,b),h=Math.max(a,b);for(let c=l;c<h;c++)if(cut(c))return false;return true;});
-  const ix=[],uv=cl.geo.attributes.uv,col=new Float32Array(ROWS*COLS*3);
-  for(let r=0;r<ROWS;r++)for(let c=0;c<COLS;c++){const q=r*COLS+c,back=c<B,i=back?c:(c-B)%F,u=i/((back?B:F)-1),k=r/(ROWS-1);
-    if(r<ROWS-1&&c<COLS-1&&!cut(c)){const w=q+1,d=q+COLS,e=d+1;if(back)ix.push(q,w,d,w,e,d);else ix.push(q,d,w,w,d,e);}
-    uv.setXY(q,(back?.5+.03:.03)+u*.44,1-k);
-    const f=(i&1?.58:1.12)*(r===0?.5:r===1?.82:1)*(1-.12*k);col[q*3]=f;col[q*3+1]=f;col[q*3+2]=f*(i&1?1.06:1);}
-  cl.geo.setIndex(ix);cl.geo.setAttribute('color',new THREE.BufferAttribute(col,3));
+}
+const zig=(y,d,n)=>a=>y+(Math.round(a/(360/n))&1?-d:0);                        // a hem in points
+/* what both wear: mail in rings, and a foot. `lam` lames across the foot */
+function hsMail(b,rows,o){hsLoft(b,rows,Object.assign({q:1,st:.45,c:0x74777a,n:16,uv:[2,0,1],soft:.9},o));}
+function hsFoot(b,y,c,o){const m=hsAt(0,y,0,Math.PI/2,0,0),k=o.sharp?1:.8,Z=[[-.075,.034,.055],[-.045,.045,.082],[.01,.048,.098],[.05,.050,.076],[.09,.053,.060],[.13,.052,.047],[.17,.042*k+.008,.036],[.21,.026,.024]];
+  const R=[];Z.forEach(([z,w,h],i)=>{if(i>2&&o.st!==0){R.push({y:z-.004,w:w+.001,f:.026,b:h,k:.45,hard:true});}R.push({y:z,w:w+(i>2?.003:0),f:.026,b:h+(i>2?.003:0),k:i>2?1.15:.9,hard:i>2&&o.st!==0});});R.push({y:o.sharp?.262:.225,w:.006,f:.02,b:.004,k:.8});
+  hsLoft(b,R,Object.assign({n:10,c,m,e:.8,foot:true,soft:.5},o));}
+/* the root of the arm, on the trunk: a raised arm carries its plate away with it, and what is left there is mail and not a hole */
+function hsRoot(b){for(const sg of[1,-1])hsMail(b,[{y:-.10,w:.055,f:.075,k:.4},{y:-.04,w:.085,f:.100,k:.75},{y:.03,w:.082,f:.094,k:.95},{y:.075,w:.045,f:.055,k:1},{y:.088,w:.006,k:1}],{n:10,uv:[1,0,1],m:hsAt(sg*.225,.445,-.004,0,0,-sg*.35)});}
+/* a hand in a steel mitten, closed on a grip; and its thumb */
+function hsHand(b,c,sg,o){hsLoft(b,[{y:-.425,w:.026,f:.030,b:.028,k:.6},{y:-.40,w:.040,f:.043,b:.036,k:.95},{y:-.355,w:.044,f:.048,b:.036,k:1,hard:true},{y:-.35,w:.041,f:.044,b:.034,k:.55,hard:true},{y:-.30,w:.040,f:.036,b:.036,k:1.05},{y:-.25,w:.034,f:.034,b:.034,k:.7}],Object.assign({n:8,c,e:.7,foot:true},o));
+  hsLoft(b,[{y:-.055,w:.011,k:.7},{y:-.02,w:.015,k:1},{y:.02,w:.013,k:.8}],Object.assign({n:6,c,foot:true,m:hsAt(-sg*.045,-.33,.028,.35,0,-sg*.35)},o));
+  for(const k of[-1.5,-.5,.5,1.5])hsLoft(b,[{y:-.415,w:.0025,f:.004,k:.2},{y:-.36,w:.0025,f:.004,k:.2}],{n:4,c:0x101012,st:0,m:hsAt(sg*.0+k*.017,0,.040,0,0,0)});}
+/* ---- end of THE HARNESS ---- */
+
+/* ---- THE KNIGHT ---- */
+/* After the composed armour of about 1480 (Met 24814): a close helm with one
+   dark line across it, mail at the throat, a breast that goes in high and
+   small, three lames and two pointed tassets, slim legs and a winged elbow.
+   His teal is what is left of a surcoat, from under the lames to the calf.
+   The back is what the player looks at, so it is cut as carefully as the
+   front: the tail of the helm, the V of the lower plate, the lames. */
+function knightCut(s,L){
+  const key='kn|'+s+'|'+L;if(HS_KEEP.has(key))return HS_KEEP.get(key);
+  const C={st:0x7e848b,lt:0x8f959b,dk:0x565c63,ink:0x060608,leather:0x3a281c,strap:0x43241d,brass:0x9a7638,hose:0x26241f},J={},bag=k=>J[k]=hsBag(),q=L/1.15;
+  {const b=bag('head');
+    hsLoft(b,[{y:-.03,w:.082,f:.09,b:.085},{y:.05,w:.092,f:.112,b:.1},{y:.21,w:.104,f:.122,b:.115}],{c:C.ink,st:0,n:12});                  // the dark in it
+    hsPlate(b,[{y:a=>.040-.016*Math.cos((a-180)*Math.PI/180),w:.116,f:.1,b:.176},{y:.066,w:.107,f:.1,b:.138},{y:.11,w:.107,f:.11,b:.122},{y:.19,w:.112,f:.13,b:.124}],{arc:[72,288],n:12,c:C.st});   // the nape and its tail
+    hsPlate(b,[{y:.196,w:.115,f:.137,b:.127,keel:.004},{y:.24,w:.117,f:.136,b:.131,keel:.007},{y:.288,w:.104,f:.117,b:.119,keel:.012,spine:.008},{y:.325,w:.076,f:.084,b:.09,keel:.014,spine:.012},{y:.348,w:.036,f:.045,b:.05},{y:.355,w:.003,f:.004}],{n:14,c:C.st,lip:.006});
+    hsPlate(b,[{y:.036,w:.092,f:.116,b:.1},{y:.080,w:.107,f:.146,b:.11,keel:.012},{y:.135,w:.118,f:.158,b:.12,keel:.018},{y:.170,w:.120,f:.153,b:.125,keel:.012},{y:.174,w:.112,f:.143,b:.118,keel:.010,k:1.35,hard:true}],{arc:[-84,84],n:12,c:C.lt});   // the visor
+    hsPlate(b,[{y:a=>.200+.0004*Math.abs(a)*.2,w:.121,f:.144,b:.13,keel:.004},{y:.236,w:.122,f:.142,b:.135,keel:.006}],{arc:[-88,88],n:12,c:C.dk,lip:.005});   // the brow's reinforce
+    for(const [a,c] of[[-46,-26],[-20,-4],[4,20],[26,46]])for(const y of[.112,.086])hsLoft(b,[{y:y-.0045,w:y>.1?.117:.1115,f:y>.1?.160:.152,keel:.016,k:1},{y:y+.0045,w:y>.1?.119:.1135,f:y>.1?.1625:.155,keel:.016,k:1}],{arc:[a,c],n:3,c:C.ink,st:0});       // the breaths
+    for(const sg of[1,-1])hsDisc(b,.021,.012,hsAt(sg*.121,.205,.008,0,0,-sg*Math.PI/2),{c:C.lt,n:8});
+    {const pts=[[.142,.212],[.128,.268],[.088,.324],[.03,.354],[-.04,.352],[-.10,.316],[-.134,.262],[-.138,.215]];                                                  // the comb
+      for(let i=0;i<pts.length-1;i++){const [z0,y0]=pts[i],[z1,y1]=pts[i+1],l=Math.hypot(z1-z0,y1-y0);hsLoft(b,[{y:0,w:.0075,f:.012,b:.008,k:1.05},{y:l+.004,w:.0075,f:.012,b:.008,k:1.05}],{n:4,e:1,c:C.lt,m:new THREE.Matrix4().makeBasis(new THREE.Vector3(1,0,0),new THREE.Vector3(0,(y1-y0)/l,(z1-z0)/l),new THREE.Vector3(0,-(z1-z0)/l,(y1-y0)/l)).setPosition(0,y0,z0)});}}
+  }
+  {const b=bag('torso');const W=[{y:.105,w:.156,f:.112,b:.100},{y:.15,w:.160,f:.120,b:.103,keel:.004},{y:.24,w:.181,f:.152,b:.115,keel:.008,spine:.004},{y:.33,w:.200,f:.166,b:.126,keel:.009,spine:.006},{y:.42,w:.207,f:.157,b:.129,keel:.006,spine:.006},{y:.50,w:.196,f:.126,b:.120},{y:.548,w:.15,f:.098,b:.1,k:.7}];
+    hsLoft(b,W,{n:16,c:C.st,tint:a=>1-.42*Math.pow(Math.abs(Math.sin(a*Math.PI/180)),6)});
+    const at=(y,k)=>{let i=0;while(i<W.length-2&&W[i+1].y<y)i++;const t=clamp((y-W[i].y)/(W[i+1].y-W[i].y),0,1);return lerp(W[i][k],W[i+1][k],t);};
+    // a plate laid on the plate, its upper edge rising to a point: the plackart before, its twin behind; and the two flutes over it
+    const vee=(mid,top,fall,h,off,c,arcw)=>{const Y=a=>{const d=Math.abs(((a-mid+540)%360)-180);return top-fall*Math.pow(d/90,.75);};
+      const ring=(dy,o2,k)=>({y:a=>Y(a)+dy,w:a=>at(Y(a)+dy,'w')+o2,f:a=>at(Y(a)+dy,'f')+o2,b:a=>at(Y(a)+dy,'b')+o2,keel:.008,spine:.006,k,hard:true});
+      return [ring(-h,.0005,.42),ring(-h*.35,.005,.7),ring(0,.0065,1.05),ring(h*.5,.0005,.95)];};
+    for(const [mid,n] of[[0,10],[180,10]])for(const [t,f] of(mid?[[.36,.18]]:[[.372,.20],[.425,.20]]))hsLoft(b,vee(mid,t,f,.016,0,0),{arc:[mid-80,mid+80],n,c:C.st,e:.9});
+    hsMail(b,[{y:zig(.452,.022,16),w:.232,f:.176,b:.143,k:.7},{y:.505,w:.205,f:.156,b:.137,k:.95},{y:.56,w:.135,f:.118,b:.115,k:1.05},{y:.605,w:.096,f:.1,b:.095,k:.9},{y:.67,w:.09,f:.092,b:.088,k:.45}]);
+    hsRoot(b);
+    hsStrap(b,.112,{w:.158,f:.115,b:.103},.036,C.leather);                                                              // the belt
+    hsLoft(b,[{y:-.019,w:.021,f:.004},{y:.019,w:.021,f:.004}],{n:4,e:.5,c:C.brass,m:hsAt(.02,.112,.123,0,0,0),top:true,foot:true});
+    hsLoft(b,[{y:-.095,w:.026,f:.018,k:.6},{y:-.08,w:.036,f:.026,k:.9},{y:-.02,w:.035,f:.024,k:1.05},{y:-.004,w:.03,f:.018,k:.8}],{n:8,e:.6,c:C.leather,st:0,q:2,top:true,foot:true,m:hsAt(-.135,.11,-.088,0,2.3,0)});       // a pouch, behind the hip
+  }
+  {const b=bag('body');
+    hsMail(b,[{y:zig(-.150,.028,18),w:.212,f:.150,b:.146,k:.55},{y:-.06,w:.206,f:.146,b:.140,k:.8},{y:.07,w:.182,f:.13,b:.12,k:.5}]);
+    for(const [y0,y1,a,z] of[[.012,.080,.224,.212],[.066,.128,.206,.190],[.114,.176,.184,.164]])hsPlate(b,[{y:y0,w:a,f:a*.72,b:a*.66},{y:y1,w:z,f:z*.72,b:z*.66,k:.62}],{n:14,c:y0<.05?C.lt:C.st,lip:.008});
+  }
+  for(const [n,sg] of[['P',1],['N',-1]]){
+    {const b=bag('thigh'+n),x=sg*.004;
+      hsLoft(b,[{y:-.46*q,w:.062,f:.064,x},{y:-.24*q,w:.076,f:.078,x},{y:-.02*q,w:.092,f:.096,x},{y:.03,w:.08,x}],{n:10,c:C.hose,st:0,q:2,k:1});
+      hsPlate(b,[{y:-.405*q,w:.077,f:.080,b:.074,x},{y:-.26*q,w:.084,f:.090,b:.078,x,keel:.004},{y:-.13*q,w:.094,f:.101,b:.084,x,keel:.004},{y:-.045*q,w:.100,f:.106,b:.088,x},{y:-.038*q,w:.092,f:.098,b:.08,x,k:1.3,hard:true}],{arc:[-128,128],n:12,c:C.st,tint:a=>1-.35*Math.pow(Math.abs(a)/128,4)});
+      const T=a=>{const u=(a*sg-32)/62;return -.205+.105*Math.pow(Math.abs(u),1.5);};                                        // the tasset: a pointed leaf over the front of the hip
+      hsPlate(b,[{y:T,w:.128,f:.132,x},{y:-.07,w:.126,f:.131,x},{y:.012,w:.108,f:.112,x,k:.6}],{arc:sg>0?[-30,94]:[-94,30],n:10,c:C.lt,two:true});
+      hsStrap(b,-.305*q,{w:.083,f:.086,b:.078,x},.016,C.strap);
+    }
+    {const b=bag('shin'+n);
+      hsPlate(b,[{y:-.468*q,w:.050,f:.054,b:.05},{y:-.40*q,w:.047,f:.050,b:.048},{y:-.28*q,w:.061,f:.060,b:.068,keel:.004},{y:-.17*q,w:.070,f:.066,b:.082,keel:.004},{y:-.07*q,w:.067,f:.070,b:.07}],{n:12,c:C.st,tint:a=>Math.abs(Math.abs(((a+180)%360)-180)-96)<12?.55:1});
+      hsPlate(b,[{y:-.068,w:.069,f:.078,b:.066},{y:-.03,w:.080,f:.096,b:.07,keel:.008},{y:.018,w:.081,f:.098,b:.07,keel:.008},{y:.066,w:.075,f:.082,b:.068},{y:.07,w:.066,f:.074,b:.06,k:1.3,hard:true}],{arc:[-120,120],n:12,c:C.lt});
+      hsDisc(b,.054,.018,hsAt(sg*.079,.002,-.012,0,0,-sg*Math.PI/2),{c:C.st,petals:6});                                        // the wing of the knee
+      for(const y of[-.13,-.33])hsStrap(b,y*q,{w:y>-.2?.069:.056,f:y>-.2?.068:.056,b:y>-.2?.079:.060},.014,C.strap,{arc:[100,260],n:6});
+      hsFoot(b,-.518*q,C.st,{sharp:true});
+      hsPlate(b,[{y:-.488*q,w:.056,f:.066,b:.058},{y:-.445*q,w:.051,f:.056,b:.053,k:.8}],{n:10,c:C.lt});
+    }
+    {const b=bag('paul'+n),x=-sg*.022;
+      hsPlate(b,[{y:-.030,w:.104,f:.108,x,k:.9},{y:.018,w:.104,f:.110,x,k:1},{y:.060,w:.088,f:.096,x:x*1.2,k:1},{y:.088,w:.058,f:.066,x:x*1.7,k:1},{y:.099,w:.026,f:.032,x:x*2,k:1}],{n:12,c:C.st,top:true});
+      for(const [y0,r] of[[-.062,.099],[-.094,.093],[-.126,.087]])hsPlate(b,[{y:y0,w:r,f:r*1.03,x},{y:y0+.036,w:r*.985,f:r*1.015,x,k:.7}],{n:12,c:y0<-.1?C.lt:C.st,lip:.006});
+      hsDisc(b,.056,.020,hsAt(-sg*.066,-.040,.108,Math.PI/2-.12,0,sg*.12),{c:C.lt,petals:8});                                  // the rondel at the armpit
+    }
+    {const b=bag('arm'+n),x=-sg*.016;hsMail(b,[{y:-.345,w:.052,f:.054,x:x*.3,k:.6},{y:-.16,w:.062,f:.066,x,k:.9},{y:.0,w:.074,f:.078,x,k:.6}],{n:10,uv:[1,0,1]});
+      hsPlate(b,[{y:-.290,w:.060,f:.063,x:x*.5},{y:-.20,w:.066,f:.070,x},{y:-.12,w:.069,f:.073,x,k:.6}],{n:10,c:C.st});}
+    {const b=bag('fore'+n);
+      hsPlate(b,[{y:-.058,w:.062,f:.064,b:.066},{y:-.015,w:.070,f:.066,b:.080},{y:.03,w:.066,f:.062,b:.074},{y:.062,w:.052,f:.052,b:.055,k:.8}],{n:10,c:C.lt});
+      hsLoft(b,[{y:-.092,w:.010,f:.030,k:.55},{y:-.055,w:.012,f:.066,b:.070,k:.9},{y:.0,w:.013,f:.078,b:.092,k:1.1},{y:.050,w:.011,f:.058,b:.074,k:1.05},{y:.082,w:.004,f:.02,b:.034,k:1.3}],{n:10,e:1,c:C.st,m:hsAt(sg*.076,0,-.006,0,0,-sg*.10),foot:true,top:true,soft:.35});   // the wing of the elbow, a shell
+      hsPlate(b,[{y:-.255,w:.040,f:.042},{y:-.12,w:.056,f:.058},{y:-.05,w:.060,f:.062,k:.7}],{n:10,c:C.st});
+      hsPlate(b,[{y:-.262,w:.042,f:.044},{y:-.20,w:.056,f:.058},{y:a=>-.118+.026*Math.max(0,Math.sin(a*sg*Math.PI/180)),w:.080,f:.078},{y:a=>-.116+.026*Math.max(0,Math.sin(a*sg*Math.PI/180)),w:.070,f:.068,k:.3,hard:true}],{n:12,c:C.lt});   // the gauntlet's cuff, high on the outside
+      hsHand(b,C.st,sg,{});
+    }
+  }
+  const out={};for(const k in J){if(/^(arm|fore)/.test(k))dimArm(J[k].c,.10,.80);out[k]=hsGeo(J[k],s);}HS_KEEP.set(key,out);return out;
+}
+/* the steel of an arm, a step down: behind the eyes it is held flat to the noon sun and burned white. Its leather is left. */
+function dimArm(c,from,k){from=from||.09;k=k||.62;for(let i=0;i<c.length;i+=3)if(c[i]*.3+c[i+1]*.59+c[i+2]*.11>from)for(let j=0;j<3;j++)c[i+j]*=k;}
+function dressKnight(rig,o){
+  const s=rig.s,L=rig.L||1,sheet=hsSheet('knSheet',4127,(c,H)=>{c.fillStyle='#d8d8d8';c.fillRect(0,0,H,H);});
+  hsHang(rig,knightCut(s,L),hsMat(sheet),{head:[0,.36,-.01,.11,.13],torso:[0,.60,-.13,.26,.1],body:[0,.02,0,.2,.2],paul:[-.02,.106,0,.12,.13],arm:[0,.02,0,.1,.1],fore:[0,.07,0,.08,.08],thigh:[0,-.03,0,.12,.12]});
+  const wool=lam({map:hsWool('knWool',881,'#2c5557','8,24,28','104,142,138','#9b9274',.20),vertexColors:true,alphaTest:.5});
+  hsSkirt(rig,o,wool,[{a0:84,a1:176,n:5,y:.045,len:.78,w:.205,f:.15,b:.142,flare:.24,u0:.02,u1:.49,cut:u=>.80+.20*u},{a0:184,a1:276,n:5,y:.045,len:.70,w:.205,f:.15,b:.142,flare:.24,u0:.51,u1:.98,cut:u=>1-.26*u}],7,{lining:0x4c5654});
 }
 /* ---- end of THE KNIGHT ---- */
 
@@ -13303,7 +13155,7 @@ function makeKnightRig(lo){
     dress:dressWizard,
     legLen:1.2,mirrorArms:true,hood:true,noPauldron:true,
   }:sheet?{
-    // the sheet knight, after the eight-view reference: olive plate lamed
+    // the sheet knight: what he LOOKS like is sheetDress's (THE SHEET KNIGHT); this is the frame. It was olive plate lamed
     // across the chest under a broad straw pelt, a spiked steel helm with
     // a T of dark, a teal gorget, a leather baldric, a broad knotworked
     // belt, a long bordered teal tabard front and back over dark trousers
@@ -13337,7 +13189,7 @@ function makeKnightRig(lo){
     dress:dressOg,
     legLen:1.15,mirrorArms:true,
   }:{
-    // the knight, after the reference: a crested helm with a slit visor, a
+    // the knight: what he LOOKS like is dressKnight's (THE KNIGHT); this is the frame. It was a crested helm with a slit visor, a
     // fur mantle over a teal scarf, a domed steel cuirass over mail sleeves
     // with plate vambraces, a leather belt and pouch, a long split teal
     // tabard over dark trousers and leather boots — and a teal cloth cape
@@ -25106,8 +24958,8 @@ const CX_BLADES={sword:'the pilgrim\'s own: a long straight blade carried over t
   katana:'the quick blade: short cuts that chain fast. Charges: the iaido draw (a dash through the marked horror, up to eighteen metres), the thrust, the tiger blade, the waterfowl, the magic throw, and Thor.',
   wand:'the wizard\'s: it never strikes. Every tap is a cast — a bubble off the rod, forehand then backhand, cast on the move — that orbits him until something is marked and then HUNTS it. Eight at most. Charges: a volley of three, one great bubble, Thor.',
   bat:'the metal bat: blunt, so nothing is cut off. The charge is the HOME RUN — cocked behind the ear, then round flat and level, putting a head forty metres into the distance. Its finisher bursts a skeleton into eleven pieces, and a crow it meets goes flying.'};
-const CX_ARMOUR={knight:'the sculpted knight: a ridged helm with a bar down the middle, a small fur pelt on the shoulders, a teal scarf, a turned cuirass under a baldric, and a long split teal tabard of real cloth that swings over the legs.',
-  sheet:'hand-modelled after an eight-view reference sheet: a bascinet with one dark slit, a straw pelt torn to points, an olive cuirass, domed pauldrons, and a green tabard bordered in cream crosses and lilies.',
+const CX_ARMOUR={knight:'a full harness of about 1480: a close helm with one dark line across it, mail at the throat, a breast that goes in small at the waist, pointed tassets and winged elbows. From under the plate at his back hang two torn lengths of teal, all that is left of a surcoat.',
+  sheet:'a century older than the knight: a pointed bascinet with a studded edge and nothing in it but dark, mail hung from it over both shoulders, and a green coat of small plates, of which only the rivets show. A mail shirt under it, its last rows brass.',
   thief:'dark quilting, a leather jerkin, wrapped limbs, a deep hood and a full cloth cape. The thief does not roll — he DASHES, and never leaves the ground.',
   og:'the first knight, as it was: all primitives and a hinged cape. Kept for old times.',
   wizard:'no steel anywhere: a deep cowl drawn to a long point with nothing in it but shadow, a pale indigo robe, wrapped forearms, and a short cloak lined in warm gold. Taller than the knight, because nothing shortens him.'};

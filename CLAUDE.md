@@ -203,6 +203,10 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
   `dressOg`, `dressWizard`): one merged mesh a joint, colour and shade in the
   vertices, shapes cut once and kept. A cloth sheet names `lift` (the share of its
   depth it always keeps) or a dash stands it on end. Look with `tools/models/turn.js`.
+- **The Knight and the Sheet Knight are measured from museum photographs** (THE
+  HARNESS; Met 24814, 21988, 23080, 26849): change a width against the photo, not
+  by eye. Steel is `aSt` through `hsRoom`, a painted reflection; `hsMat` clones
+  need `onBeforeCompile` and `defaultAttributeValues`.
 - A horror with `vertexColors` brings its own `rig.imp`: the stock far boxes draw
   black under it. A merged joint sets its `boundingBox` to where snow would lie.
 - Wand: `bladeMesh` is the ROD; no emissive floor; `rig.oneHand`; bubbles

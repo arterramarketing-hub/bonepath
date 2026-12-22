@@ -45,34 +45,22 @@ screen, begin the same way again at once.
   **Weapon** — the greatsword, the ultra greatsword, the longbow, the
   katana, the bat, the wand — or one of the eight guns (see *First person*), which
   he carries over the shoulder in either view. **Armour** —
-  **sheet knight** (hand-modelled low-poly, after an eight-view
-  reference sheet: every part is a hull of six-to-twelve-sided rings
-  lofted into flat-shaded facets and painted in patches — a bascinet
-  with a proud rim at the brow, a low brass comb and one dark slit
-  across the face over a green gorget; a straw pelt over both shoulders
-  torn to points at the hem and standing up behind the neck; an
-  olive-green cuirass lamed three times under a leather baldric and
-  belt; domed pauldrons, plate arms and cuffed gauntlets; a mail fauld
-  off the belt; a green tabard bordered in cream crosses and lilies,
-  split in front, real cloth to the knee; plate cuisses and greaves into
-  dark boots with a toe; and a straight diamond-section greatsword with a
-  plain cross, a long grip and an octagonal pommel, carried across the
+  **sheet knight** (after real pieces in the Metropolitan Museum: a pointed
+  bascinet with a studded edge and nothing in it but dark, mail hung from it
+  over both shoulders, a green coat of small plates of which only the rivets
+  show, a mail shirt with a brass hem under it, one plain cup of iron on each
+  shoulder, riveted leather on the thigh, strapped greaves, and two lengths of
+  green cloth; with a straight diamond-section greatsword carried across the
   shoulder. The hero is drawn in the PSX frame with everything else —
   snapped, dithered and graded on the same coarse grid. (The crisp pass
   that once drew the player alone at the device's resolution has been
   taken out; "the picture" on the pause screen sharpens the whole frame.)
-  **knight plate** (the sculpted knight, after a Faraam-style reference:
-  a ridged helm with a central bar and an eye slit to either side, one
-  small fur pelt, one piece turned from a profile and roughed with
-  seamless noise, that sits on the shoulders, drops over the pauldrons
-  and stops at the shoulder blades, a teal scarf wound thick under the helm with its bib at the
-  throat, a cuirass turned from a profile — broad at the shoulders,
-  oval in section and tapering to the belt — with a leather baldric across
-  it and a mail fauld under the belt, plate upper arms over mail
-  forearms and steel gauntlets, and a long split teal tabard — two front
-  panels and a back panel of real cloth hung off the belt, sliding over
-  the thighs and shins like a skirt as the legs move — over brown
-  trousers and knee-high leather boots; no cape), the **thief's
+  **knight plate** (a full harness of about 1480, its widths read off the
+  museum's photograph: a close helm with one dark line across it and breaths
+  below, a tail to the nape, mail at the throat, a breastplate small at the
+  waist with a pointed plate laid over it, three lames, two pointed tassets,
+  a fluted disc at each armpit, winged elbows and knees, slim legs and steel
+  feet; and at his back, from under the lames, two torn lengths of teal), the **thief's
   cloth** (dark quilting, a leather jerkin, wrapped limbs, a deep hood and
   a short mantle), the **OG knight** — the first knight as it was, all
   primitives and a hinged cape — or the **wizard's cloak**: no steel

@@ -4127,6 +4127,31 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The two knights, from the source (22 December 2026)
+
+The Knight and the Sheet Knight went live and were called terrible, rightly, and
+the instruction was to stop correcting what was on the screen and work backwards
+from a real thing. So: the Metropolitan Museum's open pictures (public domain),
+a composed armour of the later fifteenth century (object 24814, front and three
+quarter), a bascinet (21988), a brigandine (23080), a mail shirt (26849).
+
+- **The silhouette was read off the photograph by program**: half widths at forty
+  heights, as shares of the figure. Helm .145 of him, waist at .61, knee .29,
+  thigh .083 across, ankle .04. Our joints already stood there (knee .273,
+  shoulder .776). Only the flesh was wrong: a head .22 of him, padded legs.
+- **Plates are calm.** The old ones carried a stripe every ten centimetres; the
+  real ones have one face, a rolled edge and a dark line under it (`hsPlate`).
+- **Steel is what it is standing in.** Lambert over grey is card. `hsRoom` is a
+  64px painted room looked up by the way a corner faces, times the light. At
+  3.1 it burned white at noon; 2.25 holds from noon to dusk.
+- A raised arm carries its shoulder plate away: `hsRoot` is mail on the trunk.
+- The Sheet Knight's face is a hole, so the shell needs a dark lining right up
+  under the brow or the sky shows through it.
+- Triangles 6,800 and 6,000 (were 3,200); draws 16 each. `loft` bands marked
+  `skip` are a hard change of colour with no face spent on it.
+- The fur, the scarf, the straw pelt and the bordered tabard are gone. The teal
+  and the green stayed, as cloth.
+
 ## The worn world (22 December 2026)
 
 Worn edges, blended moss and clustered plants, tried together because the
