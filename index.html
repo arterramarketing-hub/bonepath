@@ -22930,7 +22930,7 @@ function shedMarrow(e,amount){
     const a=Math.random()*TAU,sp=1.4+Math.random()*2.8;
     MARROW.motes.push({x,y,z,vx:Math.cos(a)*sp,vz:Math.sin(a)*sp,vy:2.4+Math.random()*3.2,v,ph:'fly',t:0,spd:0,bob:Math.random()*TAU});
   }
-  while(MARROW.motes.length>MARROW.N){const old=MARROW.motes.find(m=>m.ph==='rest')||MARROW.motes[0];old.ph='home';}   // (too many lying about: the eldest comes of its own accord)
+  for(let over=MARROW.motes.length-MARROW.N;over>0;over--){const old=MARROW.motes.find(m=>m.ph==='rest');if(!old)break;old.ph='home';}   // (too many lying about: the eldest come of their own accord. COUNTED, never `while`: calling one home does not shorten the list, and that loop froze the game for good)
 }
 function updateMarrow(dt){
   const M=MARROW;if(!M.pts)return;
