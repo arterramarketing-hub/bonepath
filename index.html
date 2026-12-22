@@ -13445,67 +13445,222 @@ function makeAngelRig(){
 }
 
 /* ===== THE UNBURIED: a grave-thing, contorted, bloated, wrong =====
-   the spine is wrenched a quarter turn, vertebrae tearing out of the
-   back; the belly is swollen and boiled; the head hangs sideways off
-   the shoulder with the jaw unhinged; one arm is monstrously long and
-   drags a claw, the other is twisted behind the back, and a third,
-   vestigial arm paws from the collarbone. */
+   the spine is wrenched a quarter turn and has torn clean out of the
+   back; the ribs stand through the hide; the belly is swollen, sagging,
+   split down a seam and full of boils; the head hangs sideways off the
+   shoulder on a stretched neck with the jaw unhinged and one milky eye;
+   one arm is monstrously long and drags its claws, the other is twisted
+   behind the back, and a third, vestigial arm paws from the collarbone.
+   One leg is dropsical, the other is broken at the knee and dragged.
+   A joint is ONE mesh: its parts are poured together with their shade in
+   the vertex colours. The hide's emissive is the class's (the flash, the
+   frost); the boils have a material of their own, which it never writes,
+   so they keep their light. Only the rig's groups and its three materials
+   are made per body: the shapes never vary and are built once (GHOUL_GEO). */
+let GHOUL_GEO=null;
+/* a bag of loose triangles: hulls along a path, spikes, rags and boils, all into one geometry */
+function ghoulBag(seed){
+  const pos=[],col=[],uv=[];let sd=seed||7;
+  const rn=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;};
+  const C=h=>{const c=new THREE.Color(h).convertSRGBToLinear();return [c.r,c.g,c.b];};
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
+    X=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],nm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return [a[0]/l,a[1]/l,a[2]/l];};
+  const mix=(a,b,k)=>[a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k];
+  const B={rn,C,mix,nm,X,sub,dot,pos};
+  // one face, turned to look away from `from`; its own small tint, as the old kit's `facet` gave
+  B.tri=(a,b,c,ca,cb,cc,from,ua,ub,uc)=>{
+    const n=X(sub(b,a),sub(c,a)),m=[(a[0]+b[0]+c[0])/3-from[0],(a[1]+b[1]+c[1])/3-from[1],(a[2]+b[2]+c[2])/3-from[2]],k=.93+rn()*.14;
+    const V=dot(n,m)<0?[[a,ca,ua],[c,cc,uc],[b,cb,ub]]:[[a,ca,ua],[b,cb,ub],[c,cc,uc]];
+    for(const [p,q,u] of V){pos.push(p[0],p[1],p[2]);col.push(q[0]*k,q[1]*k,q[2]*k);uv.push(u?u[0]:.5,u?u[1]:.5);}};
+  /* a hull along a path. secs: [x,y,z, rx,rz, colour]; o.f(i,j,angle) scales a corner, o.c(i,j,angle,colour) paints it; angle 0 is +x,
+     a quarter turn is +z (o.z names another front); o.w moves a corner round; o.flat keeps the rings level; closed at both ends, or o.open:
+     1 the first left open, 2 the last, 3 both (an end that is always inside the next part is not worth its triangles) */
+  B.hull=(secs,n,o)=>{o=o||{};const P=[],K=[],cen=secs.map(q=>[q[0],q[1],q[2]]);
+    secs.forEach((q,i)=>{const T=o.flat?[0,1,0]:nm(sub(cen[Math.min(i+1,secs.length-1)],cen[Math.max(i-1,0)]));
+      const zr=o.z||[0,0,1],xr=o.x||[1,0,0],k=dot(xr,T),ax=nm([xr[0]-T[0]*k,xr[1]-T[1]*k,xr[2]-T[2]*k]);let az=X(T,ax);if(dot(az,zr)<0)az=[-az[0],-az[1],-az[2]];
+      const base=C(q[5]),ro=[],rk=[];
+      for(let j=0;j<n;j++){const a0=j/n*TAU+(o.ph||0),a=o.w?o.w(i,j,a0):a0,f=o.f?o.f(i,j,a):1,c=Math.cos(a)*q[3]*f,s=Math.sin(a)*q[4]*f;
+        ro.push([q[0]+ax[0]*c+az[0]*s,q[1]+ax[1]*c+az[1]*s,q[2]+ax[2]*c+az[2]*s]);
+        rk.push(o.c?o.c(i,j,a,base):base);}
+      P.push(ro);K.push(rk);});
+    const vs=o.v||.5;
+    for(let i=0;i<secs.length-1;i++){const from=[0,1,2].map(k=>(cen[i][k]+cen[i+1][k])/2);
+      for(let j=0;j<n;j++){const e=(j+1)%n,u0=j/n*(o.u||1),u1=(j+1)/n*(o.u||1),v0=i*vs,v1=(i+1)*vs;
+        B.tri(P[i][j],P[i+1][j],P[i+1][e],K[i][j],K[i+1][j],K[i+1][e],from,[u0,v0],[u0,v1],[u1,v1]);
+        B.tri(P[i][j],P[i+1][e],P[i][e],K[i][j],K[i+1][e],K[i][e],from,[u0,v0],[u1,v1],[u1,v0]);}}
+    {const last=secs.length-1,op=o.open===true?3:o.open|0;
+      for(const [i,k,b] of[[0,1,1],[last,last-1,2]])if(!(op&b))for(let j=1;j<n-1;j++)B.tri(P[i][0],P[i][j],P[i][j+1],K[i][0],K[i][j],K[i][j+1],cen[k]);}
+    return P;};
+  B.spike=(a,b,r,n,ca,cb)=>{const T=nm(sub(b,a)),h=Math.abs(T[1])>.8?[1,0,0]:[0,1,0],x=nm(X(T,h)),z=X(T,x),A=C(ca),D=C(cb),R=[];
+    for(let j=0;j<n;j++){const t=j/n*TAU;R.push([0,1,2].map(k=>a[k]+x[k]*Math.cos(t)*r+z[k]*Math.sin(t)*r));}
+    for(let j=0;j<n;j++)B.tri(R[j],R[(j+1)%n],b,A,A,D,a);};
+  // a rag: points down its length, each with a half-width vector; seen from both sides, the back of it darker
+  B.rag=(pts,cols)=>{for(let i=0;i<pts.length-1;i++){const [p,w]=pts[i],[q,v]=pts[i+1],a=sub(p,w),b=[p[0]+w[0],p[1]+w[1],p[2]+w[2]],c=[q[0]+v[0],q[1]+v[1],q[2]+v[2]],d=sub(q,v),A=C(cols[i]),D=C(cols[i+1]);
+    const n=nm(X(sub(b,a),sub(d,a))),end=v[0]===0&&v[1]===0&&v[2]===0;
+    for(const g of[1,-1]){const from=[p[0]-n[0]*g,p[1]-n[1]*g,p[2]-n[2]*g],h=g>0?1:.62,E=A.map(x=>x*h),F=D.map(x=>x*h);
+      B.tri(a,b,c,E,E,F,from,[.1,i*.2],[.3,i*.2],[.3,i*.2+.2]);if(!end)B.tri(a,c,d,E,F,F,from,[.1,i*.2],[.3,i*.2+.2],[.1,i*.2+.2]);}}};
+  // a boil: a blister of w sides standing off the hide along n, dark at the foot of it and bright at the head
+  B.boil=(p,n,r,w)=>{w=w||4;n=nm(n);const h=Math.abs(n[1])>.8?[1,0,0]:[0,1,0],x=nm(X(n,h)),z=X(n,x),at=(d,t,q)=>[0,1,2].map(k=>p[k]+n[k]*d*r+(x[k]*Math.cos(t)+z[k]*Math.sin(t))*q*r);
+    const lo=C(0x3a2c14),mid=C(0x6a5f18),top=C(0xdcd640),back=at(-1,0,0),R=[0,1].map(i=>Array.from({length:w},(_,j)=>at(i?.5:-.1,j/w*TAU+i*.35,i?.8:1.1)));
+    for(let j=0;j<w;j++){const e=(j+1)%w;B.tri(R[0][j],R[1][j],R[1][e],lo,mid,mid,back);B.tri(R[0][j],R[1][e],R[0][e],lo,mid,lo,back);B.tri(R[1][j],R[1][e],at(1.0,0,0),mid,mid,top,back);}};
+  // a hole: a flat dark many-sided patch lying just proud of the hide, its edge hard where a shaded corner would only smear
+  B.hole=(p,n,rx,ry,k,h,ro)=>{n=nm(n);const x=nm(X([0,1,0],n)),y=X(n,x),A=C(h),V=[];for(let j=0;j<k;j++){const t=j/k*TAU+(ro||0),u=Math.cos(t)*rx,v=Math.sin(t)*ry;V.push([0,1,2].map(m=>p[m]+x[m]*u+y[m]*v));}
+    for(let j=1;j<k-1;j++)B.tri(V[0],V[j],V[j+1],A,A,A,[p[0]-n[0],p[1]-n[1],p[2]-n[2]]);};
+  B.pitch=a=>{const c=Math.cos(a),s=Math.sin(a);for(let i=0;i<pos.length;i+=3){const y=pos[i+1],z=pos[i+2];pos[i+1]=y*c-z*s;pos[i+2]=y*s+z*c;}};
+  B.done=(s,ky)=>{const g=new THREE.BufferGeometry(),p=new Float32Array(pos.length);for(let i=0;i<pos.length;i+=3){p[i]=pos[i]*s;p[i+1]=pos[i+1]*s/(ky||1);p[i+2]=pos[i+2]*s;}
+    g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+    g.computeVertexNormals();g.computeBoundingSphere();return g;};
+  return B;
+}
+const GHOUL_POSE={torso:[.35,.5,.28],head:[-.30,-.40,-.80]};   // the spine wrenched sideways; the head hung off the shoulder, but its eye still on you
+function ghoulGeo(s){
+  if(GHOUL_GEO)return GHOUL_GEO;
+  const G={},K={hi:0x8a937a,skin:0x626d59,mid:0x4e5a48,low:0x353f33,pit:0x161a15,face:0xa5a288,faceD:0x6a6c58,raw:0x4c1f19,rawD:0x1c0a09,bone:0xc2b590,boneD:0x7c6f50,sal:0xa49b6c,salD:0x766a45,liv:0x4c3a40,rag:0x8d8a7e,ragD:0x55524a,soil:0x33261a};
+  const mk=(k,fn,ky)=>{const B=ghoulBag(k.length*977+k.charCodeAt(0)*31+k.charCodeAt(k.length-1));fn(B);G[k]=B.done(s,ky);};
+  // which way is down, as the wrenched torso and the lolling head know it: what hangs, hangs from the world
+  const oT=new THREE.Object3D(),oH=new THREE.Object3D();oT.rotation.set(...GHOUL_POSE.torso);oH.rotation.set(...GHOUL_POSE.head);
+  const qT=oT.quaternion.clone(),qH=qT.clone().multiply(oH.quaternion),dn=q=>new THREE.Vector3(0,-1,0).applyQuaternion(q.invert()).toArray(),dT=dn(qT),dH=dn(qH);
+  const go=(p,d,k)=>[p[0]+d[0]*k,p[1]+d[1]*k,p[2]+d[2]*k];
+
+  mk('body',B=>{   // the pelvis: hip bones standing out of a shrunk waist, and what is left of the shroud about them
+    B.hull([[0,.13,-.02,.10,.09,K.low],[0,.05,-.01,.15,.11,K.mid],[0,-.03,0,.20,.13,K.skin],[0,-.11,0,.17,.12,K.low],[0,-.17,0,.09,.08,K.pit]],8,{flat:true,ph:Math.PI/8,open:1});
+    B.hull([[0,.04,0,.19,.142,K.ragD],[0,-.05,0,.225,.165,K.rag]],8,{flat:true,ph:Math.PI/8,open:true});
+    for(const [x,z,w,l,k] of[[-.10,.165,.085,.42,1],[.09,.165,.06,.27,0],[.04,-.17,.10,.36,1],[.225,.02,.05,.31,0]]){const side=Math.abs(x)>.2,W=side?[0,0,w]:[w,0,0],o=side?.03:0,zz=z*1.12;
+      B.rag([[[x,-.02,z],W],[[x+o,-l*.6,zz],W.map(q=>q*.85)],[[x+(k?.05:-.03)+o,-l,zz],[0,0,0]]],[K.rag,K.ragD,K.soil]);}});
+
+  mk('torso',B=>{   // the ribcage, humped and pulled round; the hide split down the back and the spine standing out of it
+    const n=10,S=[[0,-.08,0,.115,.095,K.low],[.02,.13,-.04,.155,.13,K.mid],[.02,.26,-.05,.205,.155,K.skin],[.01,.38,-.06,.235,.17,K.skin],[.0,.48,-.06,.235,.15,K.hi],[.03,.55,-.03,.15,.11,K.low],[.12,.66,.02,.055,.055,K.pit]];
+    const back=a=>Math.abs(Math.atan2(Math.sin(a+Math.PI/2+.12),Math.cos(a+Math.PI/2+.12)));   // (how far round from the middle of the back)
+    B.hull(S,n,{flat:true,u:2,ph:-Math.PI/2-.12,open:3,f:(i,j,a)=>back(a)<.3&&i>0&&i<5?.62:1,
+      c:(i,j,a,c)=>back(a)<.3&&i>0&&i<5?B.C(K.rawD):back(a)<.75&&i>0&&i<5?B.mix(c,B.C(K.raw),.6):Math.abs(Math.sin(a)-.9)<.3&&i<3?B.mix(c,B.C(K.pit),.55):Math.cos(a)>.8||Math.cos(a)<-.8?B.mix(c,B.C(K.low),.45):c});
+    // the spine: torn out in a bow, bent to one side, a hooked process on every bone of it
+    const sp=[[0,.02,-.12],[.05,.11,-.20],[.085,.21,-.27],[.085,.31,-.31],[.045,.41,-.31],[.01,.50,-.25],[.03,.57,-.13]];
+    B.hull(sp.map((p,i)=>[p[0],p[1],p[2],.028+.008*(i%2),.028,i%2?K.bone:K.boneD]),4,{open:3});
+    sp.forEach((p,i)=>{if(i===6)return;const q=sp[i+1]||p,l=.10+.05*Math.sin(i/5*Math.PI);
+      B.spike([p[0],p[1]+.03,p[2]],[p[0]+(i%2?.03:-.02),p[1]-.01+i*.012,p[2]-l],.034,4,K.boneD,K.bone);
+      if(i&&i<5)for(const sd of[i%2?1:-1])B.spike([p[0],p[1],p[2]],[p[0]+sd*.085,p[1]+.02,p[2]+.02],.018,3,K.boneD,K.bone);});
+    // the ribs, through the hide at the flank and the back, broken off short of the front
+    for(const [y,rx,rz] of[[.19,.195,.155],[.30,.236,.178],[.41,.256,.184]])for(const sd of[1,-1]){
+      const R=[];for(let k=0;k<4;k++){const a=-Math.PI/2+sd*(.42+k*.68+(sd>0?0:.1));R.push([.015+Math.cos(a)*rx,y-.02*k*k*.6+(k===0?.03:0),-.055+Math.sin(a)*rz,k===3?.007:.017,k===3?.007:.02,k===0?K.boneD:k===3?K.rawD:K.bone]);}
+      B.hull(R,3,{x:[0,1,0],z:[0,0,1],open:true});}
+    // the great shoulder the long arm hangs from, and the withered one
+    B.hull([[.10,.50,-.05,.11,.09,K.skin],[.20,.545,-.03,.105,.10,K.hi],[.27,.52,0,.07,.075,K.mid]],6,{x:[0,1,0],z:[0,0,1],open:3});
+    // the winding sheet, still tied across the chest, one end of it loose down the back
+    B.hull([[-.005,.405,-.05,.258,.20,K.ragD],[.015,.345,-.045,.25,.197,K.rag]],10,{flat:true,open:true,ph:-Math.PI/2-.12,f:(i,j,a)=>back(a)<.5?.8:1});
+    const h=[-.2,.40,-.17];B.rag([[h,[.05,.02,.02]],[go(h,dT,.24),[.045,0,.02]],[go(h,dT,.42),[0,0,0]]],[K.rag,K.ragD,K.soil]);
+  });
+
+  // the belly: it sags to where the ground is, and has burst its stitches
+  const bel=[[.04,.18,0,.09,.07],[.02,.10,.03,.175,.145],[-.015,-.01,.065,.23,.21],[-.06,-.13,.105,.25,.24],[-.10,-.24,.135,.21,.20],[-.125,-.315,.15,.11,.105]],SEAM=2.0,bn=12,tear=y=>SEAM+1.9*(y+.06),WB=[0,.23,.55,1.05,1.65,2.35];
+  const lap=(y,a)=>Math.abs(a-tear(y));
+  const belAt=(y,a,k)=>{let i=0;while(i<bel.length-2&&bel[i+1][1]>y)i++;const p=bel[i],q=bel[i+1],t=(y-p[1])/(q[1]-p[1]),v=[0,1,2,3,4].map(m=>p[m]+(q[m]-p[m])*t);return [v[0]+Math.cos(a)*v[3]*(k||1),y,v[2]+Math.sin(a)*v[4]*(k||1)];};
+  mk('belly',B=>{const pc=[K.mid,K.salD,K.sal,K.sal,K.salD,K.liv];
+    B.hull(bel.map((q,i)=>[...q,pc[i]]),bn,{flat:true,u:2,open:1,w:(i,j)=>tear(bel[i][1])+(i%2?.09:-.07)+(j<6?WB[j]:j===6?Math.PI:-WB[12-j]),
+      f:(i,j,a)=>j===0&&i>0&&i<5?.76:(j===1||j===bn-1)&&i>0&&i<5?1.03+.03*((i+j)%2):(Math.sin(a)<0?.82:1)+.055*Math.sin(a*3+i*1.7),
+      c:(i,j,a,c)=>{if(j===0&&i>0&&i<5)return B.C(0x1c0706);if((j===1||j===bn-1)&&i>0&&i<5)return B.C(i%2?0x682f24:0x4e2a20);
+        const back=Math.sin(a)<-.2;return back?B.mix(c,B.C(K.low),.75):(j*7+i*5)%7===0?B.mix(c,B.C(K.liv),.75):(j*5+i*3)%9===0?B.mix(c,B.C(K.mid),.6):c;}});
+    // the sheet that was wound round it, burst
+    B.hull([-.075,-.145].map((y,i)=>{const r=belAt(y,0),l=belAt(y,Math.PI),f=belAt(y,Math.PI/2),b=belAt(y,-Math.PI/2);return [(r[0]+l[0])/2,y,(f[2]+b[2])/2,(r[0]-l[0])/2+.02,(f[2]-b[2])/2+.02,i?K.ragD:K.rag];}),bn,{flat:true,open:true,ph:SEAM,f:(i,j,a)=>Math.sin(a)<-.1?.86:1});
+    for(const [y,d] of[[.05,.025],[-.05,-.03],[-.18,.02]]){const p=belAt(y+d,tear(y)-.28,1.05),q=belAt(y-d,tear(y)+.28,1.05);B.rag([[p,[0,.012,0]],[q,[0,.012,0]]],[K.rag,K.ragD]);}   // it was sewn, once
+    const e=belAt(-.12,SEAM-.6,1.09);B.rag([[e,[.03,.035,0]],[go(e,dT,.12),[.035,0,0]],[go(e,dT,.24),[0,0,0]]],[K.rag,K.ragD,K.soil]);
+  },1.15);
+  mk('boils',B=>{for(const [y,b,r] of[[.05,.03,.034],[-.03,-.04,.05],[-.225,.0,.046],[.0,-.74,.056],[-.2,.72,.058],[-.245,-.66,.034]]){
+      const a=tear(y)+b,p=belAt(y,a,lap(y,a)<.2?.88:.985);B.boil(p,[Math.cos(a),y*.8,Math.sin(a)],r,r>.055?5:4);}},1.15);
+  mk('boilsT',B=>{B.boil([.23,.60,.03],[.4,.8,.4],.045);B.boil([.15,.60,-.08],[0,.8,-.5],.034);});
+
+  mk('head',B=>{   // a long skull with the hide shrunk to it: swollen on one side, the sockets sunk, no nose
+    B.hull([[-.02,-.08,-.02,.055,.055,K.pit],[0,.02,-.025,.048,.048,K.low],[0,.14,-.06,.068,.06,K.pit]],6,{open:3});
+    for(const [x,z] of[[.045,.03],[-.04,.035]])B.hull([[x*1.5,-.09,z,.013,.013,K.skin],[x*1.3,.13,z-.02,.012,.012,K.hi]],3,{open:true});   // the cords of the neck
+    const n=12,S=[[0,.085,.035,.066,.10,K.rawD],[0,.135,.03,.078,.118,K.face],[0,.20,.005,.122,.122,K.face],[-.005,.25,-.005,.110,.122,K.faceD],[-.01,.29,-.02,.128,.148,K.face],[-.02,.342,-.045,.112,.125,K.face],[-.03,.39,-.06,.05,.06,K.faceD]];
+    B.hull(S,n,{flat:true,ph:Math.PI/2,u:2,   // (corner 0 looks forward; 1,2 are his left, 11,10 his right)
+      f:(i,j)=>{const e=Math.min(j,n-j);if(i===3&&(e===1||e===2))return .86;if(i===2&&e===2)return 1.12;if(i===3&&e>2)return e===3?1.12:1.2;if(i===2&&e>3)return .96;if(i===2&&e===0)return .94;if(i===4&&e<3)return 1.05;if(i>3&&j>7&&j<11)return 1.12;if(i===1&&e>1&&e<5)return .85;return 1;},
+      c:(i,j,a,c)=>{const e=Math.min(j,n-j);if(i===3&&e<3)return B.C(0x2e2a20);if(i===1&&(e===3||e===4))return B.C(K.pit);if(i>4&&(j===10||j===11))return B.C(i===5?K.raw:K.rawD);if(e>3)return B.mix(c,B.C(K.low),.7);return c;}});
+    B.hole([.048,.238,.118],[.42,.0,1],.040,.030,5,0x090807,.9);B.hole([-.046,.24,.119],[-.40,.0,1],.034,.043,6,0x090807,.35);   // the sockets
+    B.hole([.013,.168,.136],[.2,.1,1],.011,.026,3,0x120a08,Math.PI/2-.2);B.hole([-.013,.168,.136],[-.2,.1,1],.011,.026,3,0x120a08,Math.PI/2+.2);   // and where the nose was
+    B.hole([-.07,.165,.092],[-1,.1,.75],.03,.022,5,K.raw);B.hole([-.072,.163,.095],[-1,.1,.75],.019,.013,4,K.bone);   // a cheek worn through to the teeth
+    for(let k=-4;k<=4;k++){const a=Math.PI/2+k*.27,l=.05+.022*((k*k*3+k+9)%3);B.spike([Math.cos(a)*.066,.105,.035+Math.sin(a)*.10],[Math.cos(a)*.074,.10-l,.045+Math.sin(a)*.105],.015,3,K.boneD,K.bone);}
+    for(const [x,z,l,w] of[[.10,-.09,.30,.035],[-.08,-.15,.24,.03]]){const p=[x*.9-.01,.35,z*.85-.02],q=[x*1.12+.01,.30,z*1.05-.01];
+      B.rag([[p,[w,0,0]],[q,[w,0,0]],[go(q,dH,l),[0,0,0]]],[0x2a261d,0x3b362a,0x1c1913]);}   // the last of its hair
+  });
+  mk('jaw',B=>{   // off its hinge on both sides, held by strings of cheek. (The class holds it at .9 of a radian and up: it is built half a radian shut, or it would be down his neck)
+    const J=[[-.11,.035,-.055,K.low],[-.103,-.03,-.015,K.boneD],[-.085,-.055,.07,K.bone],[-.045,-.06,.145,K.bone],[.045,-.06,.145,K.bone],[.085,-.055,.07,K.bone],[.103,-.03,-.015,K.boneD],[.11,.035,-.055,K.low]];
+    B.hull(J.map(p=>[p[0],p[1],p[2],.027,.022,p[3]]),4,{x:[0,1,0],z:[0,0,1],ph:Math.PI/4});
+    const m=B.C(K.rawD),r=B.C(K.raw),fl=[J[1],J[2],J[3],J[4],J[5],J[6]].map(p=>[p[0]*.9,p[1]-.005,p[2]*.95]);
+    for(const g of[1,-1])for(let k=1;k<5;k++)B.tri(fl[0],fl[k],fl[k+1],m,r,r,[0,-g,.03]);
+    B.hull([[0,-.01,-.03,.035,.018,K.raw],[.025,.005,.15,.028,.012,0x8a3a34],[.035,-.06,.19,.018,.01,K.raw],[.035,-.12,.185,.005,.005,K.rawD]],3,{open:true,x:[1,0,0],z:[0,1,0]});   // the tongue
+    for(const [x,z,l] of[[-.088,.03,.05],[-.075,.085,.08],[-.048,.14,.06],[-.016,.15,.095],[.02,.15,.055],[.05,.14,.09],[.077,.08,.06],[.09,.03,.075]])B.spike([x,-.04,z],[x*1.02,-.04+l,z+.012],.015,3,K.boneD,K.bone);
+    for(const sd of[1,-1])B.rag([[[sd*.098,.03,-.05],[0,0,.022]],[[sd*.09,.075,.005],[0,0,.014]],[[sd*.082,.115,.035],[0,0,.01]]],[K.mid,K.raw,K.mid]);
+    B.pitch(-.55);
+  });
+
+  mk('armR',B=>{   // the long arm: cord and bone, a knot at the elbow
+    B.hull([[0,.06,0,.06,.06,K.hi],[.01,.0,0,.095,.09,K.hi],[.01,-.11,.005,.08,.078,K.skin],[0,-.23,0,.05,.05,K.mid],[0,-.40,0,.048,.046,K.skin],[0,-.52,0,.055,.055,K.low]],6,{open:2,f:(i,j)=>1+.10*((i+j)%2),c:(i,j,a,c)=>Math.cos(a)<-.3?B.mix(c,B.C(K.pit),.5):c});});
+  mk('foreR',B=>{
+    B.hull([[0,.05,-.01,.05,.05,K.low],[0,0,-.005,.084,.08,K.hi],[.005,-.15,.0,.064,.058,K.skin],[.005,-.38,.01,.045,.04,K.mid],[0,-.58,.0,.036,.032,K.mid],[0,-.71,0,.044,.036,K.skin],[0,-.77,.005,.075,.04,K.low],[0,-.85,.015,.085,.036,K.soil]],6,{open:1,f:(i,j)=>1+.08*((i+j)%2),c:(i,j,a,c)=>Math.cos(a)<-.3&&i<6?B.mix(c,B.C(K.pit),.45):c});
+    B.spike([0,-.02,-.04],[.01,.10,-.15],.035,4,K.boneD,K.bone);   // the elbow, through
+    B.hull([[.055,-.12,.03,.004,.004,K.raw],[.066,-.20,.036,.017,.015,K.bone],[.052,-.36,.034,.015,.013,K.bone],[.03,-.46,.02,.004,.004,K.raw]],3,{open:true});   // the long bone, bare down one side
+    B.hull([[0,-.51,.005,.052,.05,K.rag],[0,-.65,0,.054,.048,K.ragD]],6,{open:true});
+    B.rag([[[-.05,-.60,-.02],[0,.03,.02]],[[-.075,-.74,-.05],[0,.0,.032]],[[-.07,-.88,-.06],[0,0,0]]],[K.rag,K.ragD,K.soil]);
+    for(const [x,l,dx] of[[-.066,.22,-.05],[-.022,.27,-.012],[.024,.26,.022],[.068,.20,.06]]){   // four hooks
+      B.hull([[x,-.82,.015,.022,.02,K.low],[x+dx*.6,-.82-l*.42,.055,.021,.02,K.mid],[x+dx,-.82-l*.8,.045,.019,.019,K.boneD],[x+dx*1.1,-.82-l*1.05,-.04,.003,.003,K.bone]],3,{open:true});}
+    B.hull([[.07,-.76,.02,.02,.018,K.mid],[.13,-.83,.06,.018,.017,K.boneD],[.14,-.92,.05,.003,.003,K.bone]],3,{open:true});});
+  mk('armL',B=>{B.hull([[0,.06,0,.05,.05,K.mid],[-.01,0,0,.074,.07,K.skin],[0,-.09,0,.05,.05,K.mid],[0,-.2,0,.036,.036,K.low],[0,-.3,0,.045,.045,K.skin],[0,-.35,0,.036,.036,K.low]],5,{open:2});});
+  mk('foreL',B=>{B.hull([[0,-.03,0,.045,.042,K.skin],[0,-.16,0,.032,.03,K.mid],[0,-.28,0,.026,.024,K.low],[0,-.32,0,.045,.024,K.skin],[0,-.37,.01,.05,.022,K.mid]],5,{open:0});
+    for(const [x,z] of[[-.04,.05],[0,-.03],[.04,.04]])B.hull([[x,-.36,.01,.013,.012,K.mid],[x*1.4,-.42,.01+z*.5,.012,.011,K.low],[x*1.6,-.465,z,.003,.003,K.bone]],3,{open:true});});
+  mk('vest',B=>{   // the third arm: a dead child's, and it has not stopped
+    B.hull([[0,.02,0,.046,.044,K.raw],[0,-.05,0,.034,.032,K.hi],[-.01,-.13,-.02,.026,.026,K.skin],[-.01,-.17,-.025,.034,.032,K.hi],[.01,-.24,.02,.024,.022,K.skin],[.02,-.29,.05,.035,.02,K.hi]],4,{open:1});
+    for(const [x,z] of[[-.03,.03],[0,.05],[.03,.03]])B.hull([[.02+x*.6,-.28,.05,.011,.01,K.skin],[.02+x*1.2,-.33,.075,.01,.009,K.low],[.02+x*1.5,-.345,.06+z,.002,.002,K.bone]],3,{open:true});});
+
+  const foot=(B,x,y,z,yaw,w,l,c0,c1)=>{const f=[Math.sin(yaw),0,Math.cos(yaw)],r=[f[2],0,-f[0]],at=(u,v,h)=>[x+r[0]*u+f[0]*v,y+h,z+r[2]*u+f[2]*v];   // splayed, three long toes on it
+    const q=(v,h,rw,rh,c)=>{const p=at(0,v,h);return [p[0],p[1],p[2],rw,rh,c];};
+    B.hull([q(-.075,.045,.035,.035,c0),q(-.02,.05,w*.8,.05,c0),q(l*.45,.03,w,.03,c1),q(l*.7,.018,w*.95,.018,K.soil)],5,{open:1,x:r,z:[0,1,0]});
+    for(const u of[-.7,.05,.75])B.spike(at(u*w,l*.6,.02),at(u*w*1.7,l+.03-Math.abs(u)*.04,.005),.024,4,K.soil,K.boneD);};
+  mk('legR',B=>{   // the swollen leg, bowed out
+    B.hull([[0,.05,0,.08,.08,K.low],[.01,-.02,0,.105,.105,K.mid],[.045,-.14,.01,.108,.108,K.skin],[.04,-.30,.015,.082,.085,K.mid],[.02,-.40,.01,.075,.078,K.skin],[0,-.47,0,.07,.07,K.low]],6,{open:3,c:(i,j,a,c)=>Math.cos(a)<-.3?B.mix(c,B.C(K.pit),.55):c});});
+  mk('kneeR',B=>{
+    B.hull([[0,.05,.005,.05,.055,K.mid],[.005,-.01,.012,.083,.09,K.hi],[.02,-.09,-.01,.085,.092,K.skin],[.035,-.19,-.025,.105,.115,K.skin],[.03,-.29,-.02,.095,.10,K.liv],[.01,-.375,-.01,.062,.065,K.low],[0,-.42,0,.05,.05,K.soil]],6,{open:3,c:(i,j,a,c)=>Math.cos(a)<-.3?B.mix(c,B.C(K.pit),.5):c});
+    foot(B,.0,-.447,.02,.25,.075,.20,K.liv,K.low);});
+  mk('legL',B=>{   // the broken one: thigh gone to the bone, wound with what is left of the sheet
+    B.hull([[0,.05,0,.07,.07,K.low],[-.02,-.02,0,.09,.09,K.mid],[-.045,-.15,.01,.07,.072,K.mid],[-.03,-.30,.01,.05,.052,K.skin],[0,-.41,.0,.056,.06,K.hi],[.01,-.47,0,.048,.05,K.low]],6,{open:3,c:(i,j,a,c)=>Math.cos(a)>.3?B.mix(c,B.C(K.pit),.55):c});
+    B.hull([[-.045,-.13,.01,.082,.084,K.rag],[-.036,-.25,.01,.066,.068,K.ragD]],6,{open:true});});
+  mk('kneeL',B=>{   // (its hip is thrown across, so the shin goes back out from the knee: that is the break)
+    B.hull([[.02,.02,.012,.066,.07,K.hi],[-.02,-.07,.0,.05,.055,K.raw],[-.10,-.17,-.02,.048,.055,K.skin],[-.19,-.285,-.03,.036,.038,K.mid],[-.245,-.37,-.03,.036,.036,K.soil]],6,{open:2});
+    B.spike([.01,-.03,.03],[.075,-.13,.09],.03,4,K.boneD,K.bone);   // the shin's other bone
+        foot(B,-.25,-.375,-.01,-.5,.05,.17,K.low,K.low);});
+  return GHOUL_GEO=G;
+}
 function makeGhoulRig(){
   const s=1.35;
   const rig={s};
   const root=new THREE.Group();rig.root=root;
-  const skin=lam({color:0x2f3a2c}),skin2=lam({color:0x263024});   // drowned grey-green
-  const belly=lam({color:0x3d4a32});
-  const boil=lam({color:0x66761e,emissive:0x1a2204});
-  const boneM=mat('bone');
-  const body=new THREE.Group();body.position.y=.95*s;root.add(body);rig.body=body;rig.baseY=.95*s;
-  body.add(M(GBox(.4*s,.16*s,.24*s),skin2,0,-.04*s,0));                  // pelvis
-  const torso=new THREE.Group();torso.position.y=.08*s;body.add(torso);rig.torso=torso;
-  rig.torsoBase=[.35,.5,.28];                                            // the spine is wrenched sideways
-  const bel=M(GSph(.27*s,7,6),belly,.05*s,.16*s,.1*s);bel.scale.set(1,1.15,1);torso.add(bel);rig.belly=bel;
-  torso.add(M(GCyl(.2*s,.17*s,.34*s,6),skin,0,.36*s,0));                 // chest
-  for(let i=0;i<5;i++){                                                  // vertebral spikes
-    const sp=M(GCone(.035*s,.16*s,4),boneM,0,(.1+i*.09)*s,-.2*s);
-    sp.rotation.x=-1.2-i*.1;torso.add(sp);
-  }
-  for(const [x,y,z,r] of [[.22,.1,.22,.06],[-.12,.28,.24,.045],[.2,.4,.1,.04],[-.2,.02,.15,.05]])
-    torso.add(M(GSph(r*s,5,4),boil,x*s,y*s,z*s));                        // boils
-  const head=new THREE.Group();head.position.set(.12*s,.56*s,.02*s);torso.add(head);rig.head=head;
-  rig.headBase=[.25,0,-.75];                                             // hung sideways off the shoulder
-  head.add(M(GCyl(.05*s,.06*s,.08*s,5),skin2,0,.03*s,0));
-  head.add(M(GBox(.26*s,.26*s,.27*s),skin,0,.2*s,0));
-  const jaw=new THREE.Group();jaw.position.set(0,.1*s,.05*s);head.add(jaw);rig.jaw=jaw;
-  jaw.add(M(GBox(.2*s,.06*s,.2*s),skin2,0,-.03*s,.03*s));
-  for(let i=0;i<4;i++)jaw.add(M(GCone(.015*s,.05*s,3),boneM,(i-1.5)*.045*s,.02*s,.12*s));
-  const eye=new THREE.Mesh(GSph(.03*s,5,4),new THREE.MeshBasicMaterial({color:0xd8dcb0}));
-  eye.position.set(-.07*s,.24*s,.135*s);head.add(eye);rig.eye=eye;      // one milky eye...
-  head.add(M(GBox(.05*s,.05*s,.02*s),lam({color:0x0a0a08}),.07*s,.24*s,.135*s)); // ...the other socket dark
-  const armR=new THREE.Group();armR.position.set(.24*s,.5*s,0);torso.add(armR);rig.armR=armR;
-  armR.add(M(GCyl(.07*s,.06*s,.5*s,5),skin,0,-.25*s,0));
-  const foreR=new THREE.Group();foreR.position.y=-.5*s;armR.add(foreR);rig.foreR=foreR;
-  foreR.add(M(GCyl(.06*s,.05*s,.8*s,5),skin2,0,-.4*s,0));                // the long arm
-  for(let i=0;i<3;i++){const c=M(GBox(.025*s,.3*s,.025*s),boneM,(i-1)*.04*s,-.92*s,.02*s);c.rotation.x=-.3;foreR.add(c);}
-  const armL=new THREE.Group();armL.position.set(-.22*s,.48*s,0);torso.add(armL);rig.armL=armL;
-  armL.add(M(GCyl(.06*s,.05*s,.32*s,5),skin,0,-.16*s,0));
-  const foreL=new THREE.Group();foreL.position.y=-.32*s;armL.add(foreL);rig.foreL=foreL;
-  foreL.add(M(GCyl(.05*s,.04*s,.3*s,5),skin2,0,-.15*s,0));
-  foreL.add(M(GBox(.08*s,.08*s,.05*s),skin2,0,-.32*s,0));
+  if(!texCache.gravehide)makeTex('gravehide',128,(ctx,S)=>{   // near white: the colour is the vertices'. This is only the wear: mottle, pores, veins, wrinkles
+    ctx.fillStyle='#d6d6cc';ctx.fillRect(0,0,S,S);
+    for(let i=0;i<170;i++){const d=Math.random()<.6;ctx.fillStyle=d?`rgba(${96+Math.random()*40|0},${104+Math.random()*30|0},${92+Math.random()*26|0},${.12+Math.random()*.2})`:`rgba(255,252,232,${.1+Math.random()*.2})`;
+      ctx.beginPath();ctx.ellipse(Math.random()*S,Math.random()*S,3+Math.random()*11,2+Math.random()*6,Math.random()*3,0,TAU);ctx.fill();}
+    for(let i=0;i<26;i++){ctx.strokeStyle=`rgba(${74+Math.random()*30|0},${52+Math.random()*20|0},${70+Math.random()*20|0},${.3+Math.random()*.3})`;ctx.lineWidth=1;
+      ctx.beginPath();let x=Math.random()*S,y=Math.random()*S;ctx.moveTo(x,y);for(let k=0;k<5;k++){x+=(Math.random()-.5)*20;y+=(Math.random()-.5)*20;ctx.lineTo(x,y);}ctx.stroke();}
+    for(let i=0;i<420;i++){ctx.fillStyle=Math.random()<.6?'rgba(50,46,34,.3)':'rgba(255,250,225,.3)';ctx.fillRect(Math.random()*S,Math.random()*S,1,1);}
+  });
+  const hide=lam({map:texCache.gravehide,vertexColors:true}),pus=lam({map:texCache.gravehide,vertexColors:true,emissive:0x201c02});
+  const first=!GHOUL_GEO,geo=ghoulGeo(s);
+  if(first){const w=new THREE.Mesh(geo.boils,hide);warmObj(w,true);w.scale.multiplyScalar(.25);}   // (a painted, textured hide is a program of its own: linked as the first one is made, a pixel wide, and not as it erupts)
+  const add=(g,k,m)=>{const me=new THREE.Mesh(geo[k],m||hide);g.add(me);return me;};
+  const joint=(p,x,y,z,k)=>{const g=new THREE.Group();g.position.set(x*s,y*s,z*s);p.add(g);if(k){rig[k]=g;add(g,k);}return g;};
+  const body=joint(root,0,.95,0,'body');rig.baseY=.95*s;
+  const torso=joint(body,0,.08,0,'torso');add(torso,'boilsT',pus);
+  rig.torsoBase=GHOUL_POSE.torso.slice();
+  const bel=add(torso,'belly');bel.position.set(.05*s,.16*s,.1*s);bel.scale.set(1,1.15,1);rig.belly=bel;add(bel,'boils',pus);   // (it swells when it heaves, and the boils with it)
+  const head=joint(torso,.12,.56,.02,'head');rig.headBase=GHOUL_POSE.head.slice();
+  joint(head,0,.1,.05,'jaw');
+  const eye=new THREE.Mesh(GSph(.027*s,6,4),psx(new THREE.MeshBasicMaterial({color:0x9ea274})));
+  eye.position.set(-.047*s,.242*s,.108*s);head.add(eye);rig.eye=eye;    // one milky eye; the other socket is empty
+  const armR=joint(torso,.24,.5,0,'armR');joint(armR,0,-.5,0,'foreR').rotation.z=.38;   // (thrown wide of him: the class turns it about x alone)
+  const armL=joint(torso,-.22,.48,0,'armL'),foreL=joint(armL,0,-.32,0,'foreL');
   armL.rotation.set(1.3,0,.5);foreL.rotation.set(-1.6,0,0);              // wrenched behind the back
-  const vest=new THREE.Group();vest.position.set(-.1*s,.6*s,.12*s);torso.add(vest);rig.vest=vest;
-  vest.add(M(GCyl(.03*s,.025*s,.26*s,4),skin2,0,-.13*s,0));
-  vest.add(M(GBox(.05*s,.05*s,.04*s),skin,0,-.28*s,0));
-  vest.rotation.set(-1.1,0,.4);                                          // the third arm
-  const mkLeg=(side)=>{
-    const leg=new THREE.Group();leg.position.set(.13*s*side,-.06*s,0);body.add(leg);
-    leg.add(M(GCyl(.08*s,.065*s,.44*s,5),skin,0,-.22*s,0));
-    const knee=new THREE.Group();knee.position.y=-.44*s;leg.add(knee);
-    knee.add(M(GCyl(.065*s,.055*s,.42*s,5),skin2,0,-.21*s,0));
-    knee.add(M(GBox(.1*s,.05*s,.2*s),skin2,0,-.42*s,.04*s));
-    return {leg,knee};
-  };
-  const lR=mkLeg(1),lL=mkLeg(-1);
-  rig.legR=lR.leg;rig.kneeR=lR.knee;rig.legL=lL.leg;rig.kneeL=lL.knee;
-  rig.mats=[];root.traverse(o=>{if(o.isMesh&&o.material.emissive)rig.mats.push(o.material);});
+  joint(torso,-.1,.6,.12,'vest').rotation.set(-1.1,0,.4);                // the third arm
+  joint(joint(body,.13,-.06,0,'legR'),0,-.44,0,'kneeR');
+  joint(joint(body,-.13,-.06,0,'legL'),0,-.44,0,'kneeL');
+  rig.mats=[hide];
   return rig;
 }
 /* ---------------- effects ---------------- */
