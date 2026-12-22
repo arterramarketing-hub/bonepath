@@ -12147,83 +12147,173 @@ function boneCollapse(x,z,s){
 }
 
 /* ===== THE FALLEN ONE: a demonic angel, wrong in every proportion =====
-   overlong neck with the head hung off it at a broken angle, three
-   pale eyes behind a bone mask, a cracked halo hung askew, arms that
-   end in claws, knees bent the wrong way, and wings of bare bone spars
-   with half the membrane rotted away. It never touches the ground. */
+   a starved body: a cage of ribs over nothing, a bare spine for a waist,
+   a neck far too long with the head hung off it at a broken angle. A bone
+   mask, cracked, a cheek gone out of it, and three eyes behind it, one
+   too many. The halo stands behind the skull like a saint's in a window,
+   broken, and turns. Arms that end in claws, knees bent the wrong way,
+   talons hung to the soil it never touches, and wings of three long bone
+   fingers with the skin rotting off between them.
+   Everything is drawn once into `angelGeo.g` by its own dice (never the
+   run's), ONE mesh a joint on ONE painted material: colour, hollows and
+   the light off the edges are all in the vertices. Units are the rig's
+   (times `s`). The halo's hole runs up its own y, so the class's
+   `halo.rotation.y` turns it as a wheel, and `rotation.x` stands it up. */
+function angelGeo(){
+  if(angelGeo.g)return angelGeo.g;
+  const S=1.55,G0=angelGeo.g={};let seed=0x51ed;
+  const rn=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;},ra=(a,b)=>a+(b-a)*rn();
+  const hx=h=>{const c=new THREE.Color(h).convertSRGBToLinear();return[c.r,c.g,c.b];};
+  const mx=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t];
+  const sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],crs=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],
+    dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],nrm=a=>{const l=Math.hypot(a[0],a[1],a[2])||1;return[a[0]/l,a[1]/l,a[2]/l];};
+  const C={void:hx(0x08060c),skinD:hx(0x1c1824),skin:hx(0x332b41),skinL:hx(0x665b7a),bone:hx(0x83775d),boneL:hx(0xaca286),boneD:hx(0x463c34),
+    memb:hx(0x3f2740),membL:hx(0x6c4456),membD:hx(0x170f1a),feath:hx(0x100e17),featL:hx(0x3a3a52),cloth:hx(0x6a615c),clothD:hx(0x1e181f),
+    gold:hx(0x86662e),goldL:hx(0xc6a258),goldD:hx(0x3f2d15)};
+  /* a joint's worth of triangles. `sx` -1 mirrors it. `tri` turns a face away from `o` and paints it: a little uneven, lighter where it looks up */
+  const kit=sx=>{const P=[],K=[];sx=sx||1;
+    const tri=(a,b,c,ca,cb,cc,o,am)=>{let n=nrm(crs(sub(b,a),sub(c,a)));
+      if(o&&dot(n,sub([(a[0]+b[0]+c[0])/3,(a[1]+b[1]+c[1])/3,(a[2]+b[2]+c[2])/3],o))<0){[b,c]=[c,b];[cb,cc]=[cc,cb];n=[-n[0],-n[1],-n[2]];}
+      const k=(o?.9+.24*n[1]:1)*(1+(rn()-.5)*(am===undefined?.16:am)),L=sx<0?[[a,ca],[c,cc],[b,cb]]:[[a,ca],[b,cb],[c,cc]];
+      for(const [p,q] of L){P.push(p[0]*sx*S,p[1]*S,p[2]*S);K.push(q[0]*k,q[1]*k,q[2]*k);}};
+    // a limb: rings strung along [x,y,z,r,r2] (r across, r2 fore and aft), `col` one colour, one a ring, or (ring,angle)=>colour. A radius of nothing is a point
+    const tube=(pts,n,col,o)=>{o=o||{};const R=[],cf=typeof col==='function'?col:Array.isArray(col[0])?i=>col[Math.min(i,col.length-1)]:()=>col;
+      for(let i=0;i<pts.length;i++){const p=pts[i],d=nrm(sub(pts[Math.min(i+1,pts.length-1)],pts[Math.max(i-1,0)])),u=nrm(crs(d,o.ref||[0,0,1])),v=crs(u,d),r=p[3],r2=p[4]===undefined?r:p[4],ring=[];
+        for(let j=0;j<n;j++){const a=j/n*TAU+(o.ph||0),c=Math.cos(a)*r,s=Math.sin(a)*r2;ring.push([[p[0]+u[0]*c+v[0]*s,p[1]+u[1]*c+v[1]*s,p[2]+u[2]*c+v[2]*s],cf(i,a)]);}
+        R.push(ring);}
+      for(let i=0;i<pts.length-1;i++){const A=pts[i],B=pts[i+1],m=[(A[0]+B[0])/2,(A[1]+B[1])/2,(A[2]+B[2])/2];
+        for(let j=0;j<n;j++){const a=R[i][j],b=R[i][(j+1)%n],c=R[i+1][(j+1)%n],d=R[i+1][j];
+          if(o.skip&&o.skip(m,mx(mx(a[0],b[0],.5),mx(c[0],d[0],.5),.5)))continue;
+          if(B[3])tri(a[0],c[0],d[0],a[1],c[1],d[1],m);if(A[3])tri(a[0],b[0],c[0],a[1],b[1],c[1],m);}}
+      if(!o.open)for(const e of[0,pts.length-1])if(pts[e][3]){const q=R[e],w=pts[e?e-1:1];for(let j=1;j<n-1;j++)tri(q[0][0],q[j][0],q[j+1][0],q[0][1],q[j][1],q[j+1][1],w);}
+      };
+    const spike=(a,b,r,ca,cb,n)=>tube([[a[0],a[1],a[2],r],[b[0],b[1],b[2],0]],n||3,[ca,cb||ca],{open:true});
+    // a rag or a skin: a grid of points, seen from both sides; `skip(i,j)` is a hole
+    const sheet=(g,c,skip)=>{for(let i=0;i<g.length-1;i++)for(let j=0;j<g[0].length-1;j++){if(skip&&skip(i,j))continue;
+      const a=g[i][j],b=g[i][j+1],d=g[i+1][j],e=g[i+1][j+1],A=c(i,j),B=c(i,j+1),D=c(i+1,j),E=c(i+1,j+1);
+      if((i+j)&1){tri(a,b,d,A,B,D);tri(b,e,d,B,E,D);}else{tri(a,b,e,A,B,E);tri(a,e,d,A,E,D);}}};
+    const geo=()=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(K,3));g.computeVertexNormals();g.computeBoundingSphere();return g;};
+    return{tri,tube,spike,sheet,geo};};
+  // a strip of grave-cloth from a to b, torn to a point
+  const rag=(k,a,b,w,side,c0,c1)=>{const m=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],q=(t,e,j)=>{const p=m(t);return[p[0]+side[0]*e*w,p[1]+side[1]*e*w+(j||0),p[2]+side[2]*e*w+Math.sin(t*5+a[0]*9)*.012];};
+    const cm=mx(c0,c1,.5),A=q(0,-1),B=q(0,1),D=q(.55,-1),E=q(.55,.85),F=q(.86,-.6,ra(-.04,.02)),H=q(1,.35);
+    k.tri(A,B,E,c0,c0,cm);k.tri(A,E,D,c0,cm,cm);k.tri(D,E,H,cm,cm,c1);k.tri(D,q(.6,0),F,cm,cm,c1);};
+
+  // ---- the hips: a bare spine for a waist, two flanges of pelvis, and the shroud knotted under them
+  {const k=kit();
+    k.tube([[0,-.05,-.02,.05],[0,.02,-.022,.034],[0,.07,-.03,.062],[0,.115,-.035,.034],[0,.165,-.036,.058],[0,.21,-.032,.031],[0,.275,-.022,.054]],4,
+      i=>i&1?C.boneD:C.boneL,{ph:Math.PI/2});
+    for(const x of[-1,1]){k.tube([[.02*x,-.03,-.02,.03,.05],[.1*x,.03,-.01,.026,.075],[.155*x,.085,.02,.012,.05]],4,[C.boneD,C.bone,C.boneL],{ref:[0,0,1]});
+      k.spike([.15*x,.07,.05],[.17*x,.0,.085],.02,C.boneL,C.bone);}
+    const N=10,wr=(y,rx,rz,c)=>{const r=[];for(let j=0;j<=N;j++){const a=j/N*TAU+.31;r.push([Math.cos(a)*rx,y+Math.sin(a*3+1)*.012,Math.sin(a)*rz-.01]);}return r;};
+    const g=[wr(.005,.13,.092),wr(-.05,.162,.115),wr(-.1,.15,.108)];k.sheet(g,(i,j)=>[C.clothD,C.cloth,mx(C.cloth,C.clothD,.55)][i]);
+    for(let j=0;j<N;j++){const a=(j+.5)/N*TAU+.31,c=Math.cos(a),sn=Math.sin(a),mid=Math.abs(c)<.35,ln=mid?(sn>0?.5:.68):.1+.16*rn()+.18*Math.max(0,-c);
+      rag(k,[c*.15,-.085,sn*.108-.01],[c*(mid?.12:.24),-.09-ln,sn*(mid?.13:.21)-(sn<0?.08:-.01)],mid?.05:.043,[-sn,0,c],mx(C.cloth,C.clothD,.25*rn()),C.clothD);}
+    G0.body=k.geo();}
+  // ---- the cage: a black hollow, five pairs of ribs hung round it, skin drawn over the yoke
+  {const k=kit(),prof=[[.0,.04,.035,-.03],[.12,.095,.075,-.018],[.28,.147,.107,-.002],[.42,.165,.105,0],[.49,.12,.08,-.005],[.545,.06,.055,-.005]];
+    k.tube(prof.map(p=>[0,p[0],p[3],p[1],p[2]]),7,(i,a)=>i<3?(Math.sin(a)<-.5?C.skinD:C.void):i===3?mx(C.skinD,C.skin,.5):C.skinL,{ph:Math.PI/2});
+    const at=y=>{for(let i=1;i<prof.length;i++)if(y<=prof[i][0]||i===prof.length-1){const a=prof[i-1],b=prof[i],t=clamp((y-a[0])/(b[0]-a[0]),0,1);return[a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t,a[3]+(b[3]-a[3])*t];}};
+    for(const x of[-1,1])for(let i=0;i<5;i++){const y0=.46-i*.075,reach=i===4?.62:i===3?.86:1,stop=x<0&&i===2?.55:reach,pts=[],n=i<2?4:i<4?3:2;   // (one snapped off short)
+      for(let q=0;q<=n;q++){const t=q/n*stop,a=-Math.PI/2+t*Math.PI*.95,y=y0-.12*Math.sin(t*Math.PI*.62)+(i<2?.02:0)*t,w=at(clamp(y,.02,.5));
+        pts.push([Math.cos(a)*(w[0]+.022)*x,y,Math.sin(a)*(w[1]+.02)+w[2],q===n&&stop<1?.007:.0165,.02]);}
+      k.tube(pts,3,pts.map((p,q)=>q===0?C.boneD:q===n?C.boneL:mx(C.bone,C.boneL,q/n*.8-i*.08)),{open:true,ref:[0,1,0],skip:(m,f)=>Math.hypot(f[0],f[2])<Math.hypot(m[0],m[2])-.005});}   // (its inner face lies on the hollow: never seen)
+    k.tube([[0,.45,.12,.03,.016],[0,.34,.135,.022,.016],[0,.2,.125,0]],4,[C.boneL,C.bone,C.boneD],{ref:[0,0,1]});            // the breastbone, to a point
+    for(const x of[-1,1]){k.tube([[.02*x,.47,.1,.018],[.13*x,.505,.085,.02],[.235*x,.475,.02,.026]],4,[C.bone,C.boneL,C.boneL],{open:true,ref:[0,0,1]});   // the collarbones, too wide
+      k.tube([[.04*x,.56,-.02,.03],[.13*x,.51,-.035,.05,.045],[.22*x,.45,-.01,.055,.05]],4,[C.skin,C.skinL,C.skin],{ref:[0,0,1]});                 // the yoke
+      k.tube([[.05*x,.24,-.09,.012],[.11*x,.36,-.115,.05,.02],[.15*x,.46,-.1,.045,.03]],4,[C.skinD,C.skinL,C.skin],{ref:[0,0,1]});}            // the shoulder blade a wing comes out of
+    for(let i=0;i<5;i++){const y=.08+i*.095,z=-(at(y)[1]-at(y)[2])-.005;k.spike([0,y+.02,z+.01],[0,y-.025,z-.055-.012*i],.026,C.bone,C.boneL);}
+    G0.torso=k.geo();}
+  // ---- the neck, bowed, its knuckles through the skin
+  {const k=kit(),p=[[0,-.03,0,.085,.07],[.018,.07,-.03,.05,.052],[.034,.17,-.046,.038,.042],[.026,.27,-.034,.036,.04],[0,.37,.005,.048,.05]];
+    k.tube(p,5,(i,a)=>Math.sin(a)>.4?mx(C.skin,C.skinL,.55+.1*i):Math.sin(a)<-.4?C.skinD:C.skin,{ph:Math.PI/2});
+    for(let i=0;i<5;i++){const t=.02+i*.072,j=Math.min(3,Math.floor((t+.03)/.1)),f=(t+.03)/.1-j,a=p[j],b=p[j+1],c=[a[0]+(b[0]-a[0])*f,t,a[2]+(b[2]-a[2])*f-.034];k.spike([c[0],c[1]+.014,c[2]],[c[0],c[1]-.012,c[2]-.05],.021,C.bone,C.boneL);}
+    G0.neck=k.geo();}
+  // ---- the head: a long smooth skull, and the mask over the front of it
+  {const k=kit();
+    k.tube([[0,.0,.02,.045,.055],[0,.16,-.01,.088,.115],[0,.26,-.03,.08,.115],[0,.335,-.055,.045,.07],[0,.365,-.075,0]],6,(i,a)=>Math.sin(a)>.2?C.void:i>1?mx(C.skin,C.skinL,.6):C.skin,{ph:Math.PI/2});
+    const ROW=[[-.085,.034,.108],[-.01,.056,.128],[.075,.08,.138],[.145,.104,.14],[.215,.118,.135],[.285,.108,.128],[.35,.07,.11],[.43,.012,.085]];
+    const g=ROW.map((r,i)=>[-1,-.5,0,.5,1].map(u=>[u*r[1]+(i===7?.02:0),r[0]+(i===6?(u===-1?-.03:u===1?.045:u===.5?.015:0):0)+(i===0?Math.abs(u)*.01:0),r[2]+(u===0&&i>0&&i<5?.022:0)-u*u*.075]));
+    k.sheet(g,(i,j)=>{return mx(C.boneL,C.boneD,[[.8,.7,.6,.7,.8],[.9,.75,.35,.75,.9],[.8,.6,.1,.6,.8],[.55,.35,0,.35,.55],[.6,.7,.15,.7,.6],[.45,.1,.3,.1,.45],[.5,.2,.1,.2,.5],[.4,.4,.2,.4,.4]][i][j]);},(i,j)=>(i<=1&&j===0)||(i===2&&j===0)||(i===0&&j===1));
+    // a dark inside to every edge: the hollows it looks out of, the crack down from the brow, the slit it breathes by
+    const dk=(pts,z)=>{const c=[0,0];for(const p of pts){c[0]+=p[0]/pts.length;c[1]+=p[1]/pts.length;}const zz=(x,y)=>{let i=0;while(i<6&&ROW[i+1][0]<y)i++;const a=ROW[i],b=ROW[i+1],t=(y-a[0])/(b[0]-a[0]),w=a[1]+(b[1]-a[1])*t,u=clamp(Math.abs(x)/w,0,1);return a[2]+(b[2]-a[2])*t+.022*Math.max(0,1-u*2)-u*u*.075+(z||.006);};
+      for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];k.tri([c[0],c[1],zz(c[0],c[1])],[a[0],a[1],zz(a[0],a[1])],[b[0],b[1],zz(b[0],b[1])],C.void,C.void,C.void,null,0);}};
+    for(const x of[-1,1]){dk([[.012*x,.19],[.03*x,.158],[.066*x,.158],[.095*x,.19],[.09*x,.232],[.045*x,.236]],.007);dk([[.058*x,.165],[.072*x,.165],[.06*x,.05+.03*x]],.006);}   // (and what has run from them)
+    dk([[0,.247],[.031,.292],[.0,.345],[-.031,.292]],.007);
+    dk([[.03,.4],[.052,.35],[.04,.31],[.062,.27],[.045,.225],[.062,.232],[.08,.272],[.055,.312],[.068,.352]],.006);
+    dk([[0,.152],[.02,.108],[-.018,.112]],.005);
+    for(const [x,a,b] of[[-.012,.045,-.05],[.012,.035,-.065],[.034,.04,-.03]])dk([[x-.005,a],[x+.005,a],[x,b]],.006);
+    G0.head=k.geo();}
+  // ---- three eyes, one too many (one mesh)
+  {const a=[];for(const [x,y,z] of[[-.05,.2,.123],[.05,.2,.123],[0,.293,.134]]){const g=new THREE.SphereGeometry(.0215*S,5,3).toNonIndexed();g.translate(x*S,y*S,z*S);a.push(...g.attributes.position.array);g.dispose();}
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(a,3));g.computeBoundingSphere();G0.eyes=g;}
+  // ---- the halo: a hoop snapped open, a piece of it slipped, long rays half of them broken
+  {const k=kit(),R=.27,arc=(a0,a1,n,dr,dy)=>{const p=[];for(let i=0;i<=n;i++){const a=a0+(a1-a0)*i/n;p.push([Math.cos(a)*(R+dr),dy,Math.sin(a)*(R+dr),i===0||i===n?.013:.021,i===0||i===n?.012:.024]);}
+      k.tube(p,4,p.map((q,i)=>i===0||i===n?C.goldL:i&1?C.gold:mx(C.gold,C.goldL,.35)),{ref:[0,1,0]});};
+    arc(.25,3.25,7,0,0);arc(3.42,4.5,2,.028,.03);arc(4.62,5.65,2,-.012,-.012);
+    const ray=(a,l,w,br)=>{const c=Math.cos(a),n=Math.sin(a),p=[[c*R,0,n*R,w,.012],[c*(R+l*.6),0,n*(R+l*.6),w*.62,.01]];if(br)p.push([c*(R+l)-n*.02,0,n*(R+l)+c*.02,.006]);else p.push([c*(R+l),0,n*(R+l),0]);k.tube(p,3,[C.goldD,C.gold,C.goldL],{ref:[0,1,0],open:true});};
+    [[.45,.2],[1.45,.26],[1.95,.15],[2.45,.22],[2.95,.08,1],[3.7,.17],[4.2,.24],[5.35,.2]].forEach(([a,l,b])=>ray(a,l,.02,b));
+    G0.halo=k.geo();}
+  // ---- the arms: long, wasted, a mantis's fold to them; the hand is mostly claw
+  for(const x of[1,-1]){const q=x>0?'R':'L';
+    {const k=kit(x);k.tube([[0,.03,0,.03],[.012,-.0,0,.056],[.05,-.12,.004,.043],[.11,-.4,0,.028],[.13,-.51,0,.036]],4,[C.skinL,C.skinL,C.skin,C.skinD,C.skin],{ref:[0,0,1]});
+      k.spike([.13,-.48,-.02],[.155,-.44,-.11],.026,C.bone,C.boneL);G0['arm'+q]=k.geo();}
+    {const k=kit(x);k.tube([[0,.03,0,.03],[.012,-.1,.004,.04,.044],[.004,-.36,0,.021,.025],[0,-.47,.0,.021],[0,-.53,.008,.042,.022],[0,-.58,.012,.034,.018]],4,[C.skinL,C.skinL,C.skin,C.skinD,C.skinL,C.skin],{ref:[0,0,1]});
+      for(let i=0;i<4;i++){const u=(i-1.5),L=[.24,.31,.28,.2][i],a=[u*.021,-.565,.012],b=[u*.034,-.565-L*.42,.05+.008*i],c=[u*.036-.004,-.565-L,.012];
+        k.tube([[...a,.013],[...b,.0155],[...c,0]],3,[C.skinL,C.boneL,C.bone],{open:true});}
+      k.tube([[-.035,-.51,.015,.013],[-.075,-.58,.045,.013],[-.07,-.68,.05,0]],3,[C.skinL,C.boneL,C.bone],{open:true});                    // the thumb
+      G0['fore'+q]=k.geo();}
+    // ---- the legs: knees the wrong way, no calf, and a foot let hang, all talon. A rag of the shroud goes with each thigh
+    {const k=kit(x);k.tube([[0,.03,0,.045],[.008,-.06,.004,.058],[.012,-.2,.01,.047],[0,-.46,0,.031],[0,-.53,.0,.026]],4,[C.skin,C.skin,C.skinL,C.skin,C.skinD],{ref:[0,0,1]});
+      rag(k,[.055,-.04,.02],[.09,-.42-.06*x,.03],.045,[.25,0,1],mx(C.cloth,C.clothD,.3),C.clothD);
+      G0['leg'+q]=k.geo();}
+    {const k=kit(x);k.spike([0,.02,.01],[0,.035,.085],.032,C.bone,C.boneL,4);
+      k.tube([[0,.03,0,.034],[0,-.05,-.004,.04],[0,-.34,-.052,.018],[0,-.385,-.05,.027],[0,-.44,-.01,.024,.02],[0,-.48,.02,.036,.02]],4,[C.skinL,C.skinL,C.skinD,C.skinL,C.skin,C.skinL],{ref:[0,0,1]});
+      for(let i=-1;i<=1;i++)k.tube([[i*.024,-.47,.024,.016],[i*.05,-.5,.075-.012*Math.abs(i),.0165],[i*.058,-.575,.085-.012*Math.abs(i),0]],3,[C.skinL,C.boneL,C.bone],{open:true});
+      k.spike([0,-.4,-.06],[0,-.47,-.1],.018,C.boneL,C.bone);                                                                              // the spur at the heel
+      G0['knee'+q]=k.geo();}
+    // ---- the wing: arm, elbow, a hooked wrist, and three long fingers with the skin rotted between them
+    {const k=kit(x),E=[.3,.12,-.2],W=[.52,.68,-.24];
+      const F=[[W,[.98,.84,-.27],[1.42,.7,-.3],[1.7,.32,-.3]],[W,[.88,.4,-.31],[1.2,-.04,-.35],[1.32,-.52,-.33]],[W,[.64,.24,-.3],[.76,-.28,-.35],[.7,-.84,-.32]],[E,[.33,-.06,-.23],[.36,-.24,-.26],[.34,-.4,-.26]]];
+      if(x<0){F[1][3]=[1.27,-.32,-.34];F[0][3]=[1.6,.44,-.3];}                                                                               // (no two wings die alike)
+      const on=(f,t)=>{const q=clamp(t,0,1)*3,i=Math.min(2,Math.floor(q)),u=q-i,a=f[i],b=f[i+1];return[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u];};
+      k.tube([[-.02,-.02,.03,.05],[.14,.02,-.12,.05],[...E,.034]],4,[C.skin,C.skinL,C.skin],{ref:[0,1,0]});
+      k.tube([[...E,.036],[.39,.36,-.23,.026],[...W,.034]],4,[C.skinL,C.bone,C.boneL],{ref:[0,0,1]});
+      k.spike([E[0],E[1],E[2]],[.27,.03,-.3],.03,C.bone,C.boneL);k.tube([[...W,.032],[.52,.76,-.2,.022],[.6,.84,-.15,0]],4,[C.boneL,C.bone,C.boneL],{open:true,ref:[0,0,1]});   // the thumb-hook at the wrist
+      for(let f=0;f<3;f++){const p=F[f],r=[.027,.024,.021][f];k.tube([[...p[0],r],[...p[1],r*.75],[p[1][0]*.97+p[2][0]*.03,p[1][1]*.97+p[2][1]*.03,p[1][2],r*1.15],[...p[2],r*.62],[...p[3],0]],4,[C.boneL,C.bone,C.boneL,C.bone,C.boneL],{open:true,ref:[0,0,1]});}
+      // the skin: between each pair, hung in scallops, its hem in points, a hole or two gone through
+      const NV=5,web=(NU,A,B,t0A,t0B,endA,endB,sag,hole)=>{const g=[];for(let i=0;i<=NV;i++){const r=[];for(let j=0;j<=NU;j++){const u=j/NU,bow=1-sag*Math.sin(u*Math.PI)*(i/NV),jag=i===NV&&j>0&&j<NU?ra(-.09,.07):0;
+          const a=on(A,t0A+(endA-t0A)*(i/NV)*bow+jag),b=on(B,t0B+(endB-t0B)*(i/NV)*bow+jag),w=mx(a,b,u);w[2]-=Math.sin(u*Math.PI)*.05*(i/NV+.3);r.push(w);}g.push(r);}
+        k.sheet(g,(i,j)=>{const e=j===0||j===NU,v=i/NV;return i===NV?C.membD:mx(e?mx(C.memb,C.membL,.6):mx(C.membL,C.memb,Math.min(1,.45+v*.7)),C.membD,clamp(v*v*.8+Math.sin(i*2.7+j*4.1+x)*.22,0,1));},(i,j)=>hole.some(q=>q[0]===i&&q[1]===j));};
+      web(4,F[0],F[1],.02,.02,.93,.9,.34,x>0?[[2,1],[4,2]]:[[3,2],[2,2],[4,1]]);
+      web(4,F[1],F[2],.02,.02,.9,.9,.32,x>0?[[3,2],[4,0]]:[[2,1],[4,3]]);
+      web(3,F[2],F[3],.05,.05,.86,.95,.3,x>0?[[3,1]]:[[3,1],[4,1]]);
+      // the last of its feathers, black, along the arm of it
+      for(let i=0;i<9;i++){const t=i/8,a=t<.45?[.06+.5*t,.05+.2*t,-.09-.24*t]:[.285+(t-.45)*.3,.14+(t-.45)*.75,-.215-(t-.45)*.04],L=.3+.16*Math.sin(t*7+x)+.1*(1-t),b=[a[0]+.05+.16*t,a[1]-L,a[2]-.05-.03*(i&1)],w=.036,m=mx(a,b,.55);
+        k.tri(a,[m[0]-w,m[1],m[2]],[m[0]+w,m[1]+.02,m[2]+.012],C.featL,C.feath,C.featL,null,.3);k.tri([m[0]-w,m[1],m[2]],b,[m[0]+w,m[1]+.02,m[2]+.012],C.feath,C.feath,C.featL,null,.3);}
+      G0['wing'+q]=k.geo();}
+  }
+  return G0;
+}
 function makeAngelRig(){
-  const s=1.55;
+  const s=1.55,geo=angelGeo();
   const rig={s,eyes:[]};
   const root=new THREE.Group();rig.root=root;
-  const skin=lam({color:0x2e2733}),skin2=lam({color:0x241d2a});
-  const boneM=mat('bone');
-  const memb=lam({color:0x14101a,side:THREE.DoubleSide});
-  const body=new THREE.Group();body.position.y=1.15*s;root.add(body);rig.body=body;rig.baseY=1.15*s;
-  body.add(M(GBox(.3*s,.12*s,.16*s),boneM,0,-.02*s,0));                  // starved pelvis
-  for(let i=0;i<4;i++)body.add(M(GBox(.07*s,.05*s,.07*s),boneM,0,(.06+i*.06)*s,-.02*s)); // knuckled spine
-  const torso=new THREE.Group();torso.position.y=.26*s;body.add(torso);rig.torso=torso;
-  torso.add(M(GCyl(.2*s,.13*s,.46*s,6),mat('ribs'),0,.22*s,0));         // gaunt cage
-  torso.add(M(GBox(.44*s,.05*s,.08*s),boneM,0,.46*s,.03*s));             // clavicle, too wide
-  const neck=new THREE.Group();neck.position.y=.48*s;torso.add(neck);rig.neck=neck;
-  neck.add(M(GCyl(.045*s,.055*s,.36*s,5),skin2,0,.18*s,0));              // the neck is far too long
-  const head=new THREE.Group();head.position.y=.36*s;neck.add(head);rig.head=head;
-  head.add(M(GBox(.2*s,.34*s,.22*s),skin,0,.16*s,0));                    // long smooth skull, no jaw
-  head.add(M(GBox(.17*s,.2*s,.05*s),boneM,0,.17*s,.11*s));               // bone mask
-  for(const [x,y] of [[-.05,.2],[.05,.2],[0,.29]]){                      // three eyes, one too many
-    const e=new THREE.Mesh(GSph(.022*s,5,4),new THREE.MeshBasicMaterial({color:0xdfe9ff}));
-    e.position.set(x*s,y*s,.14*s);head.add(e);rig.eyes.push(e);
-  }
-  const haloM=lam({color:0x6e6248,emissive:0x2a2210});
-  const halo=new THREE.Mesh(new THREE.TorusGeometry(.26*s,.022*s,4,14,5.3),haloM);
-  halo.position.y=.55*s;halo.rotation.x=Math.PI/2-.35;halo.rotation.z=.3;
+  const hide=lam({color:0xffffff,vertexColors:true,side:THREE.DoubleSide});   // (both sides: the skin of the wings, the shroud and the mask are one sheet thick)
+  const joint=(k,parent,x,y,z)=>{const g=new THREE.Group();g.position.set(x*s,y*s,z*s);parent.add(g);if(geo[k])g.add(new THREE.Mesh(geo[k],hide));rig[k]=g;return g;};
+  const body=joint('body',root,0,1.15,0);rig.baseY=1.15*s;
+  const torso=joint('torso',body,0,.26,0),neck=joint('neck',torso,0,.48,0),head=joint('head',neck,0,.36,0);
+  const eyes=new THREE.Mesh(geo.eyes,new THREE.MeshBasicMaterial({color:0xdfe9ff}));head.add(eyes);rig.eyes.push(eyes);
+  const haloM=lam({color:0xffffff,vertexColors:true,side:THREE.DoubleSide,emissive:0x2a2210});   // (the same shader as the hide, so there is one to compile when it comes down)
+  const halo=new THREE.Mesh(geo.halo,haloM);
+  halo.position.set(0,.27*s,-.13*s);halo.rotation.x=Math.PI/2-.22;halo.rotation.z=.1;   // (stood up behind the skull, a little askew: it wavers as it turns)
   head.add(halo);rig.halo=halo;rig.haloM=haloM;
-  const mkArm=(side)=>{
-    const arm=new THREE.Group();arm.position.set(.22*s*side,.44*s,0);torso.add(arm);
-    arm.add(M(GCyl(.05*s,.045*s,.5*s,5),skin,0,-.25*s,0));
-    const fore=new THREE.Group();fore.position.y=-.5*s;arm.add(fore);
-    fore.add(M(GCyl(.045*s,.035*s,.6*s,5),skin2,0,-.3*s,0));
-    for(let i=0;i<3;i++){                                                // three long claws
-      const c=M(GBox(.02*s,.28*s,.02*s),boneM,(i-1)*.035*s*side,-.72*s,.03*s);
-      c.rotation.x=-.3;fore.add(c);
-    }
-    return {arm,fore};
-  };
-  const aR=mkArm(1),aL=mkArm(-1);
-  rig.armR=aR.arm;rig.foreR=aR.fore;rig.armL=aL.arm;rig.foreL=aL.fore;
-  const mkLeg=(side)=>{
-    const leg=new THREE.Group();leg.position.set(.11*s*side,-.06*s,0);body.add(leg);
-    leg.add(M(GCyl(.055*s,.045*s,.5*s,5),skin,0,-.25*s,0));
-    const knee=new THREE.Group();knee.position.y=-.5*s;leg.add(knee);
-    knee.add(M(GCyl(.04*s,.03*s,.5*s,5),skin2,0,-.25*s,0));
-    knee.add(M(GBox(.06*s,.03*s,.18*s),boneM,0,-.5*s,.03*s));
-    return {leg,knee};
-  };
-  const lR=mkLeg(1),lL=mkLeg(-1);
-  rig.legR=lR.leg;rig.kneeR=lR.knee;rig.legL=lL.leg;rig.kneeL=lL.knee;
-  // wings: three bone spars fanning back from the shoulder blade, ragged
-  // membrane between the first two, rotted away past that
-  const mkWing=(side)=>{
-    const wing=new THREE.Group();wing.position.set(.14*s*side,.4*s,-.08*s);torso.add(wing);
-    const fans=[.35,.85,1.35],tilts=[.35,.1,-.2],lens=[1.5,1.3,1.0];
-    for(let i=0;i<3;i++){
-      const piv=new THREE.Group();wing.add(piv);
-      piv.rotation.y=-side*fans[i];piv.rotation.z=side*tilts[i];
-      const len=lens[i]*s;
-      piv.add(M(GBox(len,.035*s,.035*s),boneM,len/2*side,0,0));
-      piv.add(M(GSph(.05*s,4,3),boneM,len*side,0,0));                   // knuckle at the tip
-      if(i<2){
-        const m=M(new THREE.PlaneGeometry(len*.85,.55*s),memb,len*.45*side,-.02*s,-.3*s);
-        m.rotation.x=-Math.PI/2;m.rotation.y=side*.15;piv.add(m);
-        for(let k=0;k<2;k++){                                              // tatters hanging off the edge
-          const tat=M(new THREE.PlaneGeometry(.14*s,(.3+k*.15)*s),memb,(len*.3+k*len*.35)*side,-.2*s,-.55*s);
-          piv.add(tat);
-        }
-      }
-    }
-    return wing;
-  };
-  rig.wingR=mkWing(1);rig.wingL=mkWing(-1);
-  rig.mats=[];root.traverse(o=>{if(o.isMesh&&o.material.emissive)rig.mats.push(o.material);});
+  for(const [q,x] of[['R',1],['L',-1]]){
+    joint('fore'+q,joint('arm'+q,torso,.22*x,.44,0),.13*x,-.5,0);        // (the elbow out from the ribs: the arms are held in, and the hands would pass through each other)
+    joint('knee'+q,joint('leg'+q,body,.11*x,-.06,0),0,-.5,0);
+    joint('wing'+q,torso,.14*x,.4,-.08);
+  }
+  rig.mats=[hide,haloM];
   return rig;
 }
 
