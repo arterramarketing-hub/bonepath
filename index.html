@@ -11873,7 +11873,154 @@ function dressKnight(rig,o){
 
 
 /* ---- THE THIEF ---- */
+/* THE THIEF, cut and sewn. Every joint wears ONE mesh of one vertex-coloured
+   material: the leather, the cloth and the pale wrappings are paint on it, so
+   he is eleven draws and a cape. The dark is baked into the paint and not
+   left to the sun, because a dark cloth under Lambert is a hole in the
+   picture: hood and cape are smoke-brown, the jerkin warm leather, the
+   wrappings on shin and forearm the light that says where his limbs are.
+   The hulls depend on nothing random, so they are made once and kept (THF). */
+const THF={geo:new Map()};
+function thfKit(s,L){
+  const key=s+'|'+L;let K=THF.geo.get(key);if(K)return K;K={};THF.geo.set(key,K);
+  let seed=71;const rn=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;};
+  const _c=new THREE.Color(),_e=new THREE.Object3D(),_v=new THREE.Vector3();
+  const C={hood:0x50453f,trim:0x6e5d4e,plum:0x40373a,breech:0x38322f,leather:0x5f4330,strap:0x3f2b1f,wrap:0xa8987c,boot:0x3e2e25,glove:0x33271f,brass:0x8c7040,sash:0x64291f,steel:0x8a9090,shade:0x0e0b0b,mask:0x80705a};
+  // a part being sewn: triangles, and a colour (as seen) for every corner
+  const part=()=>({p:[],c:[],rank:2});
+  const put=(b,hex,k,v)=>{b.p.push(v[0],v[1],v[2]);b.c.push([hex,k,hex===C.shade?0:b.rank]);};
+  // hoops: n points round an oval, the first facet square to the front
+  const O=(n,rx,rz,y,o)=>{o=o||{};const out=[];for(let i=0;i<n;i++){const a=(i-.5)/n*TAU,sn=Math.sin(a),c=Math.cos(a),f=o.f?o.f(i,sn,c):1;
+    out.push([sn*rx*f+(o.dx||0),y+(o.y?o.y(i,sn,c):0),c*(c<0&&o.back?o.back:rz)*f+(o.dz||0)]);}return out;};
+  // a sleeve of hoops. Each entry: [hoop, colour, light at its top, light at its foot], the colour a hex or a function of the facet
+  const tube=(b,rows,o)=>{o=o||{};const T=[],add=(A,B,D,h,ka,kb,kd)=>T.push([A,B,D,h,ka,kb,kd]);
+    const mid=R=>{const m=[0,0,0];for(const p of R)for(let i=0;i<3;i++)m[i]+=p[i]/R.length;return m;};
+    for(let r=0;r<rows.length-1;r++){const A=rows[r][0],B=rows[r+1][0],k0=rows[r][2]===undefined?1:rows[r][2],k1=rows[r][3]===undefined?k0:rows[r][3],n=Math.max(A.length,B.length);
+      for(let j=0;j<n;j++){const j1=(j+1)%n,h=typeof rows[r][1]==='function'?rows[r][1](j,r):rows[r][1];
+        if(A.length===1)add(A[0],B[j],B[j1],h,k0,k1,k1);else if(B.length===1)add(A[j],B[0],A[j1],h,k0,k1,k0);
+        else{add(A[j],B[j],B[j1],h,k0,k1,k1);add(A[j],B[j1],A[j1],h,k0,k1,k0);}}}
+    const lid=(R,up,hx,k)=>{if(R.length===1)return;const m=mid(R),n=R.length;for(let j=0;j<n;j++){const a=R[j],d=R[(j+1)%n];up?add(m,a,d,hx,k,k,k):add(m,d,a,hx,k,k,k);}};
+    const n0=T.length;lid(rows[0][0],true,o.top||C.shade,o.topK||1);const n1=T.length;lid(rows[rows.length-1][0],false,o.foot||C.shade,o.footK||1);const inn=o.inn?-1:1;
+    let vol=0;for(const [a,d,e] of T)vol+=a[0]*(d[1]*e[2]-d[2]*e[1])-a[1]*(d[0]*e[2]-d[2]*e[0])+a[2]*(d[0]*e[1]-d[1]*e[0]);   // which way it is wound: the hull's own volume says
+    T.forEach((t,i)=>{if(i>=n0&&i<n1&&!o.top)return;if(i>=n1&&!o.foot)return;
+      const j=1+(rn()-.5)*.09;put(b,t[3],t[4]*j,t[0]);if(vol*inn>0){put(b,t[3],t[5]*j,t[1]);put(b,t[3],t[6]*j,t[2]);}else{put(b,t[3],t[6]*j,t[2]);put(b,t[3],t[5]*j,t[1]);}});};
+  const box=(b,hex,k,w,h,d,x,y,z,rx,ry,rz,tp)=>{tp=tp||1;_e.rotation.set(rx||0,ry||0,rz||0);
+    const q=(a,c,e)=>{_v.set(a*w/2*(c<0?tp:1),c*h/2,e*d/2*(c<0?tp:1)).applyQuaternion(_e.quaternion);return [_v.x+x,_v.y+y,_v.z+z];};
+    b.rank=1;tube(b,[[[q(-1,1,1),q(1,1,1),q(1,1,-1),q(-1,1,-1)],hex,k*1.05,k*.9],[[q(-1,-1,1),q(1,-1,1),q(1,-1,-1),q(-1,-1,-1)],hex,k]],{top:hex,topK:k*1.1,foot:hex,footK:k*.7});b.rank=2;};
+  // sewn up: the light a face catches from above is painted into it, and `ao(x,y,z)` is the dark where he shades himself
+  const sew=(b,ao)=>{const n=b.p.length/3;
+    /* HIS INSIDES ARE DRAWN FIRST. In the dash he is thin and writes no depth, and one mesh is painted in the order of its
+       triangles: a dark lining, or the clasp at his throat, drawn after the cloth over it stood out on his back. The dark first (0), then
+       what is hung on him (1), then the cloth (2). */
+    {const o=[...Array(n/3).keys()],dk=i=>b.c[i*3][2];o.sort((x,y)=>dk(x)-dk(y)||x-y);const p=[],c=[];
+     for(const i of o){for(let j=0;j<9;j++)p.push(b.p[i*9+j]);c.push(b.c[i*3],b.c[i*3+1],b.c[i*3+2]);}b.p=p;b.c=c;}
+    const P=new Float32Array(n*3),V=new Float32Array(n*3);
+    for(let i=0;i<n*3;i++)P[i]=b.p[i]*s;
+    const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(P,3));g.computeVertexNormals();const N=g.attributes.normal;
+    for(let i=0;i<n;i++){const k=b.c[i][1]*(1+.12*N.getY(i))*(ao?ao(b.p[i*3],b.p[i*3+1],b.p[i*3+2]):1);
+      _c.setHex(b.c[i][0]).multiplyScalar(k).convertSRGBToLinear();V[i*3]=_c.r;V[i*3+1]=_c.g;V[i*3+2]=_c.b;}
+    g.setAttribute('color',new THREE.BufferAttribute(V,3));return g;};
+
+  /* THE HOOD: hoops standing upright, from the lip of it back to a soft point that has fallen over behind */
+  {const b=part(),fold=j=>j===1||j===8?0x443a35:C.hood,H=(w,h,cy,z,sl,pk,cr)=>{const out=[];for(let i=0;i<10;i++){const a=i/10*TAU,c=Math.cos(a),sn=Math.sin(a),f=cr&&(i===2||i===8)?1-cr:1;   // (`cr`: the crease that runs back from the temple)
+      out.push([sn*w*f,cy+c*h*(i===0?(pk||1):1)*f,z+c*sl]);}return out;};
+    tube(b,[[H(.098,.145,.180,.115,.05),C.shade,.9,1.4],[H(.112,.163,.183,.165,.045,1.05),C.trim,1.1,1],[H(.135,.182,.186,.148,.04,1.04),C.hood,1.12,1.05],
+      [H(.163,.214,.195,.055,.035,1.05,.05),fold,1.06,1],[H(.166,.206,.186,-.045,.012,1.06,.09),fold,1.02,.94],[H(.144,.166,.176,-.14,-.03,1.06,.12),fold,.98,.9],
+      [H(.104,.118,.150,-.225,-.06,1.0,.10),fold,.94,.86],[H(.062,.072,.085,-.29,-.05),C.hood,.9,.8],[H(.034,.035,.0,-.318,-.015),C.hood,.86,.76],[[[.015,-.065,-.30]],C.hood,.7]]);
+    tube(b,[[H(.098,.145,.180,.115,.05),C.shade,1.3,.6],[[[0,.21,.02]],C.shade,.6]],{inn:1});                                          // the dark in it
+    b.rank=1;tube(b,[[O(6,.040,.05,.195,{dz:.085}),C.mask,.42,.62],[O(6,.070,.072,.135,{dz:.085}),C.mask,.66,.6],[O(6,.062,.06,.07,{dz:.075}),C.mask,.56,.4],[O(6,.05,.045,.0,{dz:.05}),C.mask,.4]],{top:C.shade});b.rank=2;   // the wrap over his mouth
+    tube(b,[[O(6,.055,.055,.14),C.shade,1],[O(6,.062,.062,-.05),C.shade,1]],{foot:C.shade});
+    K.head=sew(b,(x,y,z)=>.80+.2*clamp((y+.02)/.2,0,1));}
+
+  /* THE TRUNK: a laced leather jerkin, narrow at the belt; over it a short mantle, torn at the hem */
+  {const b=part(),J=[[-.07,.180,.135,.128],[.03,.160,.122,.112],[.15,.182,.140,.120],[.29,.220,.158,.130],[.41,.236,.150,.132],[.51,.19,.12,.115],[.57,.09,.08,.08]];
+    const at=(y)=>{let i=0;while(i<J.length-2&&y>J[i+1][0])i++;const a=J[i],d=J[i+1],t=clamp((y-a[0])/(d[0]-a[0]),0,1);return [1,2,3].map(k=>a[k]+(d[k]-a[k])*t);};
+    const lean=y=>.022*clamp(y/.5,0,1),skin=(a,y,o)=>{const r=at(y),c=Math.cos(a);return [Math.sin(a)*(r[0]+o),y,c*((c<0?r[2]:r[1])+o)+lean(y)];};
+    const coat=(j)=>j===0?C.plum:C.leather;
+    tube(b,J.slice().reverse().map((r,i)=>[O(10,r[1],r[2],r[0],{back:r[3],dz:lean(r[0])}),coat,[.7,.8,1,1.04,.98,.86,.7][i],[.8,.95,1.05,1,.88,.72,.7][i]]),{top:C.plum});
+    for(let i=0;i<4;i++){const y=.12+i*.085,z=at(y)[1]+lean(y);box(b,C.wrap,.85,.095,.014,.012,0,y,z+.002,0,0,(i&1?.3:-.3));}      // the lacing
+    // the strap across him, shoulder to hip, and three small knives in it
+    {b.rank=1;const E=[];for(let i=0;i<=9;i++){const t=i/9,a=-.75+t*2.35,y=.47-t*.42;E.push([skin(a,y+.032,.014),skin(a,y-.032,.014)]);}
+     for(let i=0;i<9;i++){const [a,d]=E[i],[e,f]=E[i+1],k=1.0+(rn()-.5)*.1;for(const v of[a,d,f,a,f,e])put(b,C.strap,k,v);}b.rank=2;
+     for(const t of[.2,.34,.48]){const p=skin(-.75+t*2.35,.47-t*.42,.026);box(b,C.steel,.95,.018,.075,.018,p[0],p[1]+.03,p[2],0,0,-.5);box(b,C.strap,.8,.03,.05,.02,p[0]-.012,p[1]-.02,p[2],0,0,-.5);}}
+    // the sash, the belt over it, a buckle
+    tube(b,[[O(10,.166,.128,.075,{back:.118}),C.sash,1.05,.95],[O(10,.182,.142,.045,{back:.13}),C.sash,.95,.75],[O(10,.184,.142,.012,{back:.13}),C.sash,.6]]);
+    tube(b,[[O(10,.188,.146,.018,{back:.136}),C.strap,1.25,1.1],[O(10,.196,.152,-.045,{back:.142}),C.strap,.8]],{top:C.strap,foot:C.strap});
+    box(b,C.brass,1,.062,.056,.02,0,-.013,.155);
+    const hem=(i,sn,c)=>(i&1?-.035:.02)-.02*Math.abs(sn)+(c>.8?.06:c>.4?.02:0)-(c<-.4?.02:0);
+    const W=.02;
+    tube(b,[[O(12,.105,.10,.665,{dz:W-.005}),C.hood,.7,.9],[O(12,.155,.145,.625,{dz:W,back:.15}),C.hood,.95,1.05],[O(12,.265,.18,.572,{dz:W,back:.19}),C.hood,.98,.94],[O(12,.374,.20,.50,{dz:W,back:.225}),C.hood,.94,.82],
+      [O(12,.392,.212,.405,{dz:W,back:.268,y:hem}),C.trim,.9,.95],[O(12,.397,.216,.38,{dz:W,back:.273,y:hem}),C.shade,1.5,1],[O(12,.35,.17,.44,{dz:W,back:.2}),C.shade,1]]);
+    box(b,C.brass,1.05,.05,.05,.02,0,.56,.2,-.6,0,.785);                                                                          // the clasp
+    K.torso=sew(b,(x,y,z)=>y<.43&&y>.3?.62+.38*clamp((.43-y)/.13,0,1):1);}
+
+  /* THE HIPS: the seat of him, the skirt of the jerkin, a pouch on one side and a long knife on the other */
+  {const b=part();
+    tube(b,[[O(8,.165,.125,.07),C.breech,.8],[O(8,.185,.14,-.06),C.breech,.7],[O(8,.16,.13,-.16),C.breech,.6],[O(8,.08,.08,-.21),C.breech,.6]],{top:C.breech,foot:C.breech});
+    tube(b,[[O(10,.182,.142,.045,{back:.132}),coatSk,.7,1],[O(10,.212,.168,-.07,{back:.158}),coatSk,1,.9],[O(10,.232,.182,-.17,{back:.172,y:(i)=>i&1?-.02:.015}),C.shade,1.4,1],[O(10,.17,.14,-.12),C.shade,1]]);
+    function coatSk(j){return j===0?C.plum:C.leather;}
+    box(b,C.boot,1.15,.095,.10,.06,.155,-.045,.150,-.1,.55,0,.92);box(b,C.strap,1.15,.105,.045,.07,.156,-.012,.153,-.1,.55,0);box(b,C.brass,.95,.018,.022,.01,.175,-.03,.186,-.1,.55,0);
+    box(b,C.strap,1.0,.05,.26,.034,-.228,-.13,.03,.42,0,-.10,.55);box(b,C.brass,1,.075,.02,.045,-.215,.0,.09,.42,0,-.1);box(b,C.wrap,.8,.028,.09,.028,-.211,.05,.112,.42,0,-.1);box(b,C.brass,1,.034,.022,.034,-.207,.098,.134,.42,0,-.1);
+    K.body=sew(b);}
+
+  /* THE ARMS: a quilted sleeve; a forearm bound in pale cloth; a dark glove. A bracer on the free arm only */
+  {const b=part(),Q=(y,r,k0,k1)=>[O(7,r,r,y),C.plum,k0,k1];
+    tube(b,[Q(.055,.026,.8,.8),Q(.03,.052,.8,.8),Q(-.02,.061,.8,.9),Q(-.075,.080,1.1,.8),Q(-.085,.080,1.15,1.05),Q(-.13,.082,1,.76),Q(-.14,.077,1.12,1),Q(-.205,.078,1,.74),Q(-.215,.072,1.1,.95),Q(-.29,.070,.95,.8),Q(-.36,.055,.8)],{top:C.plum,foot:C.plum});
+    K.arm=sew(b,(x,y,z)=>1);}
+  for(const nm of['foreR','foreL']){const b=part(),W=(y,r,k)=>[O(7,r,r*.95,y),C.wrap,k,k*.74];
+    tube(b,[[O(7,.05,.05,.045),C.plum,.9,1],[O(7,.074,.074,.0),C.plum,1,.9],[O(7,.082,.08,-.055),C.plum,.8,.6],[O(7,.062,.06,-.066),C.plum,.6]],{top:C.plum});
+    tube(b,[W(-.055,.062,.86),W(-.095,.071,1),W(-.135,.068,.98),W(-.175,.064,1),W(-.215,.060,.96),W(-.255,.056,.92),W(-.29,.05,.8)]);
+    if(nm==='foreL')tube(b,[[O(7,.074,.071,-.085),C.leather,1.15,1.05],[O(7,.077,.074,-.10),C.leather,1.05,.9],[O(7,.067,.064,-.225),C.leather,.8,.7],[O(7,.06,.058,-.235),C.leather,.7]]);
+    tube(b,[[O(7,.052,.05,-.262),C.glove,1.3,1.2],[O(7,.063,.058,-.27),C.glove,1.25,1],[O(7,.05,.042,-.312),C.glove,1,1.1],[O(7,.056,.044,-.345),C.glove,1.2,1.1],[O(7,.054,.046,-.39),C.glove,1.05,.85],[O(7,.034,.03,-.418),C.glove,.8]],{top:C.glove,foot:C.glove});
+    box(b,C.glove,1.2,.03,.075,.034,nm==='foreR'?.03:-.03,-.352,.045,.35,0,0,.75);
+    K[nm]=sew(b);}
+
+  /* THE LEGS: the coat's skirt goes with the thigh, so a long stride never puts a knee through it; full breeches; shins bound pale; soft boots */
+  for(const sd of[1,-1]){const x=sd*.018,b=part(),u=L/1.15,out=(i,sn)=>(i&1?-.028:.018)-Math.max(0,sn*sd)*.05;
+    tube(b,[[O(8,.07,.07,.035,{dx:x}),C.breech,.8],[O(8,.105,.105,-.02,{dx:x}),C.breech,.8],[O(8,.115,.115,-.17*u,{dx:x}),C.breech,.8,1],[O(8,.112,.112,-.30*u,{dx:x}),C.breech,1,.9],[O(8,.09,.092,-.42*u,{dx:x}),C.breech,.85,.7],[O(8,.06,.06,-.48*u,{dx:x}),C.breech,.7]],{top:C.breech,foot:C.breech});
+    tube(b,[[O(8,.09,.09,-.0,{dx:x}),C.leather,.7,.8],[O(8,.122,.135,-.06,{dx:x*1.4}),C.leather,.78,.98],[O(8,.138,.158,-.25*u,{dx:x*2,y:out}),C.strap,1.1,.9],[O(8,.141,.161,-.275*u,{dx:x*2,y:out}),C.shade,1.2],[O(8,.11,.11,-.18*u,{dx:x}),C.shade,1]]);
+    if(sd===1){box(b,C.sash,1,.07,.30,.02,.03,-.16,.158,-.13,0,.06,1.15);}                                                       // the sash's loose end
+    K['hip'+sd]=sew(b);
+    const c=part(),bz=-.008,W=(y,r,k)=>[O(8,r,r,y*u,{dx:x,dz:bz}),C.wrap,k,k*.72];
+    tube(c,[[O(8,.05,.05,.06,{dx:x}),C.breech,.9],[O(8,.086,.09,.0,{dx:x}),C.breech,1,.95],[O(8,.094,.094,-.07*u,{dx:x}),C.breech,.9,.55],[O(8,.06,.06,-.10*u,{dx:x}),C.breech,.5]],{top:C.breech});
+    tube(c,[W(-.075,.066,.75),W(-.13,.078,.95),W(-.18,.078,1),W(-.23,.073,1),W(-.28,.066,.97),W(-.325,.059,.92),W(-.38,.052,.8)]);
+    const toe=(i,sn,q)=>q>.8?1.05:1;
+    tube(c,[[O(8,.056,.056,-.335*u,{dx:x}),C.boot,1.2],[O(8,.074,.074,-.345*u,{dx:x}),C.boot,1.2,1],[O(8,.064,.066,-.395*u,{dx:x}),C.boot,.8,1],[O(8,.056,.085,-.44*u,{dx:x,dz:.022}),C.boot,1.1,1],[O(8,.062,.135,-.485*u,{dx:x,dz:.05,f:toe}),C.boot,.9,.7],[O(8,.068,.142,-.522*u,{dx:x,dz:.05,f:toe}),C.strap,.7]],{top:C.boot,foot:C.strap});
+    K['knee'+sd]=sew(c);}
+  /* where a flake lies on him. The snow lays one flat patch on the top of each part's BOX (dressSnow), and a part that is
+     a whole trunk or a whole hood would wear a tray: so these two name the place themselves, a shoulder and the crown. */
+  const lie=(g,x,y,z,w)=>{g.boundingBox=new THREE.Box3(new THREE.Vector3((x-w/2)*s,(y-.1)*s,(z-w/2)*s),new THREE.Vector3((x+w/2)*s,y*s,(z+w/2)*s));};
+  lie(K.head,0,.408,-.02,.14);lie(K.torso,.25,.565,-.02,.2);
+  return K;
+}
 function dressThief(rig,o){
+  const s=rig.s,K=thfKit(s,rig.L||1),m=flatMat(0xffffff);
+  const wear=(g,geo,keep)=>{for(const c of g.children.slice())if(c.isMesh&&c!==keep)g.remove(c);g.add(new THREE.Mesh(geo,m));};
+  wear(rig.head,K.head);wear(rig.torso,K.torso);wear(rig.body,K.body,rig.saya);
+  wear(rig.armR,K.arm);wear(rig.armL,K.arm);wear(rig.foreR,K.foreR);wear(rig.foreL,K.foreL);
+  for(const d of['R','L']){const q=rig['leg'+d].position.x<0?-1:1;wear(rig['leg'+d],K['hip'+q]);wear(rig['knee'+d],K['knee'+q]);}
+  /* THE CAPE, cut again: gathered at the shoulders, full at the hem, in deep
+     pleats; the last rows are torn to tongues of different lengths, and two
+     of the tears run up it. Same cloth, same step. */
+  const old=rig.cloth;if(old){rig.root.children.slice().forEach(c=>{if(c.geometry===old.geo)rig.root.remove(c);});old.geo.dispose();rig.cloths.splice(rig.cloths.indexOf(old),1);}
+  const COLS=7,ROWS=8,TORN=[.90,1.03,.86,1.0,.93,1.06,.88],PL=[0,1,0,1,0,1,0],lin=h=>new THREE.Color(h).convertSRGBToLinear();
+  /* The cloth's own colour is in its vertices and the material stays white, so the snow and the blood tint the cape as
+     they do the rest of him: a dark MATERIAL under pale vertices came out of a blizzard as a white sheet.
+     (The front face looks at his back: that is the LINING, a dull rust; the camera behind him sees the other.) */
+  const rust=lin(0x46261f),dark=lin(0x4a3f3c),cm=flatMat(0xffffff);cm.color.setRGB(rust.r/dark.r,rust.g/dark.g,rust.b/dark.b);
+  const cl=rig.cloth=o.makeCloth({parent:rig.torso,ROWS,COLS,mat:cm,liningColor:0xffffff,backPlane:true,
+    rest:(r,c)=>{const t=r/(ROWS-1),q=(c-3)/3,w=.215+.16*Math.min(1,t*1.3),len=1.34*(r>4?1+(TORN[c]-1)*(r-4)/3:1);
+      return new THREE.Vector3(q*w*s,(.52-t*len-.05*q*q*(1-t))*s,(-.17-.05*t-(PL[c]?.05:0)*Math.min(1,.3+t)+.07*q*q*(1-t))*s);},
+    spheres:[{g:rig.body,at:new THREE.Vector3(0,-.02*s,-.02*s),r:.31*s},{g:rig.kneeR,at:new THREE.Vector3(0,-.12*s,-.02*s),r:.13*s},{g:rig.kneeL,at:new THREE.Vector3(0,-.12*s,-.02*s),r:.13*s}]});
+  const idx=[],V=new Float32Array(ROWS*COLS*3),SLIT={1:1,4:1};
+  for(let r=0;r<ROWS-1;r++)for(let c=0;c<COLS-1;c++){const q=r*COLS+c,w=q+1,d=q+COLS,e=d+1,last=r===ROWS-2;
+    if(last){if(c&1)idx.push(q,d,w);else idx.push(q,e,w);}                                         // the hem: a tongue a pleat
+    else if(SLIT[c]&&r===ROWS-3)idx.push(q,d,w);                                                    // a tear, run up a row further
+    else if((r+c)&1)idx.push(q,d,w,w,d,e);else idx.push(q,d,e,q,e,w);}
+  cl.geo.setIndex(idx);
+  for(let i=0;i<ROWS*COLS;i++){const r=i/COLS|0,c=i%COLS,k=(PL[c]?1.12:.8)*[.7,.95,1.06,1.04,1,.95,.92,.95][r],dust=Math.max(0,r-5)*.09;   // the pleats, and the road's dust at the hem
+    V[i*3]=dark.r*(k+dust)*(k+dust);V[i*3+1]=dark.g*(k+dust*.7)*(k+dust*.7);V[i*3+2]=dark.b*k*k;}
+  cl.geo.setAttribute('color',new THREE.BufferAttribute(V,3));
 }
 /* ---- end of THE THIEF ---- */
 
