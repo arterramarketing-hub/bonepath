@@ -4023,7 +4023,9 @@ it. What they found and what was done, by what it taught:
   `fieldGoal()` lowers the asking to what can still be had, at each waking.
 - **The tiger blade struck three times.** Its fronts overlap near the
   blade; three hits and 12 poise a cast against the Warden's 11 held him
-  down till he died, for no hearts. One set of the struck, shared.
+  down till he died, for no hearts. One set of the struck, shared; and one
+  front's worth went from 24/30 to 43/54, since at the old figure a cast
+  then did less than plain cuts (Warden 20.7 s against 16.6; now 11.2).
 - **`sw.js` kept a page for every address.** `?mode=`, `?go=1` and the rest
   each stored another megabyte. One page is kept, under one key.
 - **A gun over the shoulder shot past the thing in front of it.** The ray
@@ -4033,6 +4035,11 @@ it. What they found and what was done, by what it taught:
   the muzzle's own line was tried first and still missed.)
 - **The deploy only parsed.** A page that threw at its first line would have
   gone live. `pages.yml` boots every mode of the stripped page first.
+- **The checks never struck a blow.** `run.js` loads and walks; it could not
+  have seen most of the above. `tools/check/play.js` plays: 14 weapons and 27
+  charges land, every horror is maimed, halved and killed, twelve deaths, the
+  controller's every button, junk in every saved key, five Mire rounds with
+  their bosses, every weather and hour (and a second tour compiles nothing).
 - **The bot's lesson:** too many browsers at once make a harness lie. Three
   at a time, and long timeouts.
 

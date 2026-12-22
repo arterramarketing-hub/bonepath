@@ -382,15 +382,18 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 cd tools/check && npm install     # once
 node run.js                       # everything, ~8 minutes
 node run.js parse boot            # the quick pass, ~1 minute
+node play.js                      # the game PLAYED: blows, deaths, the pad, saves, the Mire, ~4 minutes
 ```
 
 `parse` (scripts compile; the three line carries every name), `boot` (all
 four modes), `ui` (the controller, the shop, the ways out), `codex`, `path`/`ravine` (~70 hexes), `road`, `castle`,
 `leak` (hex 80, ceilings). Run at least `parse boot` before every push,
-and everything after touching the path, the codex or a registry.
+and everything after touching the path, the codex or a registry;
+`play.js` after touching combat, a horror, input, saves or the Mire (a file
+given by `--file=` needs `icons/` and the manifest beside it).
 `.github/workflows/check.yml` runs it all on every push. `tools/check/run.js`
 finds Chromium at `$CHROME_PATH`, then `/opt/pw-browsers`; a harness begins
-a run with `enter(pg,'#modeX')`.
+a run with `enter(pg,'modeX')`.
 
 **`tools/three-parity` holds the picture still**: `shots.js` takes ~40
 frozen frames, `compare.js` differences two sets; the floor is zero. Take

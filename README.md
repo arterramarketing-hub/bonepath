@@ -43,7 +43,7 @@ screen, begin the same way again at once.
   cathedral — with the full touch and keyboard control lists, and **the
   pilgrim**: a lit portrait of your knight with three selectors under it.
   **Weapon** — the greatsword, the ultra greatsword, the longbow, the
-  katana, the wand — or one of the six guns (see *First person*), which
+  katana, the bat, the wand — or one of the eight guns (see *First person*), which
   he carries over the shoulder in either view. **Armour** —
   **sheet knight** (hand-modelled low-poly, after an eight-view
   reference sheet: every part is a hull of six-to-twelve-sided rings
@@ -344,7 +344,7 @@ screen, begin the same way again at once.
     torn earth into it along its line, a dark core under a lighter lip
     with a jagged edge, following every rise and hollow,
     the dirt showing through (the scars fade in ten seconds). Each throws whatever it crosses into the air for
-    24 (30 at a full hold), and more often than not takes a leg out
+    43 (54 at a full hold), and more often than not takes a leg out
     from under a small or medium horror. The greatsword can take the
     **piercing thrust** and the **tiger blade** too, from its own charge
     list, and its point and its waves hit a quarter harder. Or the **waterfowl**: wound in the saya like the draw, then
@@ -559,6 +559,11 @@ screen, begin the same way again at once.
 
 No flask. No stamina. Only nerve.
 
+The first lessons are at the lower right, three lines at a time, in the
+words of whatever is in your hands: thumbs, keys or a controller. Each line
+goes once you have done the thing, the next takes its place, and what is
+learned is not told again.
+
 ## A controller
 
 A PlayStation pad (or any pad the browser reports in the standard layout)
@@ -611,7 +616,7 @@ the pause screen) moves the eye into the helm mid-run, without a reload —
 the pilgrim's body is hidden, the whole of the right thumb becomes the
 look, and the buttons come up the way a phone shooter lays them. **The
 weapon** is the loadout's, as it always was — and the loadout now holds
-six guns beside the blades. **The eye is in the helm**, 1.74m up, inside
+eight guns beside the blades. **The eye is in the helm**, 1.74m up, inside
 the pilgrim's own head (his head runs 1.56 to 2.08 above the soil): it
 used to sit at 1.42, which is his belt, and the view read exactly like
 that.
@@ -2145,7 +2150,7 @@ Circle closes it). Everything is bought with marrow:
 
 | the house | mend the worst wall (80 + 12 a round) · mend the whole house (per hurt wall) |
 | the pilgrim | eat, full heal (50) · a heart container (200, ×1.35 each) · might, +15% on everything you strike with — blade, round, shaft, bubble, bolt (160, ×1.4 each) |
-| the armoury | every blade and gun in the game, 160–520 · a reserve of each calibre you own (70) |
+| the armoury | every blade and gun in the game, 150–520 · a reserve of each calibre you own (70) |
 
 The Mire arms you with the greatsword; the rest of the wardrobe is
 bought, and the pause screen's weapon picker cycles only what you own.

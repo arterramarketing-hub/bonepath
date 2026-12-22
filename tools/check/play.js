@@ -1,0 +1,360 @@
+#!/usr/bin/env node
+/* BONEPATH checks, the second half: the game PLAYED, where run.js loads it and walks it.
+
+     node play.js                          # everything, under two minutes
+     node play.js combat pad               # a subset
+     node play.js --file=/some/other/index.html save
+
+   combat  every weapon strikes and every charge lands on a body (from the real keys, in either view for a gun, and a reload
+           fills the magazine); every horror in the codex is hit, maimed, cut in half and killed; nothing is left behind
+   death   the pilgrim dies each of the ways there is and gets up again whole; the marrow is where he fell; the Warden falls
+           and the altar ends the run
+   pad     a controller's every button does what the README says, and a pad pulled out mid-stride lets go of the stick
+   save    junk in every key the game keeps still boots, begins, pauses and ends a run; a save copied out and loaded back is
+           the same record
+   mire    five rounds: the wave, the tell, each of the five bosses, the lull, the shop, the house brought down, the end
+   sky     every weather and hour under the running game, the three pictures, first person: and a second tour compiles nothing
+
+   The page runs on a clock and a dice of the harness's own (as in tools/three-parity): nothing moves unless `__pump(n)` turns
+   n frames of a sixtieth, so a run is the same run every time and a minute of play costs a second. Most frames are not
+   drawn (`__draw`): what is checked here is the game. The picture is three-parity's. */
+'use strict';
+const fs=require('fs'),path=require('path');
+const argv=process.argv.slice(2);
+const FILE=path.resolve((argv.find(a=>a.startsWith('--file='))||'').slice(7)||path.join(__dirname,'../../index.html'));
+const ALL=['combat','death','pad','save','mire','sky'];
+const want=argv.filter(a=>!a.startsWith('--')),RUN=want.length?want:ALL;
+for(const w of RUN)if(!ALL.includes(w)){console.error('unknown check '+w+' — one of '+ALL.join(', '));process.exit(2);}
+function chromePath(){
+  if(process.env.CHROME_PATH)return process.env.CHROME_PATH;
+  const root='/opt/pw-browsers';
+  try{for(const d of fs.readdirSync(root).filter(d=>/^chromium-\d+$/.test(d)).sort().reverse()){
+    const p=path.join(root,d,'chrome-linux/chrome');if(fs.existsSync(p))return p;}}catch(e){}
+  return undefined;
+}
+const ARGS=['--no-sandbox','--use-gl=swiftshader','--enable-unsafe-swiftshader','--mute-audio'];
+const fails=[],fail=(c,m)=>{fails.push(c+': '+m);console.log('  FAIL '+m);},ok=m=>console.log('  ok   '+m);
+
+/* what every page is given before its first script: the clock, the dice, and the four questions asked of it */
+const INIT=`(()=>{
+  let s=0x2545f491;Math.random=()=>{s=(Math.imul(s,1664525)+1013904223)>>>0;return s/4294967296;};
+  let t=1000;performance.now=()=>t;const D0=Date.UTC(2026,0,1);Date.now=()=>D0+t;
+  let raf=[];window.requestAnimationFrame=f=>{raf.push(f);return raf.length;};window.cancelAnimationFrame=()=>{};
+  let tm=[],id=1;const add=(f,ms,a,every)=>{if(typeof f!=='function')return 0;tm.push({id:++id,due:t+(+ms||0),f,a,every});return id;};
+  window.setTimeout=(f,ms,...a)=>add(f,ms,a,0);window.setInterval=(f,ms,...a)=>add(f,ms,a,Math.max(1,+ms||1));
+  window.clearTimeout=window.clearInterval=i=>{tm=tm.filter(x=>x.id!==i);};
+  window.__errs=[];const run=(f,a)=>{try{f(...a);}catch(e){window.__errs.push(e.message+' @'+(String(e.stack).split('\\n')[1]||'').trim().slice(0,80));}};
+  window.__pump=n=>{for(let i=0;i<n;i++){t+=1000/60;const due=tm.filter(x=>x.due<=t);tm=tm.filter(x=>x.due>t);
+    for(const x of due){if(x.every){x.due=t+x.every;tm.push(x);}run(x.f,x.a);}
+    const c=raf;raf=[];for(const f of c)run(f,[t]);}};
+  // draw one frame in n; the matrices are kept every frame, as the renderer keeps them
+  window.__draw=n=>{const r=window.BP._renderer;if(!r.__r){r.__r=r.render;let k=0;r.render=function(sc,cam){if(r.__n===1||(r.__n&&(k++%(3*r.__n))<3))return r.__r.call(r,sc,cam);sc.updateMatrixWorld();if(!cam.parent)cam.updateMatrixWorld();};}r.__n=n;};
+  window.__press=i=>{const e=document.getElementById(i);if(!e)throw new Error('no #'+i);e.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,cancelable:true,pointerId:7}));e.dispatchEvent(new PointerEvent('pointerup',{bubbles:true,cancelable:true,pointerId:7}));e.dispatchEvent(new MouseEvent('click',{bubbles:true,cancelable:true}));};
+  window.__key=(c,up)=>dispatchEvent(new KeyboardEvent(up?'keyup':'keydown',{code:c,bubbles:true}));
+  window.__tap=c=>{__key(c);__pump(2);__key(c,1);};
+  // every transform that is not a number, named by what it hangs on
+  window.__nan=()=>{const B=window.BP,bad=[];B.scene.updateMatrixWorld();
+    B.scene.traverse(o=>{const m=o.matrixWorld.elements;for(let i=0;i<16;i++)if(!isFinite(m[i])){bad.push((o.name||o.type)+(o.parent?' in '+(o.parent.name||o.parent.type):''));break;}});
+    for(const e of [B.player,...B.enemies])for(const k of ['x','z','hp','facing'])if(!isFinite(e[k]))bad.push((e.kind||'player')+'.'+k);
+    return bad.slice(0,4);};
+  window.__lights=()=>{let n=0;window.BP.scene.traverse(o=>{if(o.isLight)n++;});return n;};
+  window.__clear=()=>{const B=window.BP;for(const e of B.enemies)if(e.rig&&e.rig.root)B.scene.remove(e.rig.root);B.enemies.length=0;B.G.lockTarget=null;};
+  window.__count=()=>{const B=window.BP;return {scene:B.scene.children.length,effects:B.effects.length,ragdolls:B.ragdolls.length,shells:B.SHELLS.length||0,lights:__lights()};};
+})();`;
+let browser=null;
+async function open(q,o){
+  o=o||{};
+  if(!browser)browser=await require('playwright-core').chromium.launch({executablePath:chromePath(),args:ARGS});
+  const ctx=await browser.newContext({viewport:{width:o.vw||320,height:o.vh||200}});const pg=await ctx.newPage(),errs=[];
+  pg.on('pageerror',e=>errs.push(e.message));pg.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/.test(m.text()))errs.push('console: '+m.text().slice(0,160));});
+  await pg.addInitScript(INIT);if(o.init)await pg.addInitScript(o.init,o.arg);
+  await pg.goto('file://'+FILE+'?'+q,{waitUntil:'load'});
+  if(!await pg.evaluate(()=>!!window.BP)){await ctx.close();throw new Error('the page never started: '+errs.slice(0,2).join(' | '));}
+  await pg.evaluate(b=>{__draw(b?0:1);__pump(3);__draw(0);},!!o.blind);
+  if(!o.stay&&!/mode=codex/.test(q))await pg.evaluate(id=>{__press(id);if(BP.G.mode==='title')__press('menuGo');__pump(30);},/mode=(path|ravine)/.test(q)?'modePath':/mode=defend/.test(q)?'modeDefend':'modeField');
+  return {pg,ctx,all:async()=>errs.concat(await pg.evaluate(()=>window.__errs.splice(0)))};
+}
+const F='seed=7&time=noon&wx=clear';
+// a list of complaints becomes one line
+const verdict=(c,bad,good)=>{if(bad.length)fail(c,bad.length+': '+bad.slice(0,8).join('; '));else ok(good);};
+
+/* ---- combat ---- */
+async function checkCombat(){
+  { // the arms, from the keys
+    const p=await open(F);
+    const r=await p.pg.evaluate(()=>{const B=BP,P=B.player,bad=[],did=[];
+      const far=w=>w==='rpg'?9:['deagle','1911','ump','m4','spas','sniper','kar98k','bow','wand'].includes(w)?5:1.9;
+      // one body that will not die, stood in front of him until something reaches it
+      const trial=(d,keys)=>{__clear();P.x=0;P.z=44;P.state='free';P.facing=Math.PI;B.G.camYaw=0;const e=B.spawnFoe('hollow',0,44-d);e.hp=e.maxHp=1e6;
+        for(let i=0;i<330;i++){P.hp=P.maxHp;P.hurtGrace=1;if(P.state==='free'){P.x=0;P.z=44;}
+          e.x=P.x;e.z=44-d;e.facing=0;e.attack=null;if(B.FPS.on)B.FPS.pitch=Math.atan2(B.heightAt(e.x,e.z)+1-B.heightAt(P.x,P.z)-B.FPS.eyeY,d);if(e.state==='rise'&&i>20)e.state='chase';
+          if(i>=30)keys(i-30);__pump(1);if(e.hp<1e6)return true;}
+        return false;};
+      const tap=i=>{if(i%14===0)__key('KeyJ');if(i%14===2)__key('KeyJ',1);},hold=i=>{if(i===0)__key('KeyL');if(i===70)__key('KeyL',1);};
+      // the two finishing blows: one with its back turned, one that reels
+      const finish=how=>{__clear();P.x=0;P.z=44;P.state='free';P.facing=Math.PI;const e=B.spawnFoe('hollow',0,42.7);e.hp=e.maxHp=85;let did=false;
+        for(let i=0;i<300;i++){P.hp=P.maxHp;P.hurtGrace=1;
+          if(!did){P.x=0;P.z=44;P.facing=Math.PI;e.x=0;e.z=42.7;e.attack=null;if(i>40){e.state=how==='backstab'?'chase':'stagger';e.t=0;e.facing=how==='backstab'?Math.PI:0;}if(i===50)__key('KeyJ');if(i===53)__key('KeyJ',1);}
+          __pump(1);if(P.state===how)did=true;if(did&&(P.state==='free'||e.hp<=0))break;}
+        __pump(30);if(!did)return 'never came';if(how==='execute'?e.hp>0:e.hp>e.maxHp-40)return 'did not bite';
+        const W=P.rig.weapon;W.updateMatrixWorld(true);if(!W.visible||!isFinite(W.matrixWorld.elements[0]))return 'and the weapon was gone';return '';};
+      const w0=B.LOADOUT.weapon;let n=0;
+      do{const w=B.LOADOUT.weapon,d=far(w),gun=B.gunHeld();
+        if(!trial(d,tap))bad.push(w+' never struck');
+        if(gun){B.setPov(true);__pump(20);
+          if(!trial(d,tap))bad.push(w+' never fired behind the eyes');
+          const g=B.gunOf(),A=B.gunAmmo(g);A.mag=Math.max(0,g.mag-2);B.FPS.res[g.cal]=Math.max(B.resOf(g),20);__pump(120);__tap('KeyR');__pump(20);if(B.FPS.reloading){B.setPov(false);__pump(6);if(!B.FPS.reloading)bad.push(w+': changing the view ended the reload');B.setPov(true);}let k=0;while(A.mag<g.mag&&k++<600)__pump(1);
+          if(A.mag!==g.mag)bad.push(w+' reload left '+A.mag+' of '+g.mag+' (reserve '+B.resOf(g)+', '+(B.FPS.reloading?'still at it':'not at it')+', '+P.state+')');
+          __pump(60);B.setPov(false);__pump(5);
+        }else{const lbl=()=>document.getElementById('selCharge').textContent;B.cycleLoadout('charge',1);const c0=lbl();
+          if(w!=='wand')for(const how of ['execute','backstab']){const m=finish(how);if(m)bad.push(w+' '+how+': '+m);}
+          do{if(!trial(w==='katana'?3:d,hold))bad.push(w+' charge "'+lbl()+'" never landed');did.push(lbl());__pump(90);B.cycleLoadout('charge',1);}while(lbl()!==c0&&did.length<60);}
+        for(const m of __nan())bad.push(w+' NaN '+m);
+        for(let k=0;k<400&&B.FPS.reloading;k++)__pump(1);const was=B.LOADOUT.weapon;B.cycleLoadout('weapon',1);if(B.LOADOUT.weapon===was){bad.push('stuck on the '+was);break;}n++;
+      }while(B.LOADOUT.weapon!==w0&&n<40);if(n>=40)bad.push('the weapons never came round');
+      if(B.obstacles.some(o=>o.top==null))bad.push(B.obstacles.filter(o=>o.top==null).length+' obstacles with no crown');
+      return {bad,n,charges:did.length};});
+    const e=await p.all();verdict('combat',r.bad.concat(e),r.n+' weapons and '+r.charges+' charges each land a blow');
+    await p.ctx.close();
+  }
+  { // the roster, off the codex's own table: a horror added to the game is in it, or `codex` fails
+    const p=await open('mode=codex&seed=7');
+    const r=await p.pg.evaluate(()=>{const B=BP,P=B.player,bad=[],N=CX_N()[0];let maimed=0,cut=0,killed=0;
+      const lights=__lights(),hv={dx:.3,dz:-.95,up:1};let nm='';
+      const say=w=>{for(const m of __errs.splice(0))bad.push(nm+' '+w+': '+m);for(const m of __nan())bad.push(nm+' '+w+': NaN '+m);if(__lights()!==lights)bad.push(nm+' '+w+': '+__lights()+' lights, was '+lights);};
+      const show=(i,n)=>{codexShowX(0,i);nm=document.getElementById('cxName').textContent;__pump(n);};
+      const kill=()=>{for(let k=0;k<40&&B.enemies.some(e=>e.hp>0);k++){for(const e of [...B.enemies])if(e.hp>0&&!e.untouchable)e.takeHit(1e6,1,P.x,P.z,1,hv);__pump(20);}};
+      const tour=full=>{for(let i=0;i<N&&__lights()===lights;i++){
+          show(i,full?100:60);let h=null;for(let k=0;k<60&&!h;k++){h=B.enemies.find(e=>e.hp>0&&!e.untouchable&&e.state!=='scatter');if(!h)__pump(10);}
+          if(!h){bad.push(nm+' could never be touched');continue;}
+          const was=h.hp;h.takeHit(5,1,P.x,P.z,1,hv);if(!(h.hp<was))bad.push(nm+' took a blow and lost nothing');__pump(30);say('hit');
+          if(full&&h.rig.humanoid&&!h.boss){
+            for(const L of ['armL','legR','head','armR','legL']){h.hp=h.maxHp;if(h.rig[L]&&B.severLimb(h,'sweep',hv,L))maimed++;__pump(20);say('without '+L);if(h.hp<=0)break;}
+            for(const c of ['yoko','kesa','gyaku','rising']){show(i,70);const e=B.enemies[0];if(!e||e.hp<=0)continue;
+              B.splitEnemy(e,e.facing+Math.PI,c,c!=='rising');e.noRag=true;e.die();e.crumbled=true;e.rig.root.visible=false;cut++;__draw(1);__pump(1);__draw(0);__pump(20);say('cut '+c);}
+          }
+          if(!full&&h.rig.humanoid&&!h.boss){show(i,40);const e=B.enemies[0];if(e&&e.hp>0){B.splitEnemy(e,e.facing+Math.PI,'kesa',true);e.noRag=true;e.die();e.crumbled=true;e.rig.root.visible=false;__pump(20);}}
+          if(full){ // and a death beside it, before it has got up and after: the rest of them know (`alertPack`)
+            for(const n of [1,90]){show(i,n);const q=B.enemies[0];if(!q)continue;const o=B.spawnFoe('hollow',q.x+1.5,q.z+1);__pump(3);o.takeHit(1e6,1,P.x,P.z,1,hv);__pump(20);say('beside a death');}
+            if(h.kind==='wyrm'||h.kind==='king'){show(i,1);const q=B.enemies[0],s0=q.state;q.state='dormant';const o=B.spawnFoe('hollow',q.x+1.5,q.z+1);__pump(1);o.takeHit(1e6,1,P.x,P.z,1,hv);say('asleep beside a death');q.state=s0;}
+          }
+          if(full)show(i,60);kill();if(B.enemies.some(e=>e.hp>0))bad.push(nm+' would not die ('+B.enemies.filter(e=>e.hp>0).map(e=>e.kind+' '+e.state).join()+')');else killed++;
+          __pump(full?60:260);say('dead');}
+        if(__lights()===lights){codexShowX(1,1);__pump(1500);}return __count();};
+      const a=tour(true),b=tour(false);
+      // a second tour of the same horrors may leave the field no fuller than the first did
+      for(const k in a)if(b[k]>a[k]+3)bad.push('a second tour left '+k+' '+a[k]+' -> '+b[k]);
+      return {bad,N,maimed,cut,killed,a,b};});
+    const e=await p.all();verdict('combat',r.bad.concat(e),r.N+' horrors: '+r.maimed+' limbs, '+r.cut+' cut in half, '+r.killed+' killed; the scene '+r.a.scene+' then '+r.b.scene);
+    await p.ctx.close();
+  }
+}
+
+/* ---- death, and the end of the field ---- */
+async function checkDeath(){
+  const p=await open(F);
+  const r=await p.pg.evaluate(()=>{const B=BP,P=B.player,G=B.G,bad=[],lights=__lights();let n=0;const scene=[];
+    const tour=()=>{for(const kind of ['blade','bone','heavy','poison','buried','fall']){
+        P.x=2;P.z=40;P.marrow=70;const d0=G.deaths;P.hp=5;P.hurtGrace=0;P.state='free';
+        if(kind==='blade'||kind==='bone'||kind==='heavy'){if(P.takeHit(20,2,38,true,kind)!=='dead')bad.push(kind+': the blow did not kill');}else P.die(0,1,1,kind);
+        if(G.mode!=='dead'||P.state!=='dead')bad.push(kind+': not dead');
+        __pump(60);const nn=__nan();if(nn.length)bad.push(kind+' falling: NaN '+nn);__pump(360);
+        const R=P.rig;
+        if(G.mode!=='play'||P.state!=='free'||P.hp!==P.maxHp)bad.push(kind+': did not get up (mode '+G.mode+', '+P.state+', hp '+P.hp+')');
+        else if(G.deaths!==d0+1)bad.push(kind+': '+(G.deaths-d0)+' deaths counted');
+        else if(!R.root.visible||R.root.scale.y!==1||P.rag||Math.hypot(P.x-G.checkpoint.x,P.z-G.checkpoint.z)>2)bad.push(kind+': not whole at the gate');
+        const D=G.marrowDrop;if(!D||D.amount!==70)bad.push(kind+': the marrow is not where he fell');
+        else{P.x=D.x;P.z=D.z;__pump(3);if(P.marrow!==70||G.marrowDrop)bad.push(kind+': the marrow would not be taken back');}
+        for(const L of ['armL','armR','legL','legR','head','torso'])if(!R[L]||!R[L].children.length)bad.push(kind+': came back without his '+L);
+        n++;}
+      P.x=0;P.z=50;__pump(1500);return __count();};
+    const a=tour(),b=tour();for(const k in a)if(b[k]>a[k]+3)bad.push('a second round of deaths left '+k+' '+a[k]+' -> '+b[k]);
+    if(__lights()!==lights)bad.push('lights '+lights+' -> '+__lights());
+    // the way the field ends: a thousand marrow, the nave, the Warden, the altar
+    P.marrow=1000;__pump(120);if(!G.cathedralOpen)bad.push('a thousand marrow did not open the cathedral');
+    P.x=0;P.z=6;const god=k=>{for(let i=0;i<k;i++){P.hp=P.maxHp;P.hurtGrace=1;__pump(1);}};
+    god(30);if(!G.bossActive)bad.push('the nave did not wake the Warden');
+    god(900);const W=B.boss;for(let i=0;i<20&&W.hp>0;i++){W.takeHit(60,1,P.x,P.z,1);god(20);}
+    if(!G.bossDead)bad.push('the Warden would not die ('+W.state+' '+W.hp+')');god(200);
+    const pr=document.getElementById('prompt');let at=false;for(let z=-20;z<8&&!at;z+=.5){P.state='free';P.x=0;P.z=z;__pump(2);at=pr.style.display==='block';}
+    if(!at)bad.push('no altar to claim');else{__tap('KeyE');__pump(5);}
+    const V=document.getElementById('victory');if(G.mode!=='victory'||V.style.display!=='flex')bad.push('the altar did not end the run (mode '+G.mode+')');
+    if(!(JSON.parse(localStorage.getItem('bp_lore')||'{}').best||{}).field)bad.push('the best run was not kept');
+    return {bad,n,a,b};});
+  const e=await p.all();verdict('death',r.bad.concat(e),r.n+' deaths, each got up whole; the Warden felled and the altar claimed');
+  await p.ctx.close();
+}
+
+/* ---- the controller ---- */
+async function checkPad(){
+  const p=await open(F,{stay:true,init:()=>{const b=()=>({pressed:false,value:0});
+    window.__pad={connected:true,index:0,id:'DualSense',mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:18},b)};
+    navigator.getGamepads=()=>[window.__pad];
+    window.__b=(i,on)=>{window.__pad.buttons[i]={pressed:!!on,value:on?1:0};};
+    window.__pb=(i,n)=>{__b(i,1);__pump(n||3);__b(i,0);__pump(2);};}});
+  const r=await p.pg.evaluate(()=>{const B=BP,P=B.player,G=B.G,bad=[];let n=0;const is=(c,m)=>{n++;if(!c)bad.push(m);},$=i=>document.getElementById(i);
+    const chosen=()=>{const e=document.querySelector('#menuList .mi.on');return e&&e.dataset.k;};
+    is(chosen()==='field','the title did not start on the field');
+    __pb(13);is(chosen()==='path','d-pad down on the title: '+chosen());__pb(12);is(chosen()==='field','d-pad up on the title: '+chosen());
+    __pb(0);__pump(30);is(G.mode==='play','cross did not begin');__clear();
+    const calm=()=>{for(let i=0;i<200&&P.state!=='free';i++)__pump(1);__clear();P.x=0;P.z=44;};
+    const st=n=>{const S=new Set();for(let i=0;i<n;i++){__pump(1);S.add(P.state);}return S;};
+    // the sticks
+    calm();const z0=P.z,x0=P.x;__pad.axes[1]=-1;__pump(60);is(Math.hypot(P.x-x0,P.z-z0)>2,'left stick did not walk him');is(P.sprinting||P.sprintT>0,'a full push did not sprint');
+    __pad.axes[1]=0;__pump(40);const z1=P.z,x1=P.x;__pump(40);is(Math.hypot(P.x-x1,P.z-z1)<.3,'he walked on with the stick let go');
+    const y0=G.camYaw;__pad.axes[2]=1;__pump(30);__pad.axes[2]=0;is(Math.abs(G.camYaw-y0)>.2,'right stick did not turn the eye');
+    // the buttons
+    calm();__pb(1);is(st(3).has('roll'),'circle did not roll ('+P.state+')');
+    calm();__pb(5);is([...st(3)].some(s=>s!=='free'),'R1 did not strike ('+P.state+')');
+    calm();__b(7,1);__pump(50);is(P.state==='charge','R2 held did not wind ('+P.state+')');__b(7,0);is([...st(6)].some(s=>s!=='charge'&&s!=='free'),'R2 let go did not loose ('+P.state+')');
+    calm();const L=G.lockAuto;__pb(4);is(G.lockAuto===!L,'L1 did not turn the lock');__pb(11);is(G.lockAuto===L,'R3 did not turn it back');
+    __pb(8);is(B.FPS.on,'create did not go behind the eyes');
+    while(!B.gunHeld())B.cycleLoadout('weapon',1);__pump(60);const g=B.gunOf(),w=B.LOADOUT.weapon,m0=B.gunAmmo(g).mag;
+    __b(7,1);__pump(10);__b(7,0);is(B.gunAmmo(g).mag<m0,'R2 did not fire the '+w);__pump(60);
+    __b(6,1);__pump(30);is(B.FPS.ads>.5,'L2 did not raise the sights');__b(6,0);__pump(30);is(B.FPS.ads<.5,'L2 let go did not lower them');
+    __pb(2);is(B.FPS.reloading,'square did not reload');__pump(400);is(B.gunAmmo(g).mag===g.mag,'the reload did not fill it');
+    __pb(3);is(B.LOADOUT.weapon!==w,'triangle did not swap');__pb(8);is(!B.FPS.on,'create did not come back over the shoulder');
+    // the pause
+    __pb(9);is(G.paused,'options did not pause');__pump(5);const cur=()=>document.querySelector('.padcur');is(!!cur(),'no cursor on the pause screen');
+    const tab=()=>{const t=document.querySelector('#pause .tab.on');return t&&t.dataset.t;},t0=tab();__pb(5);is(tab()!==t0,'R1 did not turn the tab');__pb(4);is(tab()===t0,'L1 did not turn it back');
+    let moved=0;for(const b of [13,13,15,12,14]){const c=cur();__pb(b);if(cur()!==c)moved++;}is(moved>1,'the cursor does not walk');
+    const o=document.querySelector('.padcur');is(!!o&&o.offsetParent!==null,'the cursor stands on nothing');
+    __pb(1);is(!G.paused,'circle did not go back');is(P.state==='free','and it rolled him as it closed');__pb(9);__pb(9);is(!G.paused,'options did not end the pause it began');
+    // pulled out mid-stride
+    calm();__pad.axes[1]=-1;__pump(30);window.__pad.connected=false;navigator.getGamepads=()=>[null];__pump(40);const z2=P.z,x2=P.x;__pump(40);is(Math.hypot(P.x-x2,P.z-z2)<.3,'he walked on with the pad gone');
+    // the left thumb, and every way it can go away without saying so (a held pointer has no capture here: the backstops are what is asked)
+    if(B.FPS.on)B.setPov(false);while(B.LOADOUT.weapon!=='sword')B.cycleLoadout('weapon',1);document.body.classList.remove('pad');const C=$('controls'),ev=(t,id,x,y,on)=>(on||C).dispatchEvent(new PointerEvent(t,{bubbles:true,cancelable:true,pointerId:id,pointerType:'touch',clientX:x,clientY:y}));
+    const walks=()=>{const x=P.x,z=P.z;__pump(30);return Math.hypot(P.x-x,P.z-z)>.8;},stops=()=>{__pump(40);const x=P.x,z=P.z;__pump(30);return Math.hypot(P.x-x,P.z-z)<.3;};
+    let id=40;const down=()=>{calm();ev('pointerdown',++id,60,140);ev('pointermove',id,60,80);};
+    down();is(walks(),'the left thumb did not walk him');ev('pointerup',id,60,80);is(stops(),'lifted, he walked on');
+    down();ev('pointercancel',id,60,80,window);is(stops(),'a cancel elsewhere in the window left the stick down');
+    down();dispatchEvent(new Event('blur'));is(stops(),'a blur left the stick down');ev('pointermove',id,60,90);ev('pointermove',id,60,30);is(walks(),'a thumb still down did not take the stick back');
+    B.setPaused(true);__pump(3);B.setPaused(false);is(stops(),'the pause left the stick down');ev('pointermove',id,60,90);ev('pointermove',id,60,30);is(walks(),'after the pause the thumb did not take the stick back');ev('pointerup',id,60,30);is(stops(),'lifted after that, he walked on');
+    calm();ev('pointerdown',++id,260,100);ev('pointerup',id,260,100);is([...st(3)].some(s=>s!=='free'),'a tap on the right did not strike');
+    calm();ev('pointerdown',++id,260,100);ev('pointermove',id,300,100);ev('pointerup',id,300,100);is(st(3).has('roll'),'a flick on the right did not roll');
+    calm();ev('pointerdown',++id,260,100);__pump(50);is(P.state==='charge','a thumb held still did not wind');ev('pointerup',id,260,100);is([...st(6)].some(s=>s!=='charge'&&s!=='free'),'let go, it did not loose');
+    for(const m of __nan())bad.push('NaN '+m);
+    return {bad,n};});
+  const e=await p.all();verdict('pad',r.bad.concat(e),r.n+' things asked of the controller and the thumbs');
+  await p.ctx.close();
+}
+
+/* ---- what is kept ---- */
+const KEYS=['bp_view','bp_sfx','bp_music','bp_defend_best','bonepath.loadout','bp_att','bp_pov','bp_lore','bp_menu','bp_lock','bp_perf','bp_tab_pause','bp_tab_shop'];
+const JUNK={empty:'',word:'gone',nul:'null',list:'[]',number:'7',string:'"x"',cut:'{"best":{"field"',
+  shape:{bp_view:'{"fov":"wide","sens":null,"res":9}',bp_defend_best:'{"round":"x","kills":null}','bonepath.loadout':'{"weapon":"gone","armour":"gone","charge":"gone","bowCharge":7,"katanaCharge":"gone"}',bp_att:'{"m4":"gone","nogun":3}',bp_lore:'{"met":null,"felled":null,"best":null}',bp_menu:'{"k":"gone","route":4}',bp_pov:'1',bp_perf:'1',bp_tab_pause:'"]',bp_tab_shop:'gone'},
+  half:{bp_lore:'{"best":{"field":null,"path":{},"ravine":7}}',bp_menu:'{"k":"house"}',bp_defend_best:'null',bp_view:'{"fov":1e9,"sens":-4}'}};
+async function saveBoot(put,mode){ // boot on this storage, look at the menu, begin, pause, end the run: the first complaint, or ''
+  let p;try{p=await open(F+(mode?'&mode='+mode:''),{stay:true,blind:true,init:s=>{if(!sessionStorage.put){sessionStorage.put=1;for(const k in s)localStorage.setItem(k,s[k]);}},arg:put});}catch(e){return String(e.message);}
+  const r=await p.pg.evaluate(()=>{const B=BP;try{for(const k of ['modePath','modeDefend','modeField']){const el=document.getElementById(k);if(!el.classList.contains('on'))__press(k);}
+      if(B.G.mode==='title'){const el=document.getElementById(B.DEF.on?'modeDefend':B.PATH.on?'modePath':'modeField');if(!el.classList.contains('on'))__press(el.id);if(B.G.mode==='title')__press('menuGo');}
+      __pump(40);if(B.G.mode!=='play')return 'never began (mode '+B.G.mode+')';
+      B.setPaused(true);__pump(6);if(!B.G.paused)return 'would not pause';B.setPaused(false);
+      const h=document.getElementById('hud').getBoundingClientRect();if(!isFinite(B.camera.fov)||B.camera.fov<20||B.camera.fov>130)return 'field of view '+B.camera.fov;
+      __key('KeyJ');__pump(40);__key('KeyJ',1);
+      B.endGame(true);__pump(5);const n=__nan();return n.length?'NaN '+n:'';}catch(e){return 'threw '+e.message;}});
+  const e=await p.all();await p.ctx.close();return r||e[0]||'';
+}
+async function checkSave(){
+  const bad=[];let n=0;
+  for(const j in JUNK){const v=JUNK[j],put={};for(const k of KEYS)if(typeof v==='string')put[k]=v;else if(v[k]!==undefined)put[k]=v[k];
+    n++;const m=await saveBoot(put,j==='half'?'path':'');if(!m)continue;
+    // which key it was
+    const who=[];if(bad.length<3)for(const k in put)if(who.length<2&&await saveBoot({[k]:put[k]},j==='half'?'path':''))who.push(k+'='+put[k].slice(0,44));
+    bad.push((who.join(' and ')||j+' in every key')+': '+m);}
+  // a save copied out and loaded back, on a phone that has forgotten everything
+  const rec={bp_view:'{"fov":81,"sens":1.4,"res":1}',bp_sfx:'0',bp_music:'0',bp_defend_best:'{"round":6,"kills":71}','bonepath.loadout':'{"weapon":"katana","armour":"thief","charge":"spin","bowCharge":"bomb","katanaCharge":"fowl","wandCharge":"volley","batCharge":"homerun"}',
+    bp_att:'{"m4":"acog"}',bp_lore:'{"met":{"hollow":1,"hollow · red":1},"felled":{"hollow":12},"best":{"path":{"hex":31,"marrow":1200,"secs":600,"won":false}}}',bp_menu:'{"k":"path","route":"ravines"}',bp_lock:'0',bp_pov:'0'};
+  const p=await open(F,{blind:true,init:s=>{if(!sessionStorage.put){sessionStorage.put=1;for(const k in s)localStorage.setItem(k,s[k]);}},arg:rec});
+  const r=await p.pg.evaluate(()=>{const bad=[],all=()=>{const o={};for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(!/^bp_tab_/.test(k))o[k]=localStorage.getItem(k);}return o;};
+    let code='';Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText:c=>{code=c;return Promise.resolve();}}});window.prompt=(m,c)=>{if(c)code=c;return code;};
+    const was=all();__press('btnSaveOut');if(!code)return ['nothing was copied'];
+    localStorage.clear();const keep=setTimeout;let re=0;window.setTimeout=(f,ms)=>{if(ms===900){re++;return 0;}return keep(f,ms);};
+    __press('btnSaveIn');const now=all();for(const k in was)if(k==='bp_lore'){const a=JSON.parse(was[k]),b=JSON.parse(now[k]||'{}');if(!b.felled||!(b.felled.hollow>=a.felled.hollow)||!b.best.path||b.best.path.hex!==31)bad.push('a save does not carry '+k);}
+      else if(now[k]!==was[k])bad.push('a save does not carry '+k);
+    if(!re)bad.push('the page was not reloaded onto it');
+    // and what is not a save changes nothing
+    for(const c of ['hello','BONEPATH1:','BONEPATH1:!!!!','BONEPATH1:'+btoa('null'),'BONEPATH1:'+btoa('[1]'),'BONEPATH1:'+btoa('{"other":"1","bp_x":5}')]){code=c;const b=JSON.stringify(all());__press('btnSaveIn');if(JSON.stringify(all())!==b)bad.push('"'+c+'" was written into the record');}
+    return bad;});
+  bad.push(...r,...await p.all());await p.ctx.close();
+  verdict('save',bad,n+' kinds of junk in '+KEYS.length+' keys each begin and end a run; a save goes out and comes back whole');
+}
+
+/* ---- the Mire ---- */
+async function checkMire(){
+  const p=await open('mode=defend&'+F);
+  const r=await p.pg.evaluate(()=>{const B=BP,P=B.player,G=B.G,D=B.DEF,bad=[],seen=[];
+    const go=n=>{for(let i=0;i<n;i++){P.hp=P.maxHp;P.hurtGrace=1;__pump(1);}};
+    const lights=__lights(),counts=[];
+    for(let r=1;r<=5;r++){
+      if(D.phase!=='lull'){bad.push('round '+r+' did not begin from a lull ('+D.phase+')');break;}
+      if(r===1){D.lullT=Math.min(D.lullT,1);go(90);}else{go(130);__tap('KeyE');go(5);}                     // the first comes of itself, the rest are called (the prompt is two seconds late on purpose)
+      if(D.round!==r||D.phase!=='wave'){bad.push('round '+r+' did not begin: '+D.round+' '+D.phase);break;}
+      if(D.toSpawn!==Math.min(42,6+3*r))bad.push('round '+r+' is '+D.toSpawn+' strong');D.toSpawn=5;
+      let k=0,came=0;for(;k<400&&D.phase==='wave';k++){D.spawnT=Math.min(D.spawnT,.2);go(20);for(const e of [...B.enemies])if(e.hp>0){came++;e.takeHit(1e6,1,P.x,P.z,1);}}
+      if(D.phase!=='tell'){bad.push('round '+r+': the wave never ended ('+D.toSpawn+' to come, '+B.defAlive()+' alive)');break;}
+      if(came<5)bad.push('round '+r+': only '+came+' came');
+      go(240);if(D.phase!=='boss'){bad.push('round '+r+': no boss ('+D.phase+')');break;}
+      seen.push(D.bossKind);const cut=B.CUT.on;if(!cut)bad.push(D.bossKind+' came with no introduction');
+      if(r===3)for(k=0;k<60&&B.CUT.on;k++)go(20);else{__tap('KeyJ');go(5);if(B.CUT.on)bad.push(D.bossKind+': a key did not end the introduction');go(120);}
+      if(B.CUT.on||document.body.classList.contains('cine'))bad.push(D.bossKind+': the introduction never ended');
+      for(k=0;k<200&&D.phase==='boss';k++){for(const e of [...B.enemies])if(e.hp>0&&!e.untouchable)e.takeHit(1e6,1,P.x,P.z,1);go(20);}
+      if(D.phase!=='lull'){bad.push('round '+r+': '+D.bossKind+' would not die');break;}
+      for(const m of __nan())bad.push('round '+r+' NaN '+m);
+      for(const e of [...B.enemies])if(e.hp>0)e.takeHit(1e6,1,P.x,P.z,1);go(r===1||r===5?500:30);counts.push(__count());}
+    if(new Set(seen).size!==5)bad.push('the five bosses were '+seen);
+    if(__lights()!==lights)bad.push('lights '+lights+' -> '+__lights());
+    if(counts.length>2){const a=counts[0],b=counts[counts.length-1];if(b.scene>a.scene+12)bad.push('the scene grew '+a.scene+' -> '+b.scene+' between rounds 1 and 5');}
+    // the shop: one of everything it will sell
+    const wall=B.HOUSE.segs[0];B.bashSeg(wall,3);const hurt=B.houseFrac();P.marrow=1e6;__press('shopBtn');
+    if(!D.shopOpen||!G.paused)bad.push('the shop did not open');else{const sold=[];
+      for(const k of B.shopItems().filter(q=>q.can&&q.price).map(q=>q.k)){const m=P.marrow;if(B.shopBuy(k)){sold.push(k);if(P.marrow>=m)bad.push(k+' was free');}else if(!/^mend/.test(k))bad.push('would not sell '+k);}
+      if(B.houseFrac()<=hurt)bad.push('the wall was not mended');if(sold.length<18)bad.push('only '+sold.length+' things sold');
+      for(const i of B.shopItems())if(!isFinite(i.price))bad.push(i.k+' costs '+i.price);
+      __press('shopClose');if(D.shopOpen||G.paused)bad.push('the shop would not close');}
+    // the house down, and then the end
+    if(D.phase!=='lull'){}else{__tap('KeyE');go(5);}
+    for(let k=0;k<40&&!D.houseGone;k++){for(const q of B.HOUSE.segs)if(q.hp>0)B.bashSeg(q,3);go(10);}
+    if(!D.houseGone||B.houseFrac()>0)bad.push('the house would not fall ('+B.houseFrac()+')');go(300);for(const m of __nan())bad.push('house down: NaN '+m);
+    P.hurtGrace=0;P.hp=1;P.state='free';P.takeHit(50,P.x+1,P.z,false,'blade');__pump(500);
+    if(G.mode!=='victory')bad.push('death did not end the Mire (mode '+G.mode+')');
+    const best=JSON.parse(localStorage.getItem('bp_defend_best')||'{}');if(best.round!==5&&best.round!==6)bad.push('the best round kept is '+best.round);
+    return {bad,seen,counts};});
+  const e=await p.all();verdict('mire',r.bad.concat(e),'five rounds held ('+r.seen.join(', ')+'), the shop bought out, the house down, the best round kept');
+  await p.ctx.close();
+}
+
+/* ---- the sky, the hour, the picture, the two views ---- */
+async function checkSky(){
+  const p=await open(F,{vw:640,vh:432});
+  const r=await p.pg.evaluate(()=>{const B=BP,P=B.player,bad=[],R=B._renderer,$=i=>document.getElementById(i).textContent;__draw(1);
+    B.setPaused(true);__pump(5);
+    const names={},progs=()=>R.info.programs.length;let n=0;const lights=__lights();
+    const live=k=>{B.setPaused(false);for(let i=0;i<k;i++){P.hp=P.maxHp;P.hurtGrace=1;__draw(i%10?0:1);__pump(1);}__draw(1);B.setPaused(true);};
+    const tour=()=>{const w0=B.RUN.weather;do{const l=$('selWeather');if(names[l]&&names[l]!==B.RUN.weather)bad.push('the pause screen calls both '+names[l]+' and '+B.RUN.weather+' "'+l+'"');names[l]=B.RUN.weather;
+          live(40);for(const m of __nan())bad.push(B.RUN.weather+' NaN '+m);B.cycleField('weather',1);n++;}while(B.RUN.weather!==w0&&n<60);
+        const h0=B.RUN.time;do{live(20);B.cycleField('hour',1);n++;}while(B.RUN.time!==h0&&n<60);
+        const c=R.domElement,hs=[];for(let i=0;i<3;i++){hs.push(c.height);B.cycleLoadout('res',1);__pump(5);}if(hs.join()!=='216,324,432')bad.push('the pictures are '+hs+' lines');
+        B.cycleLoadout('pov',1);live(20);B.cycleLoadout('pov',1);live(20);return progs();};
+    const a=tour(),b=tour();if(b>a)bad.push('a second tour compiled '+(b-a)+' more shaders');if(__lights()!==lights)bad.push('lights '+lights+' -> '+__lights());
+    // the hour turning by itself, blended, as the path turns it
+    B.setPaused(false);const t0=B.RUN.time;B.xfStart&&B.turnDay&&B.turnDay();__pump(600);
+    // is there a picture at all: not one flat colour
+    B.renderFrame();const g=R.getContext(),w=c=>c,W=R.domElement.width,H=R.domElement.height,px=new Uint8Array(W*H*4);g.readPixels(0,0,W,H,g.RGBA,g.UNSIGNED_BYTE,px);
+    const S=new Set();for(let i=0;i<px.length;i+=404)S.add(px[i]>>3<<10|px[i+1]>>3<<5|px[i+2]>>3);if(S.size<12)bad.push('the picture is '+S.size+' colours');
+    return {bad,n,a,b};});
+  const e=await p.all();verdict('sky',r.bad.concat(e),r.n+' changes of weather and hour, three pictures, two views; '+r.a+' programs, then '+r.b);
+  await p.ctx.close();
+}
+
+(async()=>{
+  if(!fs.existsSync(FILE)){console.error('no such file '+FILE);process.exit(2);}
+  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,death:checkDeath,pad:checkPad,save:checkSave,mire:checkMire,sky:checkSky};
+  for(const w of RUN){const t=Date.now();console.log('\n['+w+']');
+    try{await D[w]();}catch(e){fail(w,'harness: '+String(e&&e.message||e).split('\n').slice(0,2).join(' '));}
+    console.log('  ('+((Date.now()-t)/1000).toFixed(0)+'s)');}
+  if(browser)await browser.close();
+  console.log('\n'+(fails.length?fails.length+' FAILED':'all passed')+' in '+((Date.now()-t0)/1000).toFixed(0)+'s');
+  for(const f of fails)console.log('  - '+f);
+  process.exit(fails.length?1:0);
+})();

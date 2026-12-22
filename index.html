@@ -547,7 +547,7 @@
 
 <div id="controls">
   <div id="stickBase"></div><div id="stickNub"></div>
-  <div id="swipeHint">tap &mdash; strike &nbsp; hold still, release &mdash; charged attack &nbsp; flick &mdash; roll<br>stick far &mdash; sprint (tap mid-sprint: running thrust) &nbsp; hold &amp; drag &mdash; camera<br>a stunned foe with the blade mark: tap &mdash; finish it</div>
+  <div id="swipeHint"></div>
   <div id="fpsCtl">
     <div class="btn" id="fbFireL"><span class="g">&#9678;</span></div>
     <div class="btn" id="fbFireR"><span class="g">&#9678;</span></div>
@@ -811,6 +811,7 @@ var THREE=(()=>{var Ka=Object.defineProperty;var wp=Object.getOwnPropertyDescrip
    the version, updates ............... "THE VERSION", BP_MAJOR, BP_BUILD, "CHECK FOR UPDATES", checkUpdate
    grain overlay ...................... "grain overlay"
    the codex .......................... "THE CODEX", CODEX_CATS, codexShow
+   the first lessons .................. "THE FIRST LESSONS", HINTS, hintTick
    boot and the main loop ............. begin, setAutoLock, frame
    the pause .......................... setPaused, panelTab
    test handle ........................ window.BP (BP._reg counts the registries)
@@ -4362,7 +4363,7 @@ const Input=(()=>{
     st.firePressed=false;st.adsTap=false;st.adsRelease=false;st.reloadPressed=false;st.swapPressed=false;st.zoomPressed=false;st.pickGun=-1;
     st.camDX=0;st.camDY=0;st.anyPressed=false;
   }
-  return {st,poll,consume,releaseAll,freeMouse,setFps,setBlade,pad,rumble};
+  return {st,poll,consume,releaseAll,freeMouse,setFps,setBlade,pad,rumble,padLive:()=>PAD.live};
 })();
 const IN=Input.st;
 /* ---------------- level geometry & walkable space ----------------
@@ -14333,7 +14334,7 @@ const player={
         const fx=Math.sin(this.facing),fz=Math.cos(this.facing),gx=this.x+fx*1.2,gz=this.z+fz*1.2,gy=heightAt(gx,gz);
         AudioSys.quake();G.camShake=Math.max(G.camShake,.7);G.hitstop=Math.max(G.hitstop,.06);G.vibr([60,30,90]);
         clashSparks(gx,gy+.1,gz,14);boneBurst(gx,gy+.1,gz,0x4a463a,12,2.4);
-        const dmg=(this.chargeFull?30:24)*(this.weapon()==='sword'?1.25:1);
+        const dmg=(this.chargeFull?54:43)*(this.weapon()==='sword'?1.25:1);   // (one front's worth, now that only one lands)
         const met=new Set();[0,-.42,.42].forEach((a,i)=>groundWave(gx,gz,this.facing+a,dmg,i*.05,met));   // three, fanned: one straight, one to either side — and a body is thrown by ONE of them: near the blade all three overlapped, and three blows a cast held the Warden down till he died
       }
       if(p>=1)this.state='free';
@@ -22693,7 +22694,6 @@ function setPov(on){
     const P=player;
     if(!BODY_STATES.includes(P.state)){
       P.state='free';P.t=0;G.slowMo=1;P.dropThrown();dropBubbles();}
-    $('swipeHint').style.opacity=0;
     camera.rotation.order='YXZ';FPS.pitch=0;
   }else{
     if(FPS.vm)FPS.vm.visible=false;
@@ -23361,6 +23361,27 @@ function codexOpen(){
 function codexExit(){gotoMode('');}
 
 /* ---------------- boot & main loop ---------------- */
+/* THE FIRST LESSONS. What he can do, two or three lines at a time, in the
+   words of whatever is in the player's hands; each line goes once the thing
+   is DONE, and the next comes up in its place. (It was one block, and the
+   first tap put it out for good, before a roll or a charge had been read.)
+   What is learned stays learned (`bp_hints`), and two minutes of any one
+   run is long enough to be told. */
+const HINTS=[['tap','tap \u2014 strike','J \u2014 strike','R1 \u2014 strike'],['roll','flick \u2014 roll','K \u2014 roll','circle \u2014 roll'],
+  ['charge','hold still, let go \u2014 charged attack','hold L, let go \u2014 charged attack','hold R2, let go \u2014 charged attack'],
+  ['sprint','push the stick far \u2014 sprint','hold R \u2014 sprint','push the stick far \u2014 sprint'],
+  ['look','hold & drag \u2014 look around','Z / C \u2014 look around','right stick \u2014 look around'],
+  ['finish','the blade mark on a stunned foe: tap \u2014 finish it','the blade mark on a stunned foe: J \u2014 finish it','the blade mark on a stunned foe: R1 \u2014 finish it']];
+const HINT={t:0,s:null,done:(()=>{try{return new Set((localStorage.getItem('bp_hints')||'').split(','));}catch(e){return new Set();}})(),keys:!!(window.matchMedia&&matchMedia('(hover:hover) and (pointer:fine)').matches)};
+function hintDid(k){if(HINT.done.has(k))return;HINT.done.add(k);try{localStorage.setItem('bp_hints',HINTS.map(h=>h[0]).filter(h=>HINT.done.has(h)).join(','));}catch(e){}}
+function hintTick(dt){
+  const P=player,sw=IN.swipe,el=$('swipeHint');HINT.t+=dt;
+  if(sw&&sw.kind==='atk')hintDid('tap');if(P.state==='roll')hintDid('roll');if(P.state==='charge')hintDid('charge');
+  if(P.sprinting)hintDid('sprint');if(P.state==='execute')hintDid('finish');
+  if(IN.camDX&&!G.lockTarget)HINT.look=(HINT.look||0)+Math.abs(IN.camDX);if(HINT.look>60)hintDid('look');
+  const by=Input.padLive()?3:HINT.keys?2:1,list=FPS.on||CODEX.on||HINT.t>120?[]:HINTS.filter(h=>!HINT.done.has(h[0])).slice(0,3),s=list.map(h=>h[by]).join('\n');
+  if(s!==HINT.s){HINT.s=s;el.style.opacity=s?1:0;if(s)el.innerText=s;}
+}
 function begin(){
   if(G.mode!=='title')return;
   AudioSys.start();AudioSys.layersStart();   // no theme: wind, the three layers, and the Warden's drone
@@ -23881,7 +23902,7 @@ function frame(now){
     updateShells(wdt);updateMagDrops(wdt);                     // the brass and the magazines, still falling — they do not care that you died
     updateMarrow(wdt);                                         // and the marrow in the air, or lying where it fell
     if(G.mode==='play'){
-      if(IN.swipe)$('swipeHint').style.opacity=0;
+      hintTick(wdt);
       if(CODEX.on)codexTick(wdt);                              // (the codex holds the input: see THE CODEX)
       if(!CODEX.on||CODEX.hero)player.update(wdt);
       syncGunUi();
