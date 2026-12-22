@@ -12484,7 +12484,217 @@ function dressOg(rig,o){
 
 
 /* ---- THE WIZARD ---- */
+/* A robe, a cowl and a cloak, and one draw a joint: every part of him is
+   lofted by hand into one un-textured, vertex-coloured mesh per joint
+   (bright cloth under a dark texture reads black), the light and the dirt
+   painted into the vertices. The robe from the belt down and the cloak are
+   `makeCloth`'s own sheets; only the drawing of them is new: pleated,
+   faceted, cut with a hem, and both faces in one mesh, so the cloak's gold
+   is a colour and not a second draw. */
+const WIZ={robe:0x6d6c89,robeD:0x4c4a68,hood:0x444361,hoodD:0x2b2a40,hoodL:0x565476,gold:0xb57c30,goldD:0x744a1c,linen:0xaaa088,linenD:0x71675a,
+  rope:0xa58d5c,ropeD:0x6a5434,book:0x74302a,bookD:0x4a1e1a,page:0xb0a488,boot:0x5a4232,bootD:0x33241c,hose:0x33324a,void:0x020203};
+/* a small sewing box: rings of points, bottom to top, wound the way `loft`
+   winds them, a colour on every ring (or every point of it) */
+function wizKit(){
+  const pos=[],col=[];let sd=9173;const rnd01=()=>(sd=(Math.imul(sd,1664525)+1013904223)>>>0)/4294967296,cc={};
+  const C=(hex,k)=>{const c=cc[hex]||(cc[hex]=new THREE.Color(hex).convertSRGBToLinear());k=k===undefined?1:k*k;return [c.r*k,c.g*k,c.b*k];};   // (k as the eye has it)
+  const tri=(a,b,c,ca,cb,cd)=>{const j=1+(rnd01()*2-1)*.07;pos.push(a[0],a[1],a[2],b[0],b[1],b[2],c[0],c[1],c[2]);
+    for(const q of[ca,cb,cd])col.push(q[0]*j,q[1]*j,q[2]*j);};
+  const quad=(a,b,c,d,ca,cb,cd,ce)=>{tri(a,b,c,ca,cb||ca,cd||ca);tri(a,c,d,ca,cd||ca,ce||ca);};
+  const at=(q,j)=>Array.isArray(q[0])?q[j]:q;
+  // rows=[[points,colour]...]; opt.skip(i,j) leaves a face out, opt.inside turns it over, lo/hi close the ends
+  const tube=(rows,opt)=>{opt=opt||{};
+    for(let i=0;i<rows.length-1;i++){const A=rows[i][0],B=rows[i+1][0],ca=rows[i][2]||rows[i][1],cb=rows[i+1][1],n=A.length;
+      for(let j=0;j<n;j++){if(opt.skip&&opt.skip(i,j))continue;const k=(j+1)%n;
+        if(opt.inside)quad(A[j],A[k],B[k],B[j],at(ca,j),at(ca,k),at(cb,k),at(cb,j));
+        else quad(A[j],B[j],B[k],A[k],at(ca,j),at(cb,j),at(cb,k),at(ca,k));}}
+    const cap=(R,up)=>{const P=R[0],n=P.length,m=[0,0,0];for(const p of P)for(let i=0;i<3;i++)m[i]+=p[i]/n;const c=up?R[1]:(R[2]||R[1]);
+      for(let j=0;j<n;j++){const k=(j+1)%n;if(up)tri(P[j],m,P[k],at(c,j),at(c,j),at(c,k));else tri(P[j],P[k],m,at(c,j),at(c,k),at(c,j));}};
+    if(opt.lo)cap(rows[0],false);if(opt.hi)cap(rows[rows.length-1],true);};
+  // a box, turned and set down: x y z its middle
+  const box=(w,h,d,x,y,z,c,rx,ry,rz,cLo)=>{const e=new THREE.Object3D(),v=new THREE.Vector3();e.rotation.set(rx||0,ry||0,rz||0);
+    const p=(a,b,q)=>{v.set(a*w/2,b*h/2,q*d/2).applyQuaternion(e.quaternion);return [v.x+x,v.y+y,v.z+z];},l=cLo||c;
+    const f=(a,b,q,r,ca,cb)=>quad(a,b,q,r,ca,cb,cb,ca);
+    for(const[a,b]of[[[-1,1],[1,1]],[[1,1],[1,-1]],[[1,-1],[-1,-1]],[[-1,-1],[-1,1]]])f(p(a[0],-1,a[1]),p(b[0],-1,b[1]),p(b[0],1,b[1]),p(a[0],1,a[1]),l,c);
+    quad(p(-1,1,1),p(1,1,1),p(1,1,-1),p(-1,1,-1),c);quad(p(-1,-1,-1),p(1,-1,-1),p(1,-1,1),p(-1,-1,1),l);};
+  const done=(fleck)=>{const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.computeVertexNormals();
+    if(fleck)g.boundingBox=new THREE.Box3(new THREE.Vector3(fleck[0],fleck[1],fleck[2]),new THREE.Vector3(fleck[3],fleck[4],fleck[5]));   // (where a patch of snow may lie: see dressSnow)
+    return g;};
+  return {C,tri,quad,tube,box,done};}
+/* the parts, cut once and kept: he is remade on every change of loadout */
+function wizParts(s,L,AL){
+  const memo=wizParts.memo||(wizParts.memo=new Map()),key=[s,L,AL].join('|');if(memo.has(key))return memo.get(key);
+  const W=WIZ,out={};
+  const R=(n,rx,rz,y,o)=>ring(n,rx*s,rz*s,y*s,Object.assign({},o,o&&{dx:(o.dx||0)*s,dz:(o.dz||0)*s}));
+  // ---- the cowl: one skin from the collar over the crown and out along the point, open at the face
+  {const K=wizKit(),C=K.C,A=[48,90,132,168,204,237,270,303,336,12].map(a=>a*Math.PI/180);
+    // each ring: middle (y,z), half-width, front and back reach, the lean of the ring, the brow's own lift
+    const H=(y,z,rx,zf,zb,lean,brow)=>A.map((a,j)=>{const c=Math.cos(a),q=Math.sin(a),r=q>0?zf:zb,b=j===1?(brow||[0,0]):[0,0];
+      const v=q*r;return [c*rx*s,(y+v*Math.sin(lean||0)+b[0])*s,(z+v*Math.cos(lean||0)+b[1])*s];});
+    // (the folds: a column in a fold is drawn in and darkened, one on a ridge stands out; deep at the neck, gone by the crown)
+    const F=[0,0,0,.05,-.07,.06,-.05,.06,-.07,.05],fold=(P,k)=>P.map((p,j)=>[p[0]*(1+F[j]*k),p[1],p[2]*(1+F[j]*k)]);
+    const sh=(hex,k,f)=>A.map((a,j)=>C(hex,k*(1+F[j]*2.6*(f===undefined?.6:f))*(j===0||j===2?1.1:1)));
+    const rows=[[fold(H(-.1,-.03,.235,.17,.225),2),sh(W.hoodD,.95,1.6)],[fold(H(.035,-.015,.185,.155,.19),1.7),sh(W.hood,.8,1.5)],[fold(H(.135,-.005,.18,.175,.19),1),sh(W.hood,.96,1)],
+      [fold(H(.24,0,.176,.185,.195),.7),sh(W.hood,1.06)],[H(.325,-.01,.15,.185,.185,0,[-.03,.03]),sh(W.hoodL,.94)],[H(.405,-.045,.108,.125,.15,.2),sh(W.hoodL,1.02)],
+      [H(.485,-.1,.074,.077,.09,.6),sh(W.hoodL,.9)],[H(.56,-.165,.054,.05,.056,.8),sh(W.hood,1.1)],[H(.6,-.25,.041,.04,.038,1.25),sh(W.hood,1.04)],
+      [H(.575,-.35,.031,.028,.028,1.85),sh(W.hood,.9)],[H(.49,-.455,.005,.005,.005,2.2),sh(W.hoodD,1)]];
+    K.tube(rows,{skip:(i,j)=>i>=1&&i<=3&&j<2,hi:true});
+    // the hem of it round the face, turned in, and past that nothing at all
+    const lip=[[1,0],[2,0],[3,0],[4,0],[4,1],[4,2],[3,2],[2,2],[1,2],[1,1]].map(([i,j])=>rows[i][0][j]),n=lip.length;
+    const cy=.19*s,sc=(p,k,dz)=>[p[0]*k,cy+(p[1]-cy)*k,p[2]+dz*s],mid=[0,cy,.04*s];
+    const edge=C(W.hoodL,1.12),dk=C(W.hoodD,.42),vd=C(W.void);
+    for(let i=0;i<n;i++){const a=lip[i],b=lip[(i+1)%n],a1=sc(a,.9,.012),b1=sc(b,.9,.012),a2=sc(a,.74,-.07),b2=sc(b,.74,-.07);
+      K.quad(a,b,b1,a1,edge);K.quad(a1,b1,b2,a2,dk,dk,vd,vd);K.tri(a2,b2,mid,vd,vd,vd);}
+    out.head=K.done([-.09*s,.3*s,-.12*s,.09*s,.42*s,.04*s]);}
+  // ---- the breast of the robe, crossed over and bound in gold; the mantle over the shoulders, its hem cut in points
+  {const K=wizKit(),C=K.C,B={asym:[1,.86]};
+    K.tube([[R(10,.17,.14,-.1,B),C(W.robeD,.5)],[R(10,.195,.155,.0,B),C(W.robeD,.7)],[R(10,.232,.185,.12,B),C(W.robe,.9)],[R(10,.275,.21,.29,B),C(W.robe,1)],
+      [R(10,.25,.185,.44,B),C(W.robeD,.7)],[R(10,.12,.1,.6,B),C(W.hoodD,.6)]],{lo:true,hi:true});
+    K.box(.04*s,.46*s,.02*s,.0,.2*s,.202*s,C(W.gold,1),-.12,0,.42,C(W.goldD,1));                    // the crossed edge
+    const N=16,hem=(rx,rz,y,o)=>R(N,rx,rz,y,Object.assign({phase:Math.PI/2,yf:(i,c,q)=>((i&1?-.052:0)+c*c*.05-(q<0?.035:.02)*Math.abs(q))*s,asym:[.95,1]},o));
+    const pl=(hex,k)=>Array.from({length:N},(_,i)=>C(hex,k*(i&1?1.12:.86)));
+    K.tube([[hem(.405,.285,.365),pl(W.gold,.9)],[hem(.405,.283,.392),pl(W.gold,1),pl(W.hood,.8)],[R(N,.385,.262,.475,{phase:Math.PI/2,asym:[.95,1]}),pl(W.hood,1.04)],
+      [R(N,.27,.205,.575,{phase:Math.PI/2}),pl(W.hood,1.1)],[R(N,.17,.15,.635,{phase:Math.PI/2}),pl(W.hoodD,.95)],[R(N,.13,.12,.6,{phase:Math.PI/2}),C(W.void)]]);
+    K.tube([[hem(.4,.28,.365),C(W.goldD,.6)],[R(N,.25,.19,.5,{phase:Math.PI/2}),C(W.hoodD,.3)]],{inside:true});
+    out.torso=K.done([-.3*s,.44*s,-.2*s,.3*s,.56*s,.14*s]);}
+  // ---- the hips: dark under the robe; the rope twice round, its knot and two tails; the book on its strap
+  {const K=wizKit(),C=K.C;
+    K.tube([[R(8,.12,.1,-.2),C(W.hose,.6)],[R(8,.165,.12,-.08),C(W.hose,.8)],[R(8,.15,.11,.06),C(W.hose,.7)]],{lo:true,hi:true});
+    for(const[y,t]of[[.045,.4],[.092,0]]){const a=(r,z,dy)=>R(10,r,z,y+dy,{phase:t,asym:[1,.92],yf:(i)=>(i&1?.007:-.007)*s});
+      K.tube([[a(.215,.175,-.024),C(W.ropeD,.8)],[a(.243,.2,-.004),C(W.rope,1)],[a(.238,.196,.014),C(W.rope,1.04)],[a(.205,.165,.024),C(W.ropeD,.9)]]);}
+    K.box(.075*s,.085*s,.055*s,.075*s,.065*s,.215*s,C(W.rope,1.05),0,0,.3,C(W.ropeD,1));
+    K.box(.026*s,.3*s,.026*s,.055*s,-.1*s,.262*s,C(W.rope,1),-.16,0,-.05,C(W.rope,.8));K.box(.05*s,.075*s,.05*s,.047*s,-.265*s,.29*s,C(W.rope,1.08),-.16,0,-.05,C(W.ropeD,1));
+    K.box(.026*s,.2*s,.026*s,.112*s,-.05*s,.248*s,C(W.rope,.92),-.16,0,.1,C(W.rope,.72));K.box(.05*s,.07*s,.05*s,.122*s,-.17*s,.27*s,C(W.rope,1),-.16,0,.1,C(W.ropeD,1));
+    // the book hangs off the hip on the sword arm's side, below the hand: boards, the pages between, a clasp
+    const bx=-.33*s,by=-.36*s;
+    K.box(.02*s,.27*s,.035*s,-.285*s,-.09*s,.02*s,C(W.bootD,1),0,0,-.28);
+    for(const d of[-1,1])K.box(.016*s,.21*s,.17*s,bx+d*.034*s,by,.02*s,C(W.book,d<0?1.1:.9),0,0,-.06,C(W.bookD,1));
+    K.box(.055*s,.185*s,.15*s,bx,by,.014*s,C(W.page,1),0,0,-.06,C(W.page,.7));K.box(.09*s,.05*s,.03*s,bx,by+.01*s,.1*s,C(W.gold,1.05),0,0,-.06);
+    K.box(.02*s,.21*s,.022*s,bx-.036*s,by,-.045*s,C(W.gold,.9),0,0,-.06,C(W.goldD,1));
+    out.body=K.done();}
+  // ---- the arm: a full sleeve, drawn in at the shoulder under the mantle's colour
+  {const K=wizKit(),C=K.C;
+    K.tube([[R(8,.09,.09,-.37*AL),C(W.robeD,.55)],[R(8,.115,.115,-.27*AL),C(W.robeD,.95)],[R(8,.118,.118,-.13*AL),C(W.robe,.95)],[R(8,.13,.135,-.05),C(W.robe,.72),C(W.hood,.8)],
+      [R(8,.128,.135,.03),C(W.hood,1)],[R(8,.075,.08,.095),C(W.hood,1.12)]],{lo:true,hi:true});
+    out.arm=K.done([-.09*s,0,-.09*s,.09*s,.08*s,.09*s]);}
+  // ---- the forearm: the sleeve's mouth, hung long behind so it falls when the arm comes up; linen wound to the knuckles
+  {const K=wizKit(),C=K.C,n=8,bell=(r,rz,y,dz,drop)=>R(n,r,rz,y,{dz,yf:(i,c,q)=>(q<0?q*drop:q*drop*.28)*s});
+    const sh=(hex,k)=>Array.from({length:n},(_,i)=>C(hex,k*(i&1?1.07:.92)));
+    const e1=bell(.142,.17,-.2,-.05,.13),e2=bell(.15,.18,-.226,-.054,.14),wr=[];
+    K.tube([[e2,sh(W.gold,1.02)],[e1,sh(W.gold,1),sh(W.robe,.86)],[bell(.13,.145,-.1,-.026,.05),sh(W.robe,1)],[bell(.117,.12,0,-.004,0),sh(W.robe,.96)],[R(n,.075,.075,.085),C(W.robeD,.9)]],{hi:true});
+    K.tube([[e2,C(W.goldD,.85)],[bell(.13,.15,-.17,-.045,.1),C(W.goldD,.6),C(W.hoodD,.4)],[R(n,.05,.05,-.06),C(W.void)]],{inside:true});
+    let y=-.315;for(let i=0;i<5;i++){const r=.047+i*.0035,k=i%2?.86:1;                                // the winding: each turn laps the last
+      wr.push([R(6,r+.011,r+.011,y),C(W.linenD,.72)],[R(6,r+.009,r+.009,y+.034),C(W.linen,k)]);y+=.034;}
+    K.tube(wr,{hi:true});
+    // the fist: a palm in linen, the fingers bare of it, a thumb across
+    K.tube([[R(6,.03,.036,-.415,{dz:.012}),C(W.bootD,.9)],[R(6,.052,.056,-.385,{dz:.008}),C(W.boot,.95)],[R(6,.056,.06,-.35,{dz:.004}),C(W.boot,1.1),C(W.linen,.92)],[R(6,.05,.052,-.31),C(W.linenD,.9)]],{lo:true});
+    K.box(.03*s,.07*s,.035*s,0,-.355*s,.066*s,C(W.linen,.9),.35,0,0,C(W.boot,1.1));
+    out.fore=K.done();}
+  // ---- hose to the knee, a soft boot with a cuff and a toe that turns up
+  {const K=wizKit(),C=K.C;
+    K.tube([[R(6,.072,.072,-.41*L),C(W.hose,.7)],[R(6,.086,.09,-.2*L),C(W.hose,.9)],[R(6,.07,.085,.0),C(W.hose,.6)]],{lo:true,hi:true});out.leg=K.done();}
+  {const K=wizKit(),C=K.C,Y=(y)=>y*L,ft=(rx,rz,y,dz)=>R(8,rx,rz,y,{dz});
+    K.tube([[ft(.066,.066,Y(-.2),0),C(W.boot,.8)],[ft(.078,.078,Y(-.1),0),C(W.hose,.9)],[ft(.074,.074,.02,0),C(W.hose,.8)],[ft(.04,.04,.07,0),C(W.hose,.7)]],{hi:true});
+    K.tube([[ft(.08,.08,Y(-.235),0),C(W.bootD,1)],[ft(.096,.096,Y(-.185),0),C(W.boot,1.35)],[ft(.07,.07,Y(-.175),0),C(W.bootD,.6)]]);
+    K.tube([[ft(.068,.115,-.548,.045),C(W.bootD,.8)],[ft(.078,.13,-.515,.05),C(W.boot,.9)],[ft(.07,.095,-.455,.02),C(W.boot,1.12)],[ft(.062,.064,Y(-.33),0),C(W.boot,1)],[ft(.07,.07,Y(-.22),0),C(W.boot,.85)]],{lo:true});
+    const t=(z,y,r)=>[[r*s,(y-r*.4)*s,z*s],[0,(y+r*.9)*s,z*s],[-r*s,(y-r*.4)*s,z*s]],a=t(.15,-.525,.045),b=t(.235,-.512,.024),q=[0,-.462*s,.275*s],c1=C(W.boot,1.05),c2=C(W.boot,.9);
+    for(let i=0;i<3;i++){const k=(i+1)%3;K.quad(a[k],a[i],b[i],b[k],c2,c2,c1,c1);K.tri(b[k],b[i],q,c1,c1,c1);}
+    out.knee=K.done();}
+  memo.set(key,out);return out;}
+/* THE SHEET AS DRAWN. The stitches are `stepSheet`'s; the cloth on them is
+   cut finer than they are: `rf` and `cf` say where its rows and columns
+   fall between the stitches, `lift` how far a column stands off the sheet
+   (a pleat), `paint(face,i,j,row,col)` a corner's colour in quad i,j;
+   the inside is drawn from row `from` down. Both faces are in the one
+   un-indexed mesh. `stepSheet` ends by asking the geometry for its
+   normals, which is when this is written. */
+function wizSheet(rig,cl,cfg){
+  const {R,C,rf,cf,lift,paint,mat:m,py,from,tame}=cfg,nr=rf.length,nc=cf.length,src=cl.geo.attributes.position,s=cl.s;
+  const g=new THREE.BufferGeometry(),N=(nr*2-2-from)*(nc-1)*6,P=new Float32Array(N*3),Q=new Float32Array(N*3),K=new Float32Array(N*3),IX=new Int32Array(N);
+  let w=0;const col=new THREE.Color();let sd=4099;const rn=()=>(sd=(Math.imul(sd,1664525)+1013904223)>>>0)/4294967296;
+  for(let f=0;f<2;f++)for(let i=f?from:0;i<nr-1;i++)for(let j=0;j<nc-1;j++){
+    const a=i*nc+j,b=a+1,c=a+nc,d=c+1,o=f?[a,c,b,b,c,d]:[a,b,c,b,d,c];
+    for(let k=0;k<6;k++){if(k%3===0)var jt=1+(rn()*2-1)*.05;const v=o[k],r=(v/nc)|0,q=v%nc,[hex,kk]=paint(f,i,j,r,q);
+      col.setHex(hex).convertSRGBToLinear().multiplyScalar(kk*kk*jt);IX[w]=v;K[w*3]=col.r;K[w*3+1]=col.g;K[w*3+2]=col.b;w++;}}
+  g.setAttribute('position',new THREE.BufferAttribute(P,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('normal',new THREE.BufferAttribute(Q,3).setUsage(THREE.DynamicDrawUsage));
+  g.setAttribute('color',new THREE.BufferAttribute(K,3));
+  const me=new THREE.Mesh(g,m);me.frustumCulled=false;me.position.y=py;rig.root.add(me);dressWizard.worn.push(g);
+  const V=new Float32Array(nr*nc*3),S=src.array;
+  cl.geo.computeVertexNormals=()=>{if(tame)tame();
+    for(let i=0;i<nr;i++){const r=Math.min(R-2,rf[i]|0),tr=rf[i]-r;
+      for(let j=0;j<nc;j++){const c=Math.min(C-2,cf[j]|0),tc=cf[j]-c,a=(r*C+c)*3,b=a+3,d=a+C*3,e=d+3,o=(i*nc+j)*3;
+        for(let k=0;k<3;k++)V[o+k]=(S[a+k]*(1-tc)+S[b+k]*tc)*(1-tr)+(S[d+k]*(1-tc)+S[e+k]*tc)*tr;
+        const h=lift(i,j);if(h){const ux=S[b]-S[a]+S[e]-S[d],uy=S[b+1]-S[a+1]+S[e+1]-S[d+1],uz=S[b+2]-S[a+2]+S[e+2]-S[d+2],
+            vx=S[d]-S[a]+S[e]-S[b],vy=S[d+1]-S[a+1]+S[e+1]-S[b+1],vz=S[d+2]-S[a+2]+S[e+2]-S[b+2];
+          const nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx,l=h*s/(Math.hypot(nx,ny,nz)||1);V[o]+=nx*l;V[o+1]+=ny*l;V[o+2]+=nz*l;}}}
+    for(let i=0;i<N;i+=3){const a=IX[i]*3,b=IX[i+1]*3,c=IX[i+2]*3,ax=V[a],ay=V[a+1],az=V[a+2],ux=V[b]-ax,uy=V[b+1]-ay,uz=V[b+2]-az,vx=V[c]-ax,vy=V[c+1]-ay,vz=V[c+2]-az;
+      let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=1/(Math.hypot(nx,ny,nz)||1);nx*=l;ny*=l;nz*=l;
+      const o=i*3;P[o]=ax;P[o+1]=ay-py;P[o+2]=az;P[o+3]=V[b];P[o+4]=V[b+1]-py;P[o+5]=V[b+2];P[o+6]=V[c];P[o+7]=V[c+1]-py;P[o+8]=V[c+2];
+      for(let k=0;k<9;k+=3){Q[o+k]=nx;Q[o+k+1]=ny;Q[o+k+2]=nz;}}
+    g.attributes.position.needsUpdate=g.attributes.normal.needsUpdate=true;};
+  return me;}
 function dressWizard(rig,o){
+  const s=rig.s,AL=rig.AL||1,L=rig.L||1,W=WIZ,body=rig.body,torso=rig.torso;
+  for(const k of['head','torso','body','armR','armL','foreR','foreL','legR','legL','kneeR','kneeL'])
+    for(const c of rig[k].children.slice())if(c.isMesh&&c!==rig.saya)rig[k].remove(c);
+  const dropSheets=()=>{for(const c of rig.root.children.slice())if(c.isMesh&&c!==rig.shade&&rig.cloths.some(q=>q.geo===c.geometry))rig.root.remove(c);};
+  dropSheets();rig.cloths=[];
+  for(const g of dressWizard.worn||[])g.dispose();                 // (the last robe's sheets: he is remade at every change of loadout)
+  dressWizard.worn=[];
+  const m=flatMat(0xffffff),G=wizParts(s,L,AL),put=(k,g)=>rig[k].add(new THREE.Mesh(g,m));
+  put('head',G.head);put('torso',G.torso);put('body',G.body);
+  for(const k of['R','L']){put('arm'+k,G.arm);put('fore'+k,G.fore);put('leg'+k,G.leg);put('knee'+k,G.knee);}
+  const V3=(x,y,z)=>new THREE.Vector3(x*s,y*s,z*s);
+  // ---- the robe below the belt: one sheet right round him, sewn to itself behind the seam
+  const legS=[];for(const[hip,kn]of[[rig.legR,rig.kneeR],[rig.legL,rig.kneeL]])
+    legS.push({g:hip,at:V3(0,-.12*L,0),r:.16*s},{g:hip,at:V3(0,-.27*L,0),r:.14*s},{g:kn,at:V3(0,0,0),r:.135*s},{g:kn,at:V3(0,-.13*L,0),r:.13*s},{g:kn,at:V3(0,-.27*L,0),r:.125*s});
+  const RR=7,RC=13,LEN=.86;
+  const skirt=o.makeCloth({parent:body,ROWS:RR,COLS:RC,mat:o.torsoMat,
+    rest:(r,c)=>{const t=r/(RR-1),a=-Math.PI/2+(c%(RC-1))/(RC-1)*TAU,q=Math.sin(a),e=Math.pow(t,.8);
+      return V3(Math.cos(a)*(.215+.16*e),.065-t*LEN,q*((q>0?.165:.155)+.19*e));},
+    spheres:[{g:body,at:V3(.08,-.1,0),r:.19*s},{g:body,at:V3(-.08,-.1,0),r:.19*s},...legS]});
+  for(let r=1;r<RR;r++)skirt.C.push({a:r*RC,b:r*RC+RC-1,d:0,k:1});
+  dropSheets();
+  /* and it is kept a robe. Left to the stitches alone, two rolls in four
+     left it wound up round his waist for good, one side of the hem gone
+     across to the other between his knees. So in the hips' own frame each
+     gore keeps to its side of him, the hem cannot ride above the thigh,
+     and a faint pull brings the whole of it back to its cut. */
+  const inv=new THREE.Matrix4(),v=new THREE.Vector3(),w=new THREE.Vector3();
+  const keep=()=>{const B=body.matrixWorld;inv.copy(B).invert();
+    for(let i=RC;i<skirt.P.length;i++){const q=skirt.P[i],e=q.rest,t=((i/RC)|0)/(RR-1),h=Math.hypot(e.x,e.z);
+      v.copy(q.p).applyMatrix4(inv);w.copy(v);
+      v.lerp(e,.012);const d=(v.x*e.x+v.z*e.z)/h,m=.07*s;if(d<m){v.x+=e.x/h*(m-d);v.z+=e.z/h*(m-d);}
+      v.y=Math.min(v.y,(.065-Math.max(0,t-.35)*LEN*.45)*s);
+      v.applyMatrix4(B);w.applyMatrix4(B).sub(v);q.p.copy(v);q.o.sub(w);}};
+  {const rf=[0,1,2,3,4,5,5.55,5.75,6],cf=[];for(let c=0;c<(RC-1)*2+1;c++)cf.push(c/2);
+    const nr=rf.length;
+    wizSheet(rig,skirt,{R:RR,C:RC,rf,cf,mat:m,from:2,tame:keep,py:.72*s,lift:(i,j)=>j&1?.012+.034*Math.min(1,i/5):0,
+      paint:(f,i,j,r,q)=>{const pl=q&1?1.1:.74,t=rf[r]/6;
+        if(f)return [W.hoodD,.3+.35*t];
+        if(i===nr-3)return [W.gold,q&1?1.02:.8];if(i===nr-2)return [W.hood,q&1?.92:.66];
+        const k=(.78+.24*Math.min(1,t*2))*(1-.12*Math.max(0,t-.6));
+        return [t>.86?W.robeD:W.robe,pl*k];}});}
+  // ---- the cloak: short, gathered at the shoulders, edged and lined in gold
+  const CR=6,CC=7,CL=.86;
+  const cloak=o.makeCloth({parent:torso,ROWS:CR,COLS:CC,mat:o.torsoMat,backPlane:true,
+    rest:(r,c)=>{const u=c/(CC-1)*2-1,t=r/(CR-1);return V3(u*(.33+.2*t),.5-t*CL,-.235-.05*t+u*u*(.2-.06*t));},
+    spheres:[{g:torso,at:V3(0,.25,-.02),r:.27*s},{g:body,at:V3(0,-.06,-.02),r:.31*s},{g:rig.foreR,at:V3(0,-.05,0),r:.13*s},{g:rig.foreL,at:V3(0,-.05,0),r:.13*s}]});
+  dropSheets();rig.cloth=cloak;
+  /* a roll threw it over his head and it hung there, face and all, for a
+     second and a half: it streams as high as the shoulders and no higher,
+     whichever way up he is */
+  const top=.53*s;
+  const tame=()=>{const T=torso.matrixWorld;inv.copy(T).invert();
+    for(const q of cloak.P){if(q.pin)continue;v.copy(q.p).applyMatrix4(inv);if(v.y>top){v.y=top;v.applyMatrix4(T);q.p.copy(v);q.o.copy(v);}}};
+  {const rf=[0,1,2,3,4,4.7,5],cf=[0,.22];for(let c=1;c<(CC-1)*2;c++)cf.push(c/2);cf.push(CC-1.22,CC-1);
+    const nr=rf.length,nc=cf.length,edge=(i,j)=>i===nr-2||j===0||j===nc-2;
+    wizSheet(rig,cloak,{R:CR,C:CC,rf,cf,mat:m,from:0,tame,py:.95*s,lift:(i,j)=>j>1&&j<nc-2&&(j&1)===0?.014+.03*Math.min(1,i/4):0,
+      paint:(f,i,j,r,q)=>{const pl=q>1&&q<nc-2?((q&1)===0?1.12:.76):1,t=rf[r]/5;
+        if(f)return [W.gold,(.55+.4*t)*(pl>1?.86:1.08)];
+        if(edge(i,j))return [W.gold,pl*.98];
+        return [W.hood,pl*(.72+.3*Math.min(1,t*1.6))];}});}
 }
 /* ---- end of THE WIZARD ---- */
 
@@ -12676,39 +12886,29 @@ function makeKnightRig(lo){
   const wpn=isGunKey(lo.weapon)?lo.weapon:bow?'bow':kat?'katana':wand?'wand':ultra?'ultra':bat?'bat':sheet?'sheetsword':'claymore';   // (a gun's key passes through: the rig builds it)
   const r=buildHumanoid(wiz?{
     /* THE WIZARD: no plate anywhere on him. A deep cowl with nothing in
-       it but shadow, drawn out to a long point; a pale indigo robe,
-       wrapped forearms, and a short cloak of the same simulated cloth
-       the thief wears, lined in warm gold, so it drags and swings on its
-       own. Stands taller than the knight because there is no armour to
-       shorten him. */
+       it but shadow, drawn out to a long point; a pale indigo robe to the
+       shin, wrapped forearms, and a short cloak lined in warm gold that
+       drags and swings on its own. Stands taller than the knight because
+       there is no armour to shorten him. All of that is `dressWizard`'s;
+       what is here is the frame it hangs on and the weapon's own stuff. */
     scale:1,
     /* A ROBE IS NOT ARMOUR, AND IT HAS NOTHING TO CATCH THE LIGHT. Every
        other set has steel somewhere to take a highlight; this one is
-       cloth from the cowl down, and a flat panel of cloth under a noon
-       sun is lit edge-on and renders as a silhouette. The FIRST TWO
-       attempts at this are both dead ends, recorded so nobody walks
-       back into them: a darker, more wizardly indigo puts a featureless
-       BLACK SLAB in the field, and an `emissive` floor to lift it out of
-       black is WIPED by the hurt flash — `player.flash(false)` sets
-       every hero material's emissive to 0x000000, so it survives
-       exactly until the first blow he takes. What is left is the
-       honest one: a pale colour on the map, and a cloak short enough
-       that most of what the camera sees is the shaded, curved body
-       under it rather than one flat sheet. */
+       cloth from the cowl down. Dead ends, recorded so nobody walks back
+       into them: any indigo, dark or pale, over the `cloth` texture is a
+       featureless BLACK SLAB in the field (the weave is near black, and a
+       colour only multiplies it), and an `emissive` floor to lift it out
+       of black is WIPED by the hurt flash: `player.flash(false)` sets
+       every hero material's emissive to 0x000000, so it survives exactly
+       until the first blow he takes. What works is no texture at all:
+       vertex colours as they are seen, the folds cut in the geometry and
+       their shade painted into it. */
     torsoMat:mat('cloth',{color:0xa8a6e8}),headMat:mat('cloth',{color:0x9290dc}),
     limbMat:mat('cloth',{color:0xc4bcd8}),
     bladeMat:mat('blade'),gripMat:mat('bark',{color:0x6a5a72}),
     weapon:wpn,clothMat:mat('bark',{color:0x5c4e66}),
-    chestMat:mat('cloth',{color:0xb0a0e4}),
-    /* the cloak is CLOTH, not rag. Rag's weave is tan, and tan multiplied
-       by any indigo comes out mud — the first attempt at this cloak read
-       as a brown board hung off the shoulder. The faces: `cape` is the
-       one the camera behind him sees, the lining is the far side, which
-       is why the warm gold is the LINING and the indigo is the cloak. */
-    cape:mat('cloth',{color:0xd0ceff}),capeLiningColor:0xc89a4e,
     dress:dressWizard,
-    legLen:1.2,mirrorArms:true,hood:true,hoodPeak:1.9,noPauldron:true,clothCape:true,
-    capeLen:.78,
+    legLen:1.2,mirrorArms:true,hood:true,noPauldron:true,
   }:sheet?{
     // the sheet knight, after the eight-view reference: olive plate lamed
     // across the chest under a broad straw pelt, a spiked steel helm with
