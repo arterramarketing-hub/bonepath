@@ -11891,7 +11891,175 @@ function dressWizard(rig,o){
 
 
 /* ---- THE BRUTE ---- */
+/* A HULK THAT GREW BY TAKING: a barrel of ribs over old dark sinew, a hump
+   of fused bone with the spine standing out of it, one shoulder half again
+   the other under a rusted plate, a small heavy-jawed skull hung low in
+   front of it all, and what it broke still stuck in its ribs. Every joint
+   is ONE mesh in one material: the colour, the grime and the shade are in
+   the vertices, the grit in a small grey map. The shapes are built once, at
+   scale 1 (`bruteGeo`), and each rig scales the mesh, so nothing grows with
+   the host. */
+let BRUTE_GEO=null;
+function bruteGeo(){
+  if(BRUTE_GEO)return BRUTE_GEO;
+  let sd=90210;const rn=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;};   // its own dice: the world's are not touched
+  const lin=h=>{const c=new THREE.Color(h).convertSRGBToLinear();return[c.r,c.g,c.b];};
+  const C={bone:lin(0x776b53),pale:lin(0xa0947a),old:lin(0x51442f),dark:lin(0x1a130e),sinew:lin(0x3a281c),pit:lin(0x050406),
+    hide:lin(0x503826),hideD:lin(0x3a281a),rust:lin(0x693820),rustD:lin(0x452718),iron:lin(0x454444)};
+  const G={},V=(x,y,z)=>[x,y,z];
+  let P,N,U,K,off;                                          // the joint being built; `off` is how high it hangs, for the grime
+  const face=(a,b,c,col)=>{
+    const ux=b[0]-a[0],uy=b[1]-a[1],uz=b[2]-a[2],vx=c[0]-a[0],vy=c[1]-a[1],vz=c[2]-a[2];
+    let nx=uy*vz-uz*vy,ny=uz*vx-ux*vz,nz=ux*vy-uy*vx;const l=Math.hypot(nx,ny,nz);if(l<1e-7)return;nx/=l;ny/=l;nz/=l;
+    const j=.93+rn()*.14,up=ny>0?1+.16*ny:1+.34*ny;         // the light is in the paint: crowns lifted, undersides dropped
+    for(const p of[a,b,c]){P.push(p[0],p[1],p[2]);N.push(nx,ny,nz);
+      if(Math.abs(nx)>Math.abs(nz))U.push(p[2]*1.3,p[1]*1.3);else U.push(p[0]*1.3,p[1]*1.3);
+      const g=clamp((p[1]+off)/1.25,0,1),k=j*up*(.42+.58*g);  // the grave is still on its feet
+      K.push(col[0]*k,col[1]*k*(.9+.1*g),col[2]*k*(.74+.26*g));}};
+  const quad=(a,b,c,d,col)=>{face(a,b,c,col);face(a,c,d,col);};
+  // a hull through rings; `paint(j,i)` picks the colour of side j of span i
+  const hull=(rs,n,col,paint,open,warp)=>{
+    const R=rs.map((r,i)=>{const o=[];for(let j=0;j<n;j++){const t=(j+.5)/n*TAU;o.push(V((r[3]||0)+Math.sin(t)*r[1],r[0]+(warp?warp(i,j):0),(r[4]||0)+Math.cos(t)*r[2]));}return o;});
+    for(let i=0;i<R.length-1;i++)for(let j=0;j<n;j++){const q=(j+1)%n;quad(R[i][j],R[i][q],R[i+1][q],R[i+1][j],paint?paint(j,i)||col:col);}
+    const mid=(r)=>V(r[3]||0,r[0],r[4]||0),A=R[0],Z=R[R.length-1],a=mid(rs[0]),z=mid(rs[rs.length-1]);a[1]-=rs[0][1]*.25;z[1]+=rs[rs.length-1][1]*.3;
+    if(open!==1&&open!==3)for(let j=0;j<n;j++)face(a,A[(j+1)%n],A[j],paint?paint(j,0)||col:col);
+    if(open!==2&&open!==3)for(let j=0;j<n;j++)face(z,Z[j],Z[(j+1)%n],paint?paint(j,rs.length-2)||col:col);};
+  // a block between two square ends: half-widths at each end, so it can taper (`open`: 1 the first end, 2 the second, 3 both: buried, not drawn)
+  const block=(a,b,wa,ha,wb,hb,col,col2,open)=>{
+    const d=new THREE.Vector3(b[0]-a[0],b[1]-a[1],b[2]-a[2]).normalize(),s=new THREE.Vector3(0,1,0);if(Math.abs(d.y)>.9)s.set(0,0,-1);
+    const x=new THREE.Vector3().crossVectors(s,d).normalize(),y=new THREE.Vector3().crossVectors(d,x);
+    const at=(o,i,w,h)=>V(o[0]+x.x*w*i[0]+y.x*h*i[1],o[1]+x.y*w*i[0]+y.y*h*i[1],o[2]+x.z*w*i[0]+y.z*h*i[1]);
+    const I=[[-1,-1],[1,-1],[1,1],[-1,1]],A=I.map(i=>at(a,i,wa,ha)),B=I.map(i=>at(b,i,wb,hb));
+    for(let j=0;j<4;j++){const q=(j+1)%4;quad(A[j],A[q],B[q],B[j],j===0&&col2||col);}
+    if(!(open&1))quad(A[3],A[2],A[1],A[0],col);if(!(open&2))quad(B[0],B[1],B[2],B[3],col);};
+  // a spike: a four-sided point from a base
+  const spike=(o,t,w,h,col)=>{
+    const d=new THREE.Vector3(t[0]-o[0],t[1]-o[1],t[2]-o[2]).normalize(),s=new THREE.Vector3(0,1,0);if(Math.abs(d.y)>.9)s.set(0,0,-1);
+    const x=new THREE.Vector3().crossVectors(s,d).normalize(),y=new THREE.Vector3().crossVectors(d,x);
+    const q=[[-1,0],[0,-1],[1,0],[0,1]].map(i=>V(o[0]+x.x*w*i[0]+y.x*h*i[1],o[1]+x.y*w*i[0]+y.y*h*i[1],o[2]+x.z*w*i[0]+y.z*h*i[1]));
+    for(let j=0;j<4;j++)face(q[j],q[(j+1)%4],t,col);};
+  // a long bone: a shaft with a knuckle at either end
+  const long=(a,b,r,col)=>{const m=(k)=>V(a[0]+(b[0]-a[0])*k,a[1]+(b[1]-a[1])*k,a[2]+(b[2]-a[2])*k);
+    block(m(.1),m(.9),r,r,r,r,col,0,3);block(a,m(.14),r*2,r*1.5,r*1.2,r*1.1,col);block(m(.86),b,r*1.2,r*1.1,r*2,r*1.5,col);};
+  const joint=(k,h,f)=>{P=[];N=[];U=[];K=[];off=h;f();const g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
+    g.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));g.setAttribute('color',new THREE.Float32BufferAttribute(K,3));
+    g.computeBoundingSphere();g.computeBoundingBox();G[k]=g;};
+
+  /* the trunk */
+  joint('torso',1.0,()=>{
+    // the dark inside: sinew and packed grave dirt, wherever there is no bone
+    const W=y=>y<.32?.185+.34*y:.294-.25*Math.max(0,y-.42),D=y=>W(y)*.84;
+    hull([[-.05,.13,.11,0,-.03],[.3,W(.3),D(.3),0,0],[.54,.25,.19,0,-.02]],6,C.dark,0,3);
+    quad(V(-.1,-.05,.05),V(-.1,-.05,-.12),V(.1,-.05,-.12),V(.1,-.05,.05),C.dark);
+    // the ribs: each a ridge, lit on top and dark beneath, falling as it comes round to the front
+    const rib=(s,y,h,to,n)=>{let p=null;
+      for(let i=0;i<=n;i++){const u=i/n,a=(-1.32+u*to),yy=y-.075*u-.02*Math.sin(u*3),w=W(yy)+.012,d=D(yy)+.012,cs=Math.cos(a)*s,sn=Math.sin(a),th=h*(i===0||i===n?.7:1);
+        const q=[V(cs*w,yy+th,sn*d),V(cs*(w+.05),yy,sn*(d+.05)),V(cs*w,yy-th,sn*d)];
+        if(p){const f=s>0?(a,b,c,d2,k)=>quad(a,b,c,d2,k):(a,b,c,d2,k)=>quad(d2,c,b,a,k);
+          f(p[0],q[0],q[1],p[1],u>.3?C.pale:C.bone);f(p[1],q[1],q[2],p[2],C.old);}
+        p=q;}};
+    for(let i=0;i<5;i++){rib(1,.49-i*.098,.036,i===2?1.75:i===4?1.9:2.62,i===2||i===4?3:4);rib(-1,.475-i*.1,.034,i===3?1.5:2.6,i===3?2:i===4?3:4);}
+    block(V(.0,.47,.235),V(.015,.16,.225),.05,.03,.03,.02,C.pale,0,1);                         // the breastbone, not quite straight
+    for(const s of[1,-1])block(V(.03*s,.485,.215),V(.31*s,.53+.03*s,.06),.03,.035,.045,.04,C.pale,C.old,3);  // the collar bones, thick as a wrist
+    // the hump: grown together in courses, each a lip standing over the dark of the one below, none of them level; and its crown is over the great shoulder, not behind the skull
+    hull([[.15,.14,.07,0,-.2],[.32,.3,.12,.01,-.2],[.36,.25,.1,.01,-.19],[.54,.4,.17,.04,-.19],[.58,.34,.14,.07,-.19],[.72,.31,.16,.13,-.17],[.84,.15,.1,.2,-.16]],6,C.bone,
+      (j,i)=>i===1||i===3?C.dark:i===0?C.old:j===0||j===5?(i===5?(j?C.old:C.bone):C.sinew):i===5?C.pale:C.bone,1,(i,j)=>i===0?0:[0,.03,-.02,.03,-.03,.0][(j+(i>>1)*2)%6]);
+    for(const [y,z,l] of[[.82,-.2,.17],[.65,-.33,.2],[.47,-.34,.17],[.28,-.3,.12]])spike(V(.2*y*y,y,z+.03),V(.2*y*y,y+.07,z-l),.06,.075,C.pale);  // the spine stands out of it
+    block(V(.02,.56,-.02),V(.01,.64,.1),.08,.07,.055,.05,C.sinew,0,3);                              // the neck
+    // what it broke: a thigh bone clean through the ribs, and a smaller skull it never picked out of them
+    long(V(-.36,.13,.2),V(.02,.36,.33),.021,C.pale);
+    hull([[.0,.045,.05,.16,.2],[.08,.08,.08,.165,.21],[.16,.05,.055,.17,.19]],5,C.bone,0,1);
+    for(const s of[1,-1])quad(V(.165+s*.034-.02,.055,.283),V(.165+s*.034+.02,.055,.283),V(.165+s*.034+.018,.095,.283),V(.165+s*.034-.018,.095,.283),C.pit);
+    // the strap that holds the plate on
+    {let p=null;for(let i=0;i<4;i++){const u=i/3,y=.54-.5*u,a=.5+u*1.75,w=W(y)+.066,d=D(y)+.066,q=[V(Math.cos(a)*w,y+.032,Math.sin(a)*d),V(Math.cos(a)*w,y-.032,Math.sin(a)*d)];
+      if(p)quad(p[1],p[0],q[0],q[1],C.hide);p=q;}}
+  });
+  /* the head: small, low, and mostly jaw */
+  joint('head',1.55,()=>{
+    hull([[.03,.09,.09,0,.08],[.1,.122,.12,0,.1],[.185,.13,.14,0,.095],[.255,.088,.1,0,.07]],7,C.bone,(j,i)=>i===2?C.pale:j===6||j===0?C.bone:C.old,1);
+    const Q=(x,y,w,w2,h,z,z2)=>quad(V(x-w2,y-h,z),V(x+w2,y-h,z),V(x+w,y+h,z2),V(x-w,y+h,z2),C.pit);
+    for(const s of[1,-1]){
+      block(V(s*.002,.146,.246),V(s*.128,.162,.185),.022,.02,.028,.022,C.pale,C.sinew,1);      // the brow, a ledge
+      Q(s*.06,.1,.04,.02,.038,.249,.247);                                                        // a socket: a hole under it
+      block(V(s*.128,.07,.1),V(s*.078,.035,.236),.022,.022,.034,.024,C.pale,C.old,3);}         // the cheek
+    block(V(0,.15,.236),V(0,.085,.256),.02,.02,.022,.014,C.bone,0,3);                            // the bridge of the nose
+    block(V(0,.05,.17),V(0,.02,.246),.08,.05,.07,.045,C.bone,C.dark,1);                           // the upper jaw
+    quad(V(-.07,.03,.15),V(-.07,.03,.02),V(.07,.03,.02),V(.07,.03,.15),C.dark);                   // (where it came off the neck)
+    face(V(-.022,.045,.258),V(.022,.045,.258),V(0,.09,.262),C.pit);                                // no nose
+    for(const x of[-.048,-.016,.016,.048])quad(V(x-.012,-.055,.248),V(x+.012,-.055,.248),V(x+.014,-.012,.252),V(x-.014,-.012,.252),C.pale);
+  });
+  joint('jaw',1.55,()=>{
+    for(const s of[1,-1]){block(V(s*.125,.05,.0),V(s*.12,-.1,.03),.024,.045,.03,.045,C.old,0,3);block(V(s*.12,-.085,-.015),V(s*.085,-.115,.15),.028,.04,.034,.044,C.bone,0,2);
+      spike(V(s*.086,-.08,.165),V(s*.098,.015,.18),.022,.02,C.pale);}
+    block(V(-.115,-.115,.14),V(.115,-.12,.14),.045,.046,.045,.046,C.bone,C.old);
+    quad(V(-.075,-.075,.158),V(.075,-.075,.158),V(.07,.0,.15),V(-.07,.0,.15),C.pit);               // the dark of the mouth
+    for(const x of[-.04,.004,.045])spike(V(x,-.075,.172),V(x,-.025,.176),.018,.012,C.pale);
+  });
+  /* the arms: s is the side, k how heavy */
+  for(const [nm,s,k] of[['R',1,1.22],['L',-1,.92]]){
+    joint('arm'+nm,1.47,()=>{
+      const X=.1*s*k;
+      hull([[-.1*k,.09*k,.1*k,X*.8,0],[0,.135*k,.145*k,X,-.01],[.08*k,.115*k,.12*k,X,-.02],[.13*k,.05*k,.06*k,X*.8,-.02]],6,C.bone,(j,i)=>i===0?C.old:i===2?C.pale:C.bone,1);
+      hull([[-.33,.082*k,.09*k,.05*s,0],[-.19,.066*k,.074*k,.075*s,0],[-.05,.074*k,.084*k,.085*s,0]],5,C.bone,(j,i)=>i===1&&j===2?C.sinew:i===1?C.old:0,3);
+      if(s>0){   // a door's hinge-plate, or a breastplate: beaten round and strapped on
+        const pl=(a,b,c,d,col)=>quad(a,b,c,d,col),R=(x,r,z)=>[-1.15,-.5,.35,1.1].map(t=>V(x,Math.cos(t)*r,Math.sin(t)*r*1.05+z));
+        const A=R(.05,.2,-.02),B=R(.2,.205,-.02),D=R(.32,.12,-.02);
+        for(let j=0;j<3;j++){pl(A[j],A[j+1],B[j+1],B[j],j===1?C.rust:C.rustD);pl(B[j],B[j+1],D[j+1],D[j],j===1?C.rustD:C.rust);}
+        spike(V(.22,.15,-.01),V(.3,.31,-.02),.04,.04,C.iron);
+      }
+    });
+    joint('fore'+nm,1.13,()=>{
+      hull([[-.3,.09*k,.094*k,.05*s,0],[-.22,.112*k,.116*k,.052*s,0],[-.09,.074*k,.08*k,.045*s,0],[.02,.09*k,.096*k,.04*s,-.01]],5,C.bone,
+        (j,i)=>i===1&&(j===1||j===3)?C.sinew:i===0?C.old:i===2?C.pale:0,1);
+      // the fist: a block of hand and three great knuckles
+      const w=.062*k;block(V(.045*s,-.27,0),V(.045*s,-.41,.01),w*1.15,.088*k,w*1.3,.106*k,C.old,0,1);
+      for(let i=0;i<3;i++){const z=(i-1)*.07*k;block(V(.045*s+.055*s*k,-.32,z),V(.045*s+.066*s*k,-.44,z),.034*k,.032*k,.03*k,.033*k,C.pale,0,1);}
+      if(s<0){   // the shackle it was buried in, and as much of the chain as it did not leave behind
+        hull([[-.245,.125,.13,-.048,0],[-.185,.12,.125,-.046,0]],5,C.rust,0,3);
+        for(let i=0;i<3;i++)block(V(-.155-.008*i,-.215-i*.085,.05),V(-.16-.008*i,-.305-i*.085,.05),i&1?.012:.034,i&1?.034:.012,i&1?.012:.034,i&1?.034:.012,i&1?C.iron:C.rust,0,i<2?3:1);
+      }
+    });
+    joint('leg'+nm,.9,()=>{
+      hull([[-.38,.11,.115,.035*s,0],[-.17,.098,.104,.055*s,.005],[-.0,.12,.12,.025*s,0]],5,C.bone,(j,i)=>i===1&&j===2?C.sinew:i===1?C.old:0,1);
+    });
+    joint('knee'+nm,.5,()=>{
+      hull([[-.43,.105,.108,-.01*s,-.005],[-.27,.082,.09,.004*s,-.01],[-.08,.1,.113,.028*s,-.005],[.03,.113,.133,.035*s,.015]],5,C.bone,(j,i)=>i===1&&(j===1||j===3)?C.sinew:i===2?C.pale:0,1);
+      // the foot: broad, flat and splayed
+      const f=.015*s;block(V(f,-.432,-.12),V(f+.012*s,-.445,.12),.08,.055,.125,.042,C.bone,C.old);
+      for(let i=0;i<3;i++)spike(V(f+(i-1)*.074+.012*s,-.448,.1),V(f+(i-1)*.115+.02*s,-.482,.29-.03*Math.abs(i-1)),.05,.046,C.pale);
+    });
+  }
+  /* the hips, and the hide tied round them */
+  joint('body',.92,()=>{
+    hull([[-.13,.14,.11],[-.04,.25,.165,0,-.01],[.05,.235,.155,0,-.02],[.1,.15,.12,0,-.03]],6,C.bone,(j,i)=>i===1?C.hide:i===0?C.old:0,3);
+    const flap=(z,pts)=>{const s=Math.sign(z);for(let i=0;i<pts.length-1;i++){const [x0,y0]=pts[i],[x1,y1]=pts[i+1],a=V(x0*.85,.0,z*.92),b=V(x1*.85,.0,z*.92),c=V(x1,y1,z+s*.03),d=V(x0,y0,z+s*.03);
+      const k=i&1?C.hide:C.hideD;if(s>0)quad(a,d,c,b,k);else quad(b,c,d,a,k);}};
+    quad(V(-.1,-.13,.08),V(-.1,-.13,-.08),V(.1,-.13,-.08),V(.1,-.13,.08),C.dark);
+    flap(.165,[[-.25,-.3],[-.09,-.5],[.05,-.35],[.24,-.44]]);flap(-.18,[[-.25,-.4],[-.06,-.31],[.09,-.51],[.24,-.28]]);
+  });
+  /* far off, one draw for the three the stand-in makes: its own outline */
+  joint('far',0,()=>{block(V(0,.98,0),V(.03,1.82,-.12),.17,.16,.3,.22,C.bone);block(V(0,1.68,.02),V(0,1.62,.26),.11,.12,.09,.09,C.pale);
+    for(const s of[1,-1]){block(V(.42*s,1.6,0),V(.36*s,.75,0),.14,.14,.09,.1,C.bone);block(V(.16*s,1,0),V(.17*s,.04,.02),.11,.11,.09,.12,C.old);}});
+  return BRUTE_GEO=G;
+}
 function dressBrute(rig,o){
+  if(!texCache.bruteGrit)makeTex('bruteGrit',64,(ctx,S)=>{   // grey grit: streaks down the grain, pits, a few cracks
+    let sd=4242;const rn=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;};
+    ctx.fillStyle='#e9e7e2';ctx.fillRect(0,0,S,S);
+    for(let i=0;i<90;i++){const v=rn();ctx.fillStyle=v<.7?`rgba(70,52,34,${.1+rn()*.2})`:`rgba(255,250,235,${.2+rn()*.3})`;ctx.fillRect((rn()*S)|0,(rn()*S)|0,1+(rn()*2|0),4+(rn()*16|0));}
+    for(let i=0;i<46;i++){ctx.fillStyle=`rgba(40,28,18,${.35+rn()*.35})`;ctx.fillRect((rn()*S)|0,(rn()*S)|0,1+(rn()*2|0),1);}
+    for(let i=0;i<5;i++){let x=rn()*S,y=rn()*S;ctx.fillStyle='rgba(30,20,12,.7)';for(let k=0;k<7;k++){ctx.fillRect(x|0,y|0,1,1);x+=rn()*2-1;y+=1;}}
+  });
+  const s=rig.s,G=bruteGeo(),m=psx(new THREE.MeshLambertMaterial({map:texCache.bruteGrit,vertexColors:true}));
+  const wear=(g,k)=>{for(const c of g.children.slice())if(c.isMesh&&!(rig.eyes&&rig.eyes.includes(c)))g.remove(c);
+    const q=new THREE.Mesh(G[k],m);q.scale.setScalar(s);g.add(q);};
+  for(const k of['body','torso','head','jaw','armR','armL','foreR','foreL','legR','legL','kneeR','kneeL'])wear(rig[k],k);
+  rig.jaw.position.set(0,.02*s,.09*s);
+  rig.eyes.forEach((e,i)=>{e.geometry=GSph(.015*s,4,2);e.position.set(.058*s*(i?-1:1),.117*s,.25*s);});   // two sparks, deep under the brow
+  if(rig.weapon)rig.weapon.position.x=.045*s;                      // the club sits in the middle of the fist, which is broader than a hand
+  // the stand-in for a body far off (`lodImpostor` finds it made): its own boxes would ask this painted material for a colour they do not have
+  const imp=new THREE.Group();imp.userData.lodKeep=true;imp.visible=false;const im=new THREE.Mesh(G.far,m);im.scale.setScalar(s);imp.add(im);rig.root.add(imp);rig.imp=imp;
 }
 /* ---- end of THE BRUTE ---- */
 
