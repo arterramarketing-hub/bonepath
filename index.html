@@ -11879,7 +11879,212 @@ function dressThief(rig,o){
 
 
 /* ---- THE FIRST KNIGHT ---- */
+/* The toy soldier of the set: one keeled great helm with a cross cut in it, two
+   round shoulders, bright limbs, a dark iron breast, a torn kilt and a wine cape.
+   Every joint is ONE mesh. The colour is in the vertices and so is most of the
+   light: `put` paints a hull, darkens what faces the ground and what `ao` says is
+   shut in. Nothing in it is random, so the body is built once and kept (OG_KEEP);
+   the rigs share it, the materials are each rig's own. */
+const OG_KEEP=new Map();
+function ogBody(s,AL,L){
+  const key=s+'|'+AL+'|'+L;if(OG_KEEP.has(key))return OG_KEEP.get(key);
+  let sd=7741;const rn=()=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;return sd/4294967296;};
+  const H={steel:0x727b83,edge:0xa2abb0,steelD:0x59616a,iron:0x565e66,ironE:0x7a848c,mail:0x2c2f33,leather:0x453022,brass:0xa8803a,wine:0x461721,dark:0x08080a};
+  const bag=()=>({p:[],n:[],c:[],t:[]});
+  const col=new THREE.Color(),A=new THREE.Vector3(),B=new THREE.Vector3(),N=new THREE.Vector3();
+  // paint a hull into a joint: hex (a number, or a function of the face's middle), a tint a face, the shade by height and facing
+  const put=(b,geo,hex,o2)=>{o2=o2||{};
+    if(geo.index)geo=geo.toNonIndexed();
+    if(o2.m){geo=geo.clone();geo.applyMatrix4(o2.m);}
+    const P=geo.attributes.position;
+    for(let i=0;i<P.count;i+=3){
+      const q=[0,1,2].map(k=>new THREE.Vector3().fromBufferAttribute(P,i+k));
+      A.subVectors(q[1],q[0]);B.subVectors(q[2],q[0]);N.crossVectors(A,B);if(N.lengthSq()<1e-14)continue;N.normalize();
+      const mx=(q[0].x+q[1].x+q[2].x)/3/s,my=(q[0].y+q[1].y+q[2].y)/3/s,mz=(q[0].z+q[1].z+q[2].z)/3/s;
+      const h=typeof hex==='function'?hex(mx,my,mz,N):hex;
+      col.set(h).convertSRGBToLinear();
+      const f=(1+(rn()*2-1)*(o2.j===undefined?.06:o2.j))*(.86+.2*N.y);
+      for(const v of q){const k=f*(o2.ao?o2.ao(v.x/s,v.y/s,v.z/s):1);
+        b.p.push(v.x,v.y,v.z);b.n.push(N.x,N.y,N.z);b.c.push(col.r*k,col.g*k,col.b*k);
+        // the plate's texture lies flat on whichever way the face looks: clean steel on its left half, rust on its right
+        const ax=Math.abs(N.x),ay=Math.abs(N.y),az=Math.abs(N.z),u=(ax>ay&&ax>az?v.z:v.x)/s,w=(ay>ax&&ay>az?v.z:v.y)/s;
+        b.t.push((o2.rust?.5:0)+clamp((u+.31)*.78,.02,.48),w*.9+.5);}
+    }};
+  const R=(n,rx,rz,y,o2)=>ring(n,rx*s,rz*s,y*s,o2);
+  const at=(x,y,z,rx,ry,rz)=>{const t=new THREE.Object3D();t.position.set(x*s,y*s,z*s);t.rotation.set(rx||0,ry||0,rz||0);t.updateMatrix();return t.matrix;};
+  const box=(b,hex,w,h,d,x,y,z,rx,ry,rz)=>put(b,GBox(w*s,h*s,d*s),hex,{m:at(x,y,z,rx,ry,rz)});
+  const quads=(list)=>{const p=[];for(const[a,c,d,e]of list)p.push(...a,...c,...d,...a,...d,...e);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));return g;};
+  /* a plate that lies ON a turned hull: `prof` is the hull's rings [rx,rz,y], eight-sided with a corner dead ahead;
+     from angle a0 to a1 (0 is ahead, + is his left), y0 to y1, standing `off` proud of it. Cut at every corner it crosses. */
+  const skin=(prof,a,y,off)=>{let i=0;while(i<prof.length-2&&y>prof[i+1][2])i++;
+    const P=prof[i],Q=prof[i+1],t=clamp((y-P[2])/(Q[2]-P[2]),0,1),rx=P[0]+(Q[0]-P[0])*t,rz=P[1]+(Q[1]-P[1])*t,dz=(P[3]||0)+((Q[3]||0)-(P[3]||0))*t;
+    const e=Math.PI/4,m=((a%e)+e)%e,k=Math.cos(e/2)/Math.cos(m-e/2);
+    return [Math.sin(a)*(rx+off)*k*s,y*s,(Math.cos(a)*(rz+off)*k+dz)*s];};
+  const wrap=(b,prof,hex,a0,a1,y0,y1,off,o2)=>{const e=Math.PI/4,cut=[a0];for(let k=Math.ceil(a0/e+1e-6);k*e<a1-1e-6;k++)cut.push(k*e);cut.push(a1);
+    const ys=[y0];for(const r of prof)if(r[2]>y0+1e-6&&r[2]<y1-1e-6)ys.push(r[2]);ys.push(y1);
+    const l=[];for(let i=0;i<cut.length-1;i++)for(let j=0;j<ys.length-1;j++)l.push([skin(prof,cut[i],ys[j],off),skin(prof,cut[i+1],ys[j],off),skin(prof,cut[i+1],ys[j+1],off),skin(prof,cut[i],ys[j+1],off)]);
+    put(b,quads(l),hex,o2);};
+  const hull=(prof,o2)=>loft(prof.map(r=>R(8,r[0],r[1],r[2],{phase:Math.PI/2,dz:(r[3]||0)*s,yf:r[4]})),o2||{});
+  const J={};
+
+  // ---- the great helm: a tall keeled can, a flare at the neck, a flat-topped crown
+  const dip=(i,c,sn)=>sn>.9?-.035*s:sn>.5?-.012*s:0;
+  const HP=[[.150,.160,.035,0,dip],[.140,.156,.10],[.146,.166,.24],[.150,.170,.285],[.138,.156,.36],[.100,.114,.425]];
+  {const b=J.head=bag();
+    put(b,loft([R(6,.07,.07,-.06),R(6,.07,.07,.12)],{capBottom:true}),H.mail);
+    put(b,hull(HP,{capBottom:true}),H.steel,{ao:(x,y)=>.72+.34*clamp((y-.03)/.3,0,1)});
+    put(b,loft([R(8,.100,.114,.425,{phase:Math.PI/2}),[[0,.452*s,0]]]),H.edge);
+    wrap(b,HP,H.edge,-Math.PI,Math.PI,.285,.312,.008);                          // the lap where the crown is riveted on
+    wrap(b,HP,H.steelD,-Math.PI,Math.PI,.045,.072,.007);                        // and the roll at the neck
+    wrap(b,HP,H.brass,-1.12,1.12,.205,.278,.011);                               // the cross: its arms...
+    wrap(b,HP,H.brass,-.20,.20,.03,.40,.013);                                    // ...and its shaft
+    wrap(b,HP,H.dark,-.95,.95,.228,.257,.017,{j:0});                             // the sight, cut across...
+    wrap(b,HP,H.dark,-.085,.085,.085,.228,.018,{j:0});                           // ...and down
+    for(const sg of[1,-1])for(let i=0;i<3;i++)for(let k=0;k<2;k++)wrap(b,HP,H.dark,Math.min(sg*(.42+i*.17),sg*(.49+i*.17)),Math.max(sg*(.42+i*.17),sg*(.49+i*.17)),.115+k*.035,.133+k*.035,.004,{j:0});   // the breaths
+    // the crest: a fin from the brow to the nape, notched like a saw
+    const fin=[[.135,.365],[.160,.435],[.105,.452],[.100,.478],[.035,.480],[.030,.502],[-.045,.498],[-.050,.514],[-.125,.492],[-.172,.420],[-.130,.340]],T=.017*s,l=[],n=fin.length;
+    const pt=(q,sg,k)=>[sg*T*(k||1),q[1]*s,q[0]*s];
+    for(let i=0;i<n-1;i++)l.push([pt(fin[i],-1),pt(fin[i],1),pt(fin[i+1],1),pt(fin[i+1],-1)]);
+    put(b,quads(l),H.edge);
+    for(const sg of[1,-1]){const f=[];for(let i=1;i<n-1;i++){const o0=[sg*T,.40*s,-.01*s];f.push(sg>0?[o0,pt(fin[i+1],1),pt(fin[i],1),pt(fin[i],1)]:[o0,pt(fin[i],-1),pt(fin[i+1],-1),pt(fin[i+1],-1)]);}
+      f.push(sg>0?[[T,.40*s,-.01*s],pt(fin[1],1),pt(fin[0],1),pt(fin[0],1)]:[[-T,.40*s,-.01*s],pt(fin[0],-1),pt(fin[1],-1),pt(fin[1],-1)]);
+      put(b,quads(f),H.steelD,{ao:(x,y)=>.7+.6*clamp((y-.4)/.13,0,1)});}
+  }
+
+  // ---- the breast and the back: iron, broad above a waist, keeled down the front
+  const TP=[[.200,.158,-.05],[.188,.146,.03],[.222,.176,.15],[.262,.196,.29],[.272,.186,.41],[.232,.150,.52],[.150,.115,.585]];
+  {const b=J.torso=bag();
+    const shade=(x,y,z)=>(.66+.36*clamp(y/.3,0,1))*(1-.42*clamp((Math.abs(x)-.16)/.1,0,1)*clamp(1-Math.abs(z)/.12,0,1));
+    put(b,hull(TP,{capTop:true,capBottom:true}),H.iron,{rust:true,ao:shade});
+    for(const sg of[1,-1])wrap(b,TP,H.leather,sg*Math.PI/2-.13,sg*Math.PI/2+.13,.06,.36,.004);   // the straps that join the two, under the arms
+    wrap(b,TP,H.ironE,-.07,.07,.09,.50,.010,{rust:true});                        // the keel
+    wrap(b,TP,H.ironE,-1.05,1.05,.455,.485,.012,{rust:true});                    // the stop rib over the breast
+    wrap(b,TP,H.ironE,-1.35,1.35,.105,.128,.010,{rust:true,ao:()=>.9});          // the placard's edge
+    put(b,loft([R(8,.142,.128,.54),R(8,.126,.118,.60),R(8,.132,.124,.655)]),H.steel,{ao:(x,y)=>.6+.35*clamp((y-.54)/.1,0,1)});   // the gorget
+    // the cape's yoke: a roll of wine cloth round the neck, high in front, down between the shoulders behind
+    const yk=(d)=>(i,c,sn)=>(sn>0?.035*sn:.05*sn)*s*d;
+    put(b,loft([R(10,.255,.205,.475,{yf:yk(1.2),asym:[.84,1]}),R(10,.262,.212,.515,{yf:yk(1),asym:[.86,1]}),R(10,.20,.165,.585,{yf:yk(.5)}),R(10,.148,.135,.60)]),H.wine,{ao:(x,y,z)=>.62+.5*clamp((y-.46)/.1,0,1)});
+    for(const sg of[1,-1])put(b,loft([R(6,.034,.034,0),R(6,.034,.034,.016),R(6,.014,.014,.028)],{capTop:true}),H.brass,{m:at(sg*.115,.520,.158,1.15,0,-sg*.35)});   // the clasp: two bosses...
+    box(b,H.brass,.20,.016,.014,0,.514,.180);                                     // ...and the bar between them
+    put(b,loft([R(8,.212,.172,-.035),R(8,.218,.178,-.01),R(8,.212,.172,.035)]),H.leather,{ao:()=>.95});   // the belt
+    box(b,H.brass,.078,.066,.022,0,0,.166);box(b,H.leather,.040,.030,.026,0,0,.168);
+    for(const a of[-1,1])box(b,H.brass,.026,.03,.016,a*.115,0,.132,0,a*.62);
+  }
+
+  // ---- the hips: a dark seat, and two short lames of steel under the belt
+  {const b=J.body=bag();
+    put(b,loft([R(8,.150,.125,-.17),R(8,.205,.165,-.06),R(8,.195,.155,.06)],{capBottom:true,capTop:true}),H.mail);
+    put(b,hull([[.240,.198,-.055],[.214,.174,.045]]),H.steelD,{ao:(x,y)=>.75+.3*clamp((.045-y)/.1,0,1)});
+    put(b,hull([[.272,.226,-.125],[.236,.196,-.045]]),H.steel,{ao:(x,y)=>.72+.38*clamp((-.045-y)/.08,0,1)});
+  }
+
+  // ---- the shoulders: a faceted ball with a rolled lip, one lame under it. Its own mesh: first person hides it and keeps the arm
+  {const b=J.pauld=bag();
+    put(b,loft([R(8,.150,.150,-.075),R(8,.176,.172,-.045),R(8,.180,.176,.005),R(8,.150,.146,.075),R(8,.088,.086,.122),[[0,.142*s,0]]]),H.steel,{ao:(x,y)=>.70+.40*clamp((y+.07)/.14,0,1)});
+    put(b,loft([R(8,.186,.182,-.062),R(8,.190,.186,-.045),R(8,.182,.178,-.030)]),H.edge);
+    put(b,loft([R(8,.150,.148,-.145),R(8,.160,.156,-.125),R(8,.150,.148,-.05)],{capBottom:true}),(x,y,z,N)=>N.y<-.9?H.mail:H.steelD);   // (closed below: it may be cut off and seen from under)
+    put(b,loft([R(6,.030,.030,.128),R(6,.030,.030,.145),[[0,.158*s,0]]]),H.brass);
+  }
+  // ---- the upper arm: mail to the elbow, with a plate over most of it
+  {const b=J.arm=bag();
+    put(b,loft([R(6,.060,.060,-.345*AL),R(6,.066,.066,-.18*AL),R(6,.072,.072,.0)],{capBottom:true,capTop:true}),H.mail);
+    put(b,loft([R(8,.078,.080,-.265*AL),R(8,.090,.090,-.17*AL),R(8,.084,.084,-.04*AL)],{capTop:true}),H.steel,{ao:(x,y)=>.54+.36*clamp((-.03-y)/.14,0,1)});
+    put(b,loft([R(8,.085,.087,-.278*AL),R(8,.085,.087,-.255*AL)]),H.edge);
+  }
+  // ---- the forearm: a cop with a wing, a vambrace, the flared cuff of a gauntlet and a fist
+  const fore=(sg)=>{const b=bag();
+    put(b,loft([R(8,.070,.072,-.075),R(8,.088,.092,-.01),R(8,.070,.074,.055),[[0,.082*s,-.01*s]]],{capBottom:true}),H.edge,{ao:(x,y)=>.72+.3*clamp((y+.07)/.09,0,1)});
+    put(b,loft([R(4,.052,.052,0,{phase:0}),[[0,.034*s,0]]],{capBottom:true}),H.steelD,{m:at(sg*.082,0,0,0,0,-sg*Math.PI/2)});
+    put(b,loft([R(8,.052,.052,-.27*AL),R(8,.066,.068,-.17*AL),R(8,.070,.072,-.05*AL)],{capTop:true}),H.steel,{ao:(x,y)=>.64+.22*clamp((-.05-y)/.1,0,1)});
+    put(b,loft([R(8,.054,.056,-.285*AL),R(8,.086,.086,-.200*AL),R(8,.088,.088,-.188*AL)],{capTop:true}),H.steelD,{ao:(x,y)=>.78+.24*clamp((y+.28)/.1,0,1)});
+    put(b,loft([R(8,.090,.090,-.200*AL),R(8,.092,.092,-.184*AL)]),H.edge);
+    const y0=-.34*AL;                                                            // the fist, closed round the grip
+    put(b,loft([R(6,.040,.050,y0-.072,{phase:0}),R(6,.056,.066,y0-.040,{phase:0}),R(6,.058,.068,y0+.015,{phase:0}),R(6,.048,.054,y0+.062,{phase:0})],{capBottom:true,capTop:true}),H.steelD);
+    put(b,loft([R(6,.056,.030,y0-.045,{phase:0,dz:.046*s}),R(6,.064,.034,y0+.012,{phase:0,dz:.048*s}),R(6,.054,.026,y0+.05,{phase:0,dz:.036*s})],{capBottom:true,capTop:true}),H.steel);   // the plate over the knuckles
+    box(b,H.leather,.030,.070,.034,-sg*.050,y0-.005,.022,.25,0,0);               // the thumb
+    return b;};
+  J.foreP=fore(1);J.foreN=fore(-1);
+
+  // ---- the legs: mail behind, a cuisse in front, a winged poleyn, a greave with a calf in it, a pointed sabaton in lames
+  const leg=(sg)=>{const dx=sg*.012*s;
+    const h=bag();
+    put(h,loft([R(8,.072,.074,-.41*L,{dx}),R(8,.092,.096,-.22*L,{dx}),R(8,.108,.112,-.04,{dx}),R(8,.090,.095,.03,{dx})],{capBottom:true,capTop:true}),H.mail);
+    const CP=[[.084,.090,-.355*L],[.108,.114,-.20*L],[.120,.124,-.03]];
+    put(h,hull(CP).translate(dx,0,0),(x,y,z,N)=>N.z<-.55?H.leather:H.steel,{ao:(x,y,z)=>(.55+.5*clamp((-.06-y)/.16,0,1))*(z<-.02?.8:1)});
+    wrap2(h,CP,H.edge,-.355*L,-.325*L,dx);
+    const k=bag();
+    put(k,loft([R(8,.074,.080,-.085,{dx}),R(8,.096,.112,-.02,{dx,dz:.012*s}),R(8,.096,.110,.022,{dx,dz:.012*s}),R(8,.070,.076,.078,{dx}),[[dx,.088*s,0]]],{capBottom:true}),H.edge,{ao:(x,y,z)=>(z<-.03?.55:1)*(.74+.3*clamp((y+.08)/.1,0,1))});
+    put(k,loft([R(4,.066,.066,0,{phase:0}),[[0,.034*s,0]]],{capBottom:true}),H.steelD,{m:at(sg*.092+dx/s,0,.004,0,0,-sg*Math.PI/2)});
+    const GP=[[.060,.064,-.415*L,-.004],[.058,.064,-.36*L,-.004],[.084,.094,-.17*L,-.012],[.080,.084,-.05*L,0]];
+    put(k,hull(GP,{capBottom:true}).translate(dx,0,0),H.steel,{ao:(x,y)=>.62+.40*clamp((y+.48)/.3,0,1)});
+    wrap2(k,GP,H.steelD,-.385*L,-.355*L,dx);
+    const st=(z,w,hh,y)=>[[-w,0],[-w*.92,hh*.55],[-w*.35,hh],[w*.35,hh],[w*.92,hh*.55],[w,0]].map(q=>[q[0]*s+dx,(q[1]+(y||0))*s-.520*s,z*s]);
+    const S=[[-.082,.040,.07],[-.060,.056,.115],[.030,.064,.125],[.075,.068,.098],[.130,.062,.070],[.185,.042,.046]];
+    for(let i=0;i<S.length-1;i++){const a=S[i],c=S[i+1],lap=i>1?1.06:1;
+      put(k,loft([st(a[0],a[1]*lap,a[2]*lap),st(c[0],c[1],c[2])],{capTop:false,capBottom:i===0}),i%2?H.steelD:H.steel,{ao:(x,y)=>.6+.42*clamp((y+.52)/.09,0,1)});}
+    put(k,loft([st(.185,.042,.046),[[dx,-.512*s,.250*s]]]),H.steel);
+    return [h,k];};
+  function wrap2(b,prof,hex,y0,y1,dx){const t=bag();wrap(t,prof,hex,-Math.PI/2,Math.PI/2,y0,y1,.007);for(let i=0;i<t.p.length;i+=3)t.p[i]+=dx;for(const q of['p','n','c','t'])for(const v of t[q])b[q].push(v);}
+  [J.thighP,J.shinP]=leg(1);[J.thighN,J.shinN]=leg(-1);
+
+  const out={};
+  for(const k in J){const b=J[k],g=new THREE.BufferGeometry();
+    g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));
+    g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.t,2));out[k]=g;}
+  OG_KEEP.set(key,out);return out;
+}
+function ogTextures(){
+  if(texCache.ogPlate)return;
+  let sd=9176;const rn=(a,b)=>{sd=(Math.imul(sd,1664525)+1013904223)>>>0;const v=sd/4294967296;return a===undefined?v:a+(b-a)*v;};
+  /* the plate: near white, so the vertices keep the colour. Clean on the left half, rust in the pits on the right */
+  makeTex('ogPlate',128,(ctx,S)=>{ctx.fillStyle='#e6e8e8';ctx.fillRect(0,0,S,S);
+    for(let y=0;y<S;y+=2){ctx.fillStyle=`rgba(${rn()<.5?'60,66,72':'255,255,255'},${rn(.04,.16)})`;ctx.fillRect(0,y,S,1);}
+    for(let i=0;i<34;i++){ctx.fillStyle=`rgba(70,74,80,${rn(.06,.16)})`;ctx.fillRect(rn(0,S)|0,rn(0,S)|0,rn(2,9)|0,rn(1,4)|0);}
+    for(let i=0;i<40;i++){ctx.strokeStyle=rn()<.6?`rgba(255,255,255,${rn(.4,.9)})`:`rgba(48,52,58,${rn(.25,.5)})`;ctx.lineWidth=1;const x=rn(0,S),y=rn(0,S),a=rn(0,TAU),l=rn(3,13);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*l,y+Math.sin(a)*l);ctx.stroke();}
+    for(let i=0;i<15;i++){const x=S/2+rn(3,S/2-9),y=rn(0,S),n=rn(2,6)|0;for(let k=0;k<n;k++){ctx.fillStyle=`rgba(${rn(140,178)|0},${rn(74,96)|0},${rn(38,52)|0},${rn(.35,.7)})`;ctx.fillRect((x+rn(-3,3))|0,(y+rn(-3,3))|0,rn(2,6)|0,rn(1,4)|0);}
+      ctx.fillStyle='rgba(120,70,42,.28)';ctx.fillRect(x|0,y|0,2,rn(8,20)|0);}});
+  // cut the hem to ribbons: what is cleared is not drawn (alphaTest), so it costs nothing to sort
+  const tear=(ctx,S,deep,n)=>{for(let i=0;i<n;i++){const x=(i+rn(-.2,.7))/n*S,w=rn(.35,.8)*S/n,h=rn(.25,1)*deep*S;
+      for(let y=0;y<h;y++){const k=1-y/h;ctx.clearRect((x-w*k/2+Math.sin(y*.5+i)*.8)|0,S-1-y,Math.max(1,(w*k)|0),1);}}};
+  const cloth=(name,base,lo,hi,deep,n,fold,holes)=>makeTex(name,128,(ctx,S)=>{
+    ctx.fillStyle=base;ctx.fillRect(0,0,S,S);
+    for(let x=0;x<S;x++){const f=Math.sin(x/S*TAU*fold+.7)+.45*Math.sin(x/S*TAU*fold*2.3+1.9);   // the folds, painted down it
+      ctx.fillStyle=f>0?`rgba(${hi},${(f*.26).toFixed(3)})`:`rgba(${lo},${(-f*.42).toFixed(3)})`;ctx.fillRect(x,0,1,S);}
+    for(let y=0;y<S;y+=2){ctx.fillStyle=`rgba(${rn()<.5?lo:hi},${rn(.03,.12)})`;ctx.fillRect(0,y,S,1);}
+    let g=ctx.createLinearGradient(0,0,0,S);g.addColorStop(0,`rgba(${lo},.38)`);g.addColorStop(.16,`rgba(${lo},.10)`);g.addColorStop(.62,`rgba(${lo},0)`);g.addColorStop(1,'rgba(58,46,36,.62)');ctx.fillStyle=g;ctx.fillRect(0,0,S,S);   // shut in at the top, muddied at the foot
+    for(let i=0;i<holes;i++){const x=rn(8,S-12)|0,y=rn(S*.45,S*.86)|0;ctx.clearRect(x,y,rn(1,4)|0,rn(2,6)|0);}
+    tear(ctx,S,deep,n);});
+  cloth('ogCape','#672532','24,6,16','150,80,80',.20,11,4,5);
+  cloth('ogKilt','#64573e','30,24,16','150,134,98',.42,17,8,4);
+}
 function dressOg(rig,o){
+  const s=rig.s,G0=ogBody(s,rig.AL||1,rig.L||1);ogTextures();
+  for(const k of['head','torso','body','armR','armL','foreR','foreL','legR','legL','kneeR','kneeL']){const g=rig[k];for(const c of g.children.slice())if(c.isMesh&&c!==rig.saya)g.remove(c);}
+  const steel=psx(new THREE.MeshPhongMaterial({map:texCache.ogPlate,vertexColors:true,specular:new THREE.Color(0x1c2226),shininess:20}));
+  const hang=(g,k,top)=>{const geo=G0[k];
+    // the box the snow is laid by (`dressSnow` puts a patch on its top face): the crown of the part, not the whole joint
+    if(top)geo.boundingBox=new THREE.Box3(new THREE.Vector3(-top[0]*s,(top[1]-.1)*s,-top[0]*s),new THREE.Vector3(top[0]*s,top[1]*s,top[0]*s));
+    const m=new THREE.Mesh(geo,steel);g.add(m);return m;};
+  const side=g=>g.position.x>0?'P':'N';
+  hang(rig.head,'head',[.02,.4]);hang(rig.torso,'torso',[.02,.5]);hang(rig.body,'body',[.02,0]);
+  for(const[sh,el]of[[rig.armR,rig.foreR],[rig.armL,rig.foreL]]){hang(sh,'pauld',[.09,.135]);hang(sh,'arm',[.02,0]);hang(el,'fore'+side(sh),[.05,.07]);}
+  for(const[hp,kn]of[[rig.legR,rig.kneeR],[rig.legL,rig.kneeL]]){hang(hp,'thigh'+side(hp),[.02,0]);hang(kn,'shin'+side(hp),[.02,0]);}
+  // ---- the cape: gathered along the back of the yoke, wide at the foot, held off the back, the seat and the heels
+  const legS=[];
+  for(const[hp,kn]of[[rig.legR,rig.kneeR],[rig.legL,rig.kneeL]])legS.push({g:hp,at:new THREE.Vector3(0,-.12*s,0),r:.155*s},{g:hp,at:new THREE.Vector3(0,-.30*s,0),r:.145*s},{g:kn,at:new THREE.Vector3(0,0,0),r:.135*s},{g:kn,at:new THREE.Vector3(0,-.22*s,-.01*s),r:.12*s},{g:kn,at:new THREE.Vector3(0,-.42*s,0),r:.11*s});
+  const seat={g:rig.body,at:new THREE.Vector3(0,-.05*s,0),r:.27*s};
+  const cloth=k=>psx(new THREE.MeshLambertMaterial({map:texCache[k],alphaTest:.5}));
+  const CC=7,CR=8,CW=[.265,.40],CLN=1.24;
+  rig.cloth=o.makeCloth({parent:rig.torso,ROWS:CR,COLS:CC,mat:cloth('ogCape'),liningColor:0x6a5a5e,backPlane:true,
+    rest:(r,c)=>{const t=r/(CR-1),u=(c-(CC-1)/2)/((CC-1)/2),w=CW[0]+(CW[1]-CW[0])*Math.pow(t,.7);
+      return new THREE.Vector3(u*w*s,(.50+.03*(1-u*u)-t*CLN)*s,(-.215+.10*u*u*(1-t)-.03*t+(c&1?-.022:.022)*Math.min(1,t*2))*s);},
+    spheres:[{g:rig.torso,at:new THREE.Vector3(0,.32*s,.01*s),r:.24*s},seat,...legS,
+      {g:rig.torso,at:new THREE.Vector3(0,2.2*s,-1.1*s),r:1.55*s}]});            // and a ceiling behind his head: a dash may stream it out, never up over the helm
+  // ---- the kilt: one torn cloth wound round under the lames, lapped at the left hip
+  const KC=11,KR=4,KL=.36;
+  o.makeCloth({parent:rig.body,ROWS:KR,COLS:KC,mat:cloth('ogKilt'),liningColor:0x4a4440,
+    rest:(r,c)=>{const t=r/(KR-1),a=.5+c/(KC-1)*(TAU+.12),w=.238+.075*t;return new THREE.Vector3(Math.sin(a)*w*s,(-.075-t*KL)*s,Math.cos(a)*w*.86*s);},
+    spheres:[seat,...legS.filter((q,i)=>i%5<3)]});
 }
 /* ---- end of THE FIRST KNIGHT ---- */
 
@@ -12136,12 +12341,12 @@ function makeKnightRig(lo){
     dress:dressThief,
     legLen:1.15,mirrorArms:true,hood:true,noPauldron:true,clothCape:true,capeLiningColor:0x4a4a52,
   }:og?{
-    // the first knight, as it was: primitives and a hinged cape
+    // the first knight, made again: his own plate, his kilt and his cape are in dressOg
     scale:1,
     torsoMat:mat('rag'),headMat:mat('helm'),limbMat:mat('iron'),
     bladeMat:mat('blade'),gripMat:mat('iron'),
     weapon:wpn,clothMat:bow||kat?mat('bark',{color:0x8a7a62}):mat('rag'),
-    chestMat:mat('iron'),cape:mat('rag'),
+    chestMat:mat('iron'),
     dress:dressOg,
     legLen:1.15,mirrorArms:true,
   }:{
