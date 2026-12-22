@@ -4035,6 +4035,24 @@ it. What they found and what was done, by what it taught:
   the muzzle's own line was tried first and still missed.)
 - **The deploy only parsed.** A page that threw at its first line would have
   gone live. `pages.yml` boots every mode of the stripped page first.
+- **Draws, again** (`bakeHex`, the Mire's house, `CATH_KEEP`, `grain`, `SEAL`,
+  the opaque sort by program). Path at noon 443 -> 271 draws, at night
+  483 -> 255, the ravine 228 -> 165, the Mire 205 -> 107, a cathedral hex's
+  build 112 -> 66 ms on the test box; forty frozen frames differ by at most
+  153 faint pixels (`three-parity`). Three traps on the way:
+  a hex is built in the origin's frame and moved AFTER it is folded, so a
+  piece standing in `world` by itself came back out of the fold up to a
+  thousand metres off, and was in no hex's list to be torn down (`unbake`
+  adds the fold's own position and hands it to the hex); the Warden's seal
+  first hid him from a camera INSIDE the nave too; and folding the crow,
+  the Hanged and the gargoyle through `RIGFOLD` was left out, because its
+  keys round to 2 cm and whichever rig folds first lends its skull to an
+  ordinary hollow.
+- **The Ossuary King let nobody go.** His bar and music had no leash; past
+  40 m they end, within 20 they are back, and he is still coming. Arrows
+  stand in the nearest bone of the Wyrm (`stickPart`), whose root never moves.
+- **The Pages workflow is dispatched afresh, never re-run:** a re-run leaves
+  two artifacts of one name and fails for that.
 - **The checks never struck a blow.** `run.js` loads and walks; it could not
   have seen most of the above. `tools/check/play.js` plays: 14 weapons and 27
   charges land, every horror is maimed, halved and killed, twelve deaths, the

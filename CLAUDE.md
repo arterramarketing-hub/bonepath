@@ -73,6 +73,14 @@ is kept whole at the end of NOTES under "The long rules".)
 - **Glows are not Sprites:** `addHaze`/`addWisp`/`glow()` return an
   Object3D with a `material` (`color`, `opacity`); `glowSync` draws each
   pass as one mesh, made before the world. Never `new THREE.Sprite` for one.
+- **A path hex's loose pieces fold too** (`bakeHex`, before `tileCommit`), the
+  Mire's house by wall. A path cathedral reuses the first one's folds
+  (`CATH_KEEP`): one that differs in its stone must not. `unbake` puts back
+  what the hex's move added. `tools/check/play.js` plus a felled tree and a
+  broken house after touching any of it.
+- **Burst motes are not Sprites either:** `grain(kind,color,op)`, drawn by
+  `grainSync`. `SEAL` hides the Warden behind his shut door; nothing else
+  writes his `root.visible` while he sleeps.
 - **Host rigs are folded** by joint and material (`foldRig`, `RIGFOLD`),
   before any tint, skipping what the rig names in its own properties. The
   hero's body is never folded. A pew is `PEW.geo`; a path bone pile is

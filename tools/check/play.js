@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* BONEPATH checks, the second half: the game PLAYED, where run.js loads it and walks it.
 
-     node play.js                          # everything, under two minutes
+     node play.js                          # everything, about four minutes
      node play.js combat pad               # a subset
      node play.js --file=/some/other/index.html save
 
@@ -140,7 +140,7 @@ async function checkCombat(){
           }
           if(full)show(i,60);kill();if(B.enemies.some(e=>e.hp>0))bad.push(nm+' would not die ('+B.enemies.filter(e=>e.hp>0).map(e=>e.kind+' '+e.state).join()+')');else killed++;
           __pump(full?60:260);say('dead');}
-        if(__lights()===lights){codexShowX(1,1);__pump(1500);}return __count();};
+        if(__lights()===lights){codexShowX(1,1);__pump(1500);}const c=__count();for(let i=0;i<8;i++){__pump(25);const d=__count();for(const k in c)c[k]=Math.min(c[k],d[k]);}return c;};   // (the least of nine looks: a mote in flight goes, a leak does not)
       const a=tour(true),b=tour(false);
       // a second tour of the same horrors may leave the field no fuller than the first did
       for(const k in a)if(b[k]>a[k]+3)bad.push('a second tour left '+k+' '+a[k]+' -> '+b[k]);

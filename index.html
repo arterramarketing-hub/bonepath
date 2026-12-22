@@ -2282,9 +2282,12 @@ const gradeMat=new THREE.ShaderMaterial({
     '  gl_FragColor=vec4(c,1.0);',
     '}'].join('\n')});
 postScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2,2),gradeMat));
+const progOf=m=>{let k=m._pk;if(k===undefined){const p=renderer.properties.get(m).currentProgram;if(!p)return -1;k=m._pk=p.id;}return k;};
+renderer.setOpaqueSort((a,b)=>a.groupOrder-b.groupOrder||a.renderOrder-b.renderOrder||progOf(a.material)-progOf(b.material)||a.material.id-b.material.id||a.z-b.z||a.id-b.id);
+const SEAL={on:false};   // (the Warden behind his sealed door: forty-one draws nobody can see. See THE SEAL in docs/NOTES.md)
 function renderFrame(){
   renderer.info.reset();
-  glowSync();   // (every halo and wisp, poured into its pass's one buffer)
+  grainSync();glowSync();   // (every halo and wisp, poured into its pass's one buffer)
   // the sky rides on the camera's shoulder. It is a sphere of radius 210
   // and the camera sees to 220, so once the hero walked a few paces off
   // the origin the far side of the dome fell past the far plane and was
@@ -2301,6 +2304,7 @@ function renderFrame(){
     const ds=Math.min(1,(camera.far-6)/210);if(worldLights.dome)worldLights.dome.scale.setScalar(ds);if(XF.dome2)XF.dome2.scale.setScalar(ds);}
   if(worldLights.dome)worldLights.dome.position.copy(camera.position);
   if(XF.dome2&&XF.dome2.visible)XF.dome2.position.copy(camera.position);   // (the blend's second sky rides with it)
+  {const w=boss&&boss.rig&&boss.rig.root;if(w&&!PATH.on&&!DEF.on&&!CODEX.on&&!G.cathedralOpen){const c=camera.position,dz=c.z-HL;w.visible=dz>0?Math.abs(c.x)<2.6+dz*.6:(Math.abs(c.x)<HW&&c.z>-HL);SEAL.on=true;}else if(w&&SEAL.on){SEAL.on=false;w.visible=true;}}
   renderer.setRenderTarget(rt);
   renderer.render(scene,camera);
   renderer.setRenderTarget(hazeRT);
@@ -5180,8 +5184,8 @@ function buildHouse(M){
   }
   // fold the permanent timber: the walls are registered and stay their own
   {const roofSet=new Set();for(const sec of HOUSE.roof)for(const m of sec.meshes)roofSet.add(m);
-    for(const m of roofSet)m.name='roof';   // (a named mesh is left out of the bake)
-    g.userData.bake=bakeStatic(g);}
+    for(const s of HOUSE.segs)s.fold=true;
+    g.userData.bake=bakeStatic(g,true);for(const s of HOUSE.segs)s.fold=false;}
 };
 function houseFrac(){let a=0,b=0;for(const s of HOUSE.segs){a+=s.hp;b+=s.maxHp;}return b?a/b:0;}
 function houseStanding(){return HOUSE.segs.filter(s=>s.state<2);}
@@ -5197,6 +5201,7 @@ function bashSeg(s,power,px,pz){
     if(sec.hp<=0){roofFall(sec);toast('a bay of the roof is down');}
     return;}
   if(!s||s.state>=2)return;
+  unbakeGroup(s.g);
   s.hp-=power||1;
   const p=px!==undefined?{x:px,z:pz}:{x:s.x,z:s.z};
   segSplinter(s,p.x,p.z,5);AudioSys.woodKnock();G.camShake=Math.max(G.camShake,.06);
@@ -5228,7 +5233,7 @@ function segFall(s){
   toast('a wall is down');
 }
 function roofFall(sec){
-  sec.alive=false;
+  sec.alive=false;for(const m of sec.meshes)unbake(m);
   if(HOUSE.hearth&&HOUSE.hearth.on&&HOUSE.hearth.z-HOUSE.oz>sec.z0&&HOUSE.hearth.z-HOUSE.oz<sec.z1)hearthOut();   // the rain gets in and the fire goes out
   for(const m of sec.meshes){const wp=new THREE.Vector3();m.getWorldPosition(wp);m.visible=false;
     for(let i=0;i<3;i++)planetPiece(new THREE.BoxGeometry(rr3(1.2,2.6),.14,rr3(1,2.2)),m.material,wp.x+rr3(-2,2),wp.y+rr3(-.3,.3),wp.z+rr3(-2,2),.08,2.8,'wood');}
@@ -5436,7 +5441,7 @@ $('shopBtn').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropaga
 function updateDefend(dt){
   if(!DEF.on||G.mode!=='play')return;
   DEF.t+=dt;
-  const H=$('defHud');
+  const H={set innerHTML(s){if(s!==DEF.hudS)$('defHud').innerHTML=DEF.hudS=s;}};
   if(DEF.phase==='lull'){
     if(!CUT.on)DEF.lullT-=dt;
     if(DEF.lullT<=0||DEF.called)defNextRound();
@@ -5648,7 +5653,13 @@ let groundMat=null;
    colours or a missing attribute, and any group of one, which would save
    nothing. No original geometry is disposed — some of it is shared with
    gravestones elsewhere in the field, and freeing it here would empty them. */
-function bakeStatic(root,rec){   // (`rec`: remember every folded mesh in BAKED, and let a BUSH be folded — the ravine's, so one can be unbaked when it breaks)
+const CATH_KEEP={geos:[],nv:[],full:false};
+/* a path hex's loose pieces, folded once they are all stood up (`from`: where
+   this hex's own begin in `world`): never the roads, the ground, a thing that breaks, or a cathedral */
+function bakeHex(from){const own=new Set(roadMeshes);for(const b of breakables)own.add(b.g);
+  bakeStatic(world,true,world.children.slice(from).filter(o=>!own.has(o)&&o.name!=='cath'&&o.material!==groundMat&&!o.userData.baked));}
+/* (`keep`: a path's cathedrals are all the one cathedral, so the first one's folds and their shade are the next one's) */
+function bakeStatic(root,rec,roots,keep){   // (`rec`: remember every folded mesh in BAKED, and let a BUSH be folded — the ravine's, so one can be unbaked when it breaks)
   const held=new WeakSet();
   const claim=o=>{if(!o)return;if(o.traverse)o.traverse(c=>held.add(c));else held.add(o);};
   for(const b of breakables){if(rec&&b.fold){claim(b.obs);continue;}claim(b.g);claim(b.obs);}   // (a bush or a fence span is folded too, and unbaked when it breaks)
@@ -5657,10 +5668,10 @@ function bakeStatic(root,rec){   // (`rec`: remember every folded mesh in BAKED,
   for(const L of lanternLights)claim(L&&(L.o||L.post));
   if(typeof scars!=='undefined')for(const sc of scars)claim(sc&&(sc.o||sc));
 
-  root.updateWorldMatrix(true,true);
+  if(roots)for(const o of roots)o.updateWorldMatrix(true,true);else root.updateWorldMatrix(true,true);
   const toLocal=new THREE.Matrix4().copy(root.matrixWorld).invert();
   const groups=new Map();
-  root.traverse(o=>{
+  for(const top of roots||[root])top.traverse(o=>{
     if(!o.isMesh||o.children.length||o.name||held.has(o))return;
     const m=o.material;
     if(!m||Array.isArray(m)||m.transparent||m.vertexColors)return;
@@ -5677,6 +5688,7 @@ function bakeStatic(root,rec){   // (`rec`: remember every folded mesh in BAKED,
        plain array and converting it afterwards was most of a cathedral
        hex's stall on the path (246 of 416ms over four of them) */
     let nv=0;for(const o of list)nv+=o.geometry.index?o.geometry.index.count:o.geometry.attributes.position.count;
+    if(keep&&keep.full&&keep.nv[made]===nv){const g=keep.geos[made],one=new THREE.Mesh(g,g.attributes.aBake?skyTwin(m):m);one.userData.baked=true;root.add(one);for(const o of list)if(o.parent)o.parent.remove(o);folded+=list.length;made++;continue;}
     const pos=new Float32Array(nv*3),nrm=new Float32Array(nv*3),uvs=new Float32Array(nv*2),recs=[];let at=0;
     for(const o of list){
       const g=o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone();
@@ -5692,7 +5704,7 @@ function bakeStatic(root,rec){   // (`rec`: remember every folded mesh in BAKED,
     merged.setAttribute('uv',new THREE.BufferAttribute(uvs,2));
     merged.computeBoundingSphere();
     const one=new THREE.Mesh(merged,m);one.userData.baked=true;
-    root.add(one);
+    root.add(one);if(keep&&!keep.full){keep.geos[made]=merged;keep.nv[made]=nv;}
     for(const r of recs){r.mesh=one;BAKED.set(r.o,r);}
     for(const o of list)if(o.parent)o.parent.remove(o);
     folded+=list.length;made++;
@@ -5905,6 +5917,9 @@ function unbake(o){
   const pa=r.mesh.geometry.attributes.position,arr=pa.array;
   for(let i=r.start*3,e=(r.start+r.count)*3;i<e;i++)arr[i]=0;   // the run collapses to a point at the fold's origin: no area, nothing drawn
   pa.addUpdateRange(r.start*3,r.count*3);pa.needsUpdate=true;
+  /* (a path hex is folded in the origin's frame and then moved into its place, fold and all: a piece that stood in the
+     world by itself has missed that move, and is not yet its hex's to take down) */
+  if(r.parent===world){o.position.add(r.mesh.position);for(const t of PATH.tiles)if(t&&t.objsW&&t.objsW.includes(r.mesh)){t.objsW.push(o);break;}}
   r.parent.add(o);
   return true;
 }
@@ -6292,8 +6307,8 @@ function buildWorld(){
     scene.add(beam);
     // the stone is done and everything interactive in it is registered:
     // fold the parts that are only ever looked at
-    cath.userData.bake=bakeStatic(cath);
-    bakeSky(cath);                       // (and the folds are given their shade: see THE STONE'S OWN SHADE)
+    {const K=back?CATH_KEEP:null,had=K&&K.full;cath.userData.bake=bakeStatic(cath,false,null,K);if(K)K.full=true;
+    if(!had)bakeSky(cath);}                       // (and the folds are given their shade: see THE STONE'S OWN SHADE)
   };
   if(!DEF.on){const c0=PATH.on?tileCapture():null;buildCathedral(PATH.on);   // (on the path this is tile 0's, and caught like any tile's so it can be torn down behind you)
     if(c0){PATH.tile0=PATH.tile0||{objsW:[],objsS:[],hazes:[],obs:[],brk:[],lamps:[],wisps:[]};tileCommit(PATH.tile0,c0,0);}}
@@ -7512,6 +7527,7 @@ function stepTile(){
       if(!t.special){let piles=0;for(let i=0;i<30&&piles<3;i++){const a=w.a+rr(-.4,.4),d=24+rnd()*26,px=Math.cos(a)*d,pz=Math.sin(a)*d;if(!clearSpot(px,pz,.4))continue;piles++;PATH.helpers.bonePile(px,pz);}
       if(rnd()<.5&&!t.rav){const p=PATH.helpers.inWedge(w,26,48,.4,2.4);if(p&&clearSpot(p[0],p[1],2.4))PATH.helpers.tree(p[0],p[1],true);}}}   // (a ravine has its own wood; a fork and the narrows build their own ground)
     for(const s of plan){const i=roads.indexOf(s);if(i>=0)roads.splice(i,1);}BUILD.plan=false;
+    if(t.kind!=='castle'&&!t.rav)bakeHex(c.W);
     BUILD.offZ=0;tileCommit(t,c,offZ,cath?(t.b0||0):0);
   }else{
     // the host, sown into the queue (still in the origin's frame)...
@@ -7531,6 +7547,7 @@ function stepTile(){
       const n=t.kind==='stairs'||t.kind==='castle'?0:1+(rnd()<.5?1:0);for(let i=0;i<n;i++){const lx=(rnd()<.5?1:-1)*2.3;let lz=z0-rr(5,len-5);if(t.kind==='fork'&&Math.abs(lz-zc)<24)lz=zc+(lz>zc?1:-1)*25.5;if(!streamNear(f,lx,lz,.4)&&pathWaterAt(lx,lz)===null&&!(PATH.decks.length&&deckAt(0,lz)!==null))makeLantern(lx,lz);}   // (never in the water, nor on a bridge) — and a fork's goes on its trunk, since at x 2.3 it stood on a branch
       if(f&&f.stream)buildStream(t,f);
       milepost(t);}
+    bakeHex(c.W);
     tileCommit(t,c,0);
     /* where the road meets a ravine's trail (either way round) the seam is
        laid now that both sides' ground is known, and it belongs to the
@@ -7621,8 +7638,8 @@ function milepost(t){
   const n=String(t.k);c.textAlign='center';c.textBaseline='middle';c.font='bold '+(n.length>2?26:34)+'px Georgia,serif';
   c.fillStyle='rgba(220,214,196,.55)';c.fillText(n,33,31);c.fillStyle='#24211d';c.fillText(n,32,30);   // cut in: the lip catches the light, the cut is dark
   const tex=new THREE.CanvasTexture(cv);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.colorSpace=THREE.SRGBColorSpace;
-  const face=lam({map:tex}),stone=PATH.M.grave;t.disp.push(tex,face);
-  const gy=heightAt(x,z),m=new THREE.Mesh(new THREE.BoxGeometry(.46,1.0,.3),[stone,stone,stone,stone,face,stone]);
+  const face=lam({map:tex}),stone=PATH.M.grave;const mg=new THREE.BoxGeometry(.46,1.0,.3);{const ix=mg.index.array,f4=ix.slice(24,30);ix.copyWithin(24,30,36);ix.set(f4,30);mg.clearGroups();mg.addGroup(0,30,0);mg.addGroup(30,6,1);}t.disp.push(tex,face);
+  const gy=heightAt(x,z),m=new THREE.Mesh(mg,[stone,face]);
   m.position.set(x,gy+.42,z);m.rotation.set(rr(-.04,.02),rr(-.12,.12),rr(-.05,.05));world.add(m);t.post={x,z};
   addObstacle(x,z,.3,true,gy+.92);
 }
@@ -7646,7 +7663,7 @@ function forkHost(w,t,budget){
   K.sow('hollow',q*rr(6,12),-37+rr(-12,4),{ambush:true});
 }   // (all at once: before the first frame, or for a probe)
 function teardownTile(t){
-  const shared=new Set(PATH.helpers.shared);if(PEW.geo)shared.add(PEW.geo);
+  const shared=new Set(PATH.helpers.shared);if(PEW.geo)shared.add(PEW.geo);for(const g of CATH_KEEP.geos)shared.add(g);
   for(const o of t.objsW){world.remove(o);o.traverse(c=>{if(c.isMesh&&c.geometry&&!shared.has(c.geometry))c.geometry.dispose();const mp=c.material&&c.material.map;if(mp&&mp.bpOwn)mp.dispose();});}   // (and a texture cloned for this tile alone: a path cathedral's floor and plinth)
   for(const o of t.objsS)scene.remove(o);
   for(const o of t.hazes)hazeScene.remove(o);
@@ -12018,12 +12035,26 @@ const HERO_NOTES={homerun:'the bat cocked high behind the ear, the front foot li
   volley:'the wand swept in a wide arc and THREE bubbles blown off it at once, fanned out — they find the marked horror by their own three ways round',
   bulwark:'one great bubble, slow and heavy and worth three of the small: it takes its time getting there and bursts hard when it arrives',
   fowl:'sheathed at the hip, then drawn in one rising diagonal cut and held there — while the air itself keeps cutting: a storm of pale slashes wheels round the still body for most of a second, striking everything within three metres again and again'};
+const GRAIN={cap:512,m:[null,null],a:[[],[]]};
+function grainMesh(k){const N=GRAIN.cap,geo=new THREE.BufferGeometry(),pos=new Float32Array(N*12),uv=new Float32Array(N*8),idx=new Uint16Array(N*6);
+  for(let i=0;i<N;i++){pos.set([-.5,-.5,0,.5,-.5,0,.5,.5,0,-.5,.5,0],i*12);uv.set([0,0,1,0,1,1,0,1],i*8);const v=i*4;idx.set([v,v+1,v+2,v,v+2,v+3],i*6);}
+  geo.setAttribute('position',new THREE.BufferAttribute(pos,3));geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));
+  for(const [n,sz] of [['aC',3],['aS',2],['aCol',4]]){const a=new THREE.BufferAttribute(new Float32Array(N*4*sz),sz);a.setUsage(THREE.DynamicDrawUsage);geo.setAttribute(n,a);}
+  geo.setIndex(new THREE.BufferAttribute(idx,1));geo.setDrawRange(0,0);
+  const mt=GLOW.mesh[0].material.clone();mt.blending=k?THREE.AdditiveBlending:THREE.NormalBlending;mt.uniforms.map.value=texCache.glow;
+  const m=new THREE.Mesh(geo,mt);m.frustumCulled=false;m.renderOrder=k?2:1;scene.add(m);return m;}
+function grain(k,color,op){const o={position:new THREE.Vector3(),scale:new THREE.Vector3(1,1,1),material:{opacity:op,dispose(){}},c:new THREE.Color(color),k};GRAIN.a[k].push(o);return o;}
+function grainDrop(o){const A=GRAIN.a[o.k],i=A.indexOf(o);if(i>=0){A[i]=A[A.length-1];A.pop();}}
+function grainSync(){for(let k=0;k<2;k++){const A=GRAIN.a[k];if(!A.length){if(GRAIN.m[k])GRAIN.m[k].visible=false;continue;}
+  const m=GRAIN.m[k]||(GRAIN.m[k]=grainMesh(k)),g=m.geometry,C=g.attributes.aC,S=g.attributes.aS,K=g.attributes.aCol,c=C.array,s=S.array,q=K.array,n=Math.min(A.length,GRAIN.cap);
+  for(let i=0;i<n;i++){const o=A[i];for(let v=i*4;v<i*4+4;v++){c[v*3]=o.position.x;c[v*3+1]=o.position.y;c[v*3+2]=o.position.z;s[v*2]=o.scale.x;s[v*2+1]=o.scale.y;q[v*4]=o.c.r;q[v*4+1]=o.c.g;q[v*4+2]=o.c.b;q[v*4+3]=o.material.opacity;}}
+  for(const [a,z] of [[C,12],[S,8],[K,16]]){a.clearUpdateRanges();a.addUpdateRange(0,n*z);a.needsUpdate=true;}
+  g.setDrawRange(0,n*6);m.visible=true;}}
 function boneBurst(x,y,z,color,n,speed){
   for(let i=0;i<n;i++){
-    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texCache.glow,color,
-      transparent:true,opacity:.9,depthWrite:false}));
+    const s=grain(0,color,0.9);
     s.scale.set(.12,.12,1);s.position.set(x,y,z);
-    scene.add(s);
+    
     const a=Math.random()*TAU,up=1.5+Math.random()*2.5,sp=(speed||2)*(0.5+Math.random());
     const vx=Math.cos(a)*sp,vz=Math.sin(a)*sp;
     let vy=up,life=0;
@@ -12032,7 +12063,7 @@ function boneBurst(x,y,z,color,n,speed){
       s.position.x+=vx*dt;s.position.y+=vy*dt;s.position.z+=vz*dt;
       if(s.position.y<.05)s.position.y=.05;
       s.material.opacity=Math.max(0,.9-life*2);
-      if(life>.5){scene.remove(s);s.material.dispose();return false;}
+      if(life>.5){grainDrop(s);s.material.dispose();return false;}
       return true;
     }});
   }
@@ -12066,14 +12097,14 @@ function zombieGore(e,burst){
 /* smoke: soft grey puffs that swell, rise a little and thin away */
 function smokePuff(x,y,z,n){
   for(let i=0;i<n;i++){
-    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texCache.glow,color:0x7c7c84,transparent:true,opacity:.5,depthWrite:false}));
+    const s=grain(0,0x7c7c84,0.5);
     const sc=rr3(.35,.6);s.scale.set(sc,sc,1);
-    s.position.set(x+rr3(-.25,.25),y+rr3(-.15,.15),z+rr3(-.25,.25));scene.add(s);
+    s.position.set(x+rr3(-.25,.25),y+rr3(-.15,.15),z+rr3(-.25,.25));
     const vx=rr3(-.25,.25),vz=rr3(-.25,.25),vy=rr3(.35,.7),life=rr3(.7,1.1);let t=0;
     effects.push({update(dt){t+=dt;const p=t/life;
       s.position.x+=vx*dt;s.position.y+=vy*dt;s.position.z+=vz*dt;
       const k=sc+p*1.3;s.scale.set(k,k,1);s.material.opacity=.5*(1-p)*(1-p);
-      if(p>=1){scene.remove(s);s.material.dispose();return false;}return true;}});
+      if(p>=1){grainDrop(s);s.material.dispose();return false;}return true;}});
   }
 }
 const DECAL_MAX=42,decals=[];
@@ -12102,12 +12133,10 @@ function bloodDecal(x,z,s){
 function bloodSpray(x,y,z,n,pow){
   pow=pow||1;
   for(let i=0;i<n;i++){
-    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texCache.glow,
-      color:[0x320208,0x2a0206,0x3c030a][(Math.random()*3)|0], // displays as wine
-      transparent:true,opacity:.95,depthWrite:false}));
+    const s=grain(0,[0x320208,0x2a0206,0x3c030a][(Math.random()*3)|0],0.95);
     const sc=.1+Math.random()*.09;
     s.scale.set(sc,sc,1);s.position.set(x,y,z);
-    scene.add(s);
+    
     const a=Math.random()*TAU,sp=(1.2+Math.random()*2.4)*pow;
     const vx=Math.cos(a)*sp,vz=Math.sin(a)*sp;
     let vy=.5+Math.random()*2.2,life=0;
@@ -12116,20 +12145,18 @@ function bloodSpray(x,y,z,n,pow){
       s.position.x+=vx*dt;s.position.y+=vy*dt;s.position.z+=vz*dt;
       if(s.position.y<=.06){ // it lands, it stains
         if(Math.random()<.55)bloodDecal(s.position.x,s.position.z,.09+Math.random()*.16);
-        scene.remove(s);s.material.dispose();return false;
+        grainDrop(s);s.material.dispose();return false;
       }
-      if(life>.7){scene.remove(s);s.material.dispose();return false;}
+      if(life>.7){grainDrop(s);s.material.dispose();return false;}
       return true;
     }});
   }
 }
 function sparkBurst(x,y,z,n){
   for(let i=0;i<n;i++){
-    const s=new THREE.Sprite(new THREE.SpriteMaterial({map:texCache.glow,
-      color:[0xfff3c8,0xffcf6a,0xffa93e][(Math.random()*3)|0],
-      transparent:true,opacity:1,depthWrite:false,blending:THREE.AdditiveBlending}));
+    const s=grain(1,[0xfff3c8,0xffcf6a,0xffa93e][(Math.random()*3)|0],1);
     s.scale.set(.12,.12,1);s.position.set(x,y,z);
-    scene.add(s);
+    
     const a=Math.random()*TAU,el=Math.random()*1.4-.3;
     const sp=2.5+Math.random()*4;
     const vx=Math.cos(a)*Math.cos(el)*sp,vz=Math.sin(a)*Math.cos(el)*sp;
@@ -12139,7 +12166,7 @@ function sparkBurst(x,y,z,n){
       s.position.x+=vx*dt;s.position.y+=vy*dt;s.position.z+=vz*dt;
       const k=Math.max(.15,1-life/dur);
       s.material.opacity=k;s.scale.set(.13*k,.13*k,1);
-      if(life>dur||s.position.y<0){scene.remove(s);s.material.dispose();return false;}
+      if(life>dur||s.position.y<0){grainDrop(s);s.material.dispose();return false;}
       return true;
     }});
   }
@@ -14202,7 +14229,7 @@ const player={
           if(bow){AudioSys.loose(true);const [shM,hdM,flM]=arrowMats();const a=makeArrow(1,shM,hdM,flM);
             a.position.set(e.x-ex*.2,heightAt(e.x,e.z)+1.15,e.z-ez*.2);
             a.quaternion.setFromUnitVectors(new THREE.Vector3(0,-1,0),new THREE.Vector3(ex,0,ez));
-            (e.rig.torso||e.rig.root).attach(a);e.arrows=e.arrows||[];e.arrows.push(a);}
+            stickPart(e,a.position).attach(a);e.arrows=e.arrows||[];e.arrows.push(a);}
           else AudioSys.heavySwing(this.element);
           AudioSys.hit();AudioSys.sever();
           G.camShake=.7;G.hitstop=.14;G.vibr([60,30,90]);
@@ -17747,6 +17774,7 @@ class OssuaryKing{
         if(this.t>=2.6){this.go('chase');this.untouchable=false;this.cool=.8;}
         break;}
       case 'chase':{face(3);
+        if(this.engaged?dist>40:dist<20){this.engaged=!this.engaged;AudioSys.bossMusic(this.engaged?1:0);}   // (run from him and his bar and his music let go; he is still coming)
         if(dist>2.8){const s=Math.min(dist-2.6,KING.SPEED*sp*dt);this.x+=dx/dist*s;this.z+=dz/dist*s;}
         if(live&&this.cool<=0){
           if(dist<4.4)this.go(Math.random()<.55?'sweep':'stomp'),AudioSys.windup();
@@ -18637,6 +18665,9 @@ function bombBurst(x,y,z,dx,dz){
     if(e.hp>0&&!e.big&&!e.boss&&!e.mini&&!e.crow&&e.rig&&e.rig.humanoid)e.scatter(ux,uz,2.2+Math.random());
   }
 }
+/* what a shaft stands in: the trunk, or for a thing all length (the Wyrm, whose root never moves) the nearest bone of it */
+function stickPart(e,p){const S=e.rig.segs;if(!S)return e.rig.torso||e.rig.root;
+  let best=e.rig.head,bd=best.position.distanceToSquared(p);for(const m of S)if(m.visible){const d=m.position.distanceToSquared(p);if(d<bd){bd=d;best=m;}}return best;}
 function arrowStrike(e,a,cx,cz,dx,dz,dmg,kind,through){
   if(e.shieldBlocks&&e.rig.shield&&e.shieldBlocks(e.x-dx*5,e.z-dz*5,1)==='block'){   // an arrow from in front stands in the planks
     a.traverse(o=>{if(o.isSprite)o.visible=false;});a.position.set(cx-dx*.3,a.position.y,cz-dz*.3);e.rig.shield.sh.attach(a);return;}
@@ -18645,7 +18676,7 @@ function arrowStrike(e,a,cx,cz,dx,dz,dmg,kind,through){
   stuck.traverse(o=>{if(o.isSprite)o.visible=false;});     // the glow goes out in the body
   stuck.position.set(cx-dx*.3,a.position.y,cz-dz*.3);
   stuck.quaternion.copy(a.quaternion);
-  (e.rig.torso||e.rig.root).attach(stuck);
+  stickPart(e,stuck.position).attach(stuck);
   e.arrows=e.arrows||[];e.arrows.push(stuck);
   if(e.arrows.length>6){const o=e.arrows.shift();if(o.parent)o.parent.remove(o);}
   AudioSys.arrowHit();
@@ -22777,10 +22808,11 @@ function poseGunCarry(r,t,P){
   }else if(r.gunGrip){GUN_L.obj=r.gunGrip;r.ikLeftT=GUN_L;}
 }
 /* ---------------- HUD & messaging ---------------- */
+const HUDS={};
 function updateHUD(){
   drawHearts();
-  $('marrowN').textContent=G.cathedralOpen&&!PATH.on?player.marrow
-    :player.marrow+' / '+G.marrowGoal;
+  {const s=''+(G.cathedralOpen&&!PATH.on?player.marrow
+    :player.marrow+' / '+G.marrowGoal);if(s!==HUDS.marrow)$('marrowN').textContent=HUDS.marrow=s;}
   $('lowhp').style.animationPlayState=player.hp<player.maxHp*.3&&player.hp>0?'running':'paused';
   $('poison').style.opacity=player.poisonT>0?Math.min(1,player.poisonT/2):0;
   if(!G.bossActive){ // a mini-boss borrows the Warden's bar while it hunts you
@@ -24027,7 +24059,7 @@ if(/[?&]go=1/.test(location.search)&&!CODEX.on){try{const u=new URL(location.hre
 // debug/testing handle
 const WX_WHITE=new THREE.Color(0xd8e0ee);
 window.codexShowX=(c,i)=>codexShow(c,i);window.CX_N=()=>CODEX_CATS.map(c=>c.items.length);
-window.BP={SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
+window.BP={SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
   summonGhoul:(x,z)=>{const e=new GraveGhoul(x,z);enemies.push(e);return e;},summonBellHorror,CUT,cutPlay,cutEnd,cutWarden,cutAngel,cutGhoul,cutBell,lockReach,splitEnemy,effects,scars,slashArc,groundWave,breakables,breakPew,ragdolls,obstacles,LOADOUT,cycleLoadout,fillHero,setPaused,FPS,GUNS,CALIBRES,ATTACH,setPov,fireGun,hitscan,gunSpheres,gunAimBase,shootable,RELOAD,reloadPlan,cancelReload,reloadMotion,rlW,MAGDROPS,cycleGun,cycleAtt,attOf,applyAttachment,gunAmmo,resOf,startReload,gunRay,coneNow,gunHeld,gunOf,SHELLS,ejectShell,VIEW,applyFov,adsFovOf,saveView,fillView,dashGhost,rocketBurst,HOLES,punchHole,woundEnemy,clearWounds,popHead,calOf,surfaceHit,holeTargets,lanternLights,applyTime,setWeather,cycleField,snowStamp,TROD,TRAIL,printSnow,snowDeep,lodUpdate,lodSet,lodParts,snowSink,onStone,cathDist,snowPuff,SHADOW,shadeRigs,poseRise,poseBatCharge,poseHomerun,poseLight,homeRun,homeRunOK,resetPose,riseUp,poseWalk,poseWandCast,poseRun,plantHand,riseTip,GP,fireBite,setAblaze,tickBurn,markTree,get treeMarkCount(){return treeMarkCount;},get stoneMarkCount(){return stoneMarkCount;},MARKABLE,markStone,worldLights,texCache,wrapA,GP,paintScar,overBrink,brinkOut,groundGone,groundSurfaceY,fellTree,seamGrab,markY,foeY,lockMarker:()=>lockMarker,thorStrike,throwKatana,recallKatana,BUB:()=>BUBBLES,castBubble,camStone,updateCamera,LPOOL,PATH,buildTile,cathZ,pathHeightAt,constrain,endGame,cath:()=>{let c=null;scene.traverse(o=>{if(o.name==="cath")c=o;});return c;}};
 
 })(); /* end BONEPATH */

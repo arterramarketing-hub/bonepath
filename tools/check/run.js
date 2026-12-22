@@ -261,8 +261,10 @@ async function checkLeak(){
   const lim=[['heap',b.heap,140],['geoCache',b.geoCache,1000],['texs',b.texs,110]];
   for(const [k,v,m] of lim)if(v>m)fail('leak',k+' '+v+' over its ceiling of '+m);
   // Growth from hex 40 to hex 80: a leak doubles, a live stretch wobbles.
-  for(const k of ['geoms','geoCache','roads','roadMeshes','obstacles','breakables','baked','terrain','garg','world']){
+  for(const k of ['geoms','geoCache','roads','roadMeshes','obstacles','breakables','terrain','garg','world']){
     const x=a[k],y=b[k];if(y>x*1.5+40)fail('leak',k+' grew '+x+' -> '+y+' between hex '+a.far+' and '+b.far);}
+  // `baked` itself follows whichever hexes stand (a wood 400, a road 20): what may never be is a fold that outlived its hex.
+  if(b.bakedLost!==0)fail('leak',b.bakedLost+' folded pieces are remembered for hexes that are gone');
   if(errs.length)fail('leak','errors '+errs.slice(0,3).join(' | '));
   if(!fails.some(f=>f.startsWith('leak')))ok('heap '+b.heap+'MB, geoCache '+b.geoCache+', '+b.geoms+' geometries, '+b.texs+' textures at hex '+b.far);
   await pg.close();
