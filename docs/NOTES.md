@@ -4149,8 +4149,15 @@ quarter), a bascinet (21988), a brigandine (23080), a mail shirt (26849).
   under the brow or the sky shows through it.
 - Triangles 6,800 and 6,000 (were 3,200); draws 16 each. `loft` bands marked
   `skip` are a hard change of colour with no face spent on it.
-- The fur, the scarf, the straw pelt and the bordered tabard are gone. The teal
-  and the green stayed, as cloth.
+- The straw pelt and the bordered tabard are gone. The green stayed, as cloth.
+- **Then the owner asked for the mood of a game's hero they love**, and the
+  Knight was dressed again over the same steel. What was taken is contrast, not
+  particulars: pale fur on dark steel, slim dark legs in tall boots, a long blue
+  coat open in front. No crest, no cross-shaped slit, no engraving, no beast. Fur
+  is `hsFur`: locks of three faces over a hide, dark at the root. The first locks
+  were wound inside out (only the far side showed), then too broad: they read as
+  leaves until they were 3.5 cm wide and 12 long, 28 to a row.
+- The Knight is 7,700 triangles, 16 meshes.
 
 ## The worn world (22 December 2026)
 

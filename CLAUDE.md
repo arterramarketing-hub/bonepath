@@ -206,7 +206,8 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - **The Knight and the Sheet Knight are measured from museum photographs** (THE
   HARNESS; Met 24814, 21988, 23080, 26849): change a width against the photo, not
   by eye. Steel is `aSt` through `hsRoom`, a painted reflection; `hsMat` clones
-  need `onBeforeCompile` and `defaultAttributeValues`.
+  need `onBeforeCompile` and `defaultAttributeValues`. The Knight's fur is `hsFur`.
+  He borrows a mood, never a game character's particulars.
 - A horror with `vertexColors` brings its own `rig.imp`: the stock far boxes draw
   black under it. A merged joint sets its `boundingBox` to where snow would lie.
 - Wand: `bladeMesh` is the ROD; no emissive floor; `rig.oneHand`; bubbles

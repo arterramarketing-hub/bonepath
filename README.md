@@ -55,12 +55,13 @@ screen, begin the same way again at once.
   snapped, dithered and graded on the same coarse grid. (The crisp pass
   that once drew the player alone at the device's resolution has been
   taken out; "the picture" on the pause screen sharpens the whole frame.)
-  **knight plate** (a full harness of about 1480, its widths read off the
-  museum's photograph: a close helm with one dark line across it and breaths
-  below, a tail to the nape, mail at the throat, a breastplate small at the
-  waist with a pointed plate laid over it, three lames, two pointed tassets,
-  a fluted disc at each armpit, winged elbows and knees, slim legs and steel
-  feet; and at his back, from under the lames, two torn lengths of teal), the **thief's
+  **knight plate** (steel after a real harness of about 1480, its widths read
+  off the museum's photograph: a close helm with one dark line across it, a
+  small-waisted breastplate, lames, pointed tassets, winged elbows; over it a
+  pale wolfskin in rows of locks, a blue scarf wound three times, a baldric and
+  a slung belt with a ring, quilted blue sleeves; dark trousers in tall boots
+  with a steel knee; and a long blue coat below the belt, open in front and
+  split behind, two sheets of real cloth), the **thief's
   cloth** (dark quilting, a leather jerkin, wrapped limbs, a deep hood and
   a short mantle), the **OG knight** — the first knight as it was, all
   primitives and a hinged cape — or the **wizard's cloak**: no steel
