@@ -9593,7 +9593,7 @@ function sheetDress(rig,o){
   const V=(x,y,z)=>new THREE.Vector3(x*s,y*s,z*s),balls=[{g:rig.body,at:V(.075,-.1,0),r:.225*s},{g:rig.body,at:V(-.075,-.1,0),r:.225*s}];
   for(const [hip,kn] of[[rig.legR,rig.kneeR],[rig.legL,rig.kneeL]]){const d=(Math.sign(hip.position.x)||1)*.02;
     balls.push({g:hip,at:V(d,-.14*L,0),r:.135*s},{g:hip,at:V(d,-.3*L,0),r:.125*s},{g:kn,at:V(d,-.0*L,.0),r:.118*s},{g:kn,at:V(d,-.16*L,-.01),r:.118*s},{g:kn,at:V(d,-.3*L,0),r:.112*s});}
-  const cut=(cols,rows,tex,fn)=>o.makeCloth({parent:rig.body,ROWS:rows,COLS:cols,mat:new THREE.MeshLambertMaterial({map:tex}),liningColor:0x2c4a38,spheres:balls,rest:(r,c)=>{const [x,y,z]=fn(r/(rows-1),c/(cols-1)*2-1);return V(x,y,z);}});
+  const cut=(cols,rows,tex,fn)=>o.makeCloth({parent:rig.body,ROWS:rows,COLS:cols,mat:new THREE.MeshLambertMaterial({map:tex}),liningColor:0x2c4a38,lift:.5,spheres:balls,rest:(r,c)=>{const [x,y,z]=fn(r/(rows-1),c/(cols-1)*2-1);return V(x,y,z);}});
   const bk=sheetCloth('shClothB',.78,71,true),fr=sheetCloth('shClothF',.36,73,false);
   cut(7,6,bk,(v,u)=>[u*(.185+.085*v),.03-v*(.68-.1*Math.abs(u)),-(.178*Math.sqrt(1-.45*u*u))-.05*v+Math.cos(u*Math.PI*3)*.014*(.4+v)]);
   for(const d of[-1,1])cut(3,6,fr,(v,u)=>{const w=(u+1)/2,x=d<0?-.175+.165*w:.01+.165*w;return [x*(1+.28*v),.03-v*(.66-.07*Math.abs(d<0?w:1-w)),.186*Math.sqrt(1-20*x*x*.55)+.04*v];});
@@ -10205,7 +10205,7 @@ function buildHumanoid(o){
     const lining=cm.clone();lining.side=THREE.BackSide;lining.color.setHex(liningColor||0x555555);psx(lining);
     const m1=new THREE.Mesh(geo,outer),m2=new THREE.Mesh(geo,lining);m1.frustumCulled=m2.frustumCulled=false;
     root.add(m1);root.add(m2);
-    const cl={P,C,geo,parent,spheres:spheres||[],backPlane:!!backPlane,s,init:false,acc:0,
+    const cl={P,C,geo,parent,spheres:spheres||[],backPlane:!!backPlane,lift:cfg.lift,s,init:false,acc:0,
       v:new THREE.Vector3(),c:new THREE.Vector3(),inv:new THREE.Matrix4(),rinv:new THREE.Matrix4()};
     rig.cloths.push(cl);return cl;
   };
@@ -11208,6 +11208,12 @@ function stepSheet(r,cl,dt){
         if(q.p.y<gy){q.p.y=gy;q.o.x=q.p.x-(q.p.x-q.o.x)*.5;q.o.z=q.p.z-(q.p.z-q.o.z)*.5;}
       }
     }
+    /* A SHEET MAY STREAM, NOT STAND UP. `lift` is the share of its hanging depth a stitch always keeps, in the frame it
+       is pinned in: a dash or a sprint blew a cape over the hood and a tabard flat out in front of the belt. */
+    if(cl.lift!=null){if(cl.pinY==null){cl.pinY=-1e9;for(const q of cl.P)if(q.pin)cl.pinY=Math.max(cl.pinY,q.pin.y);}
+      cl.inv.copy(pm).invert();
+      for(const q of cl.P){if(q.pin)continue;v.copy(q.p).applyMatrix4(cl.inv);const top=cl.pinY-cl.lift*(cl.pinY-q.rest.y);
+        if(v.y>top){v.y=top;v.applyMatrix4(pm);q.p.copy(v);q.o.copy(v);}}}
   }
   cl.rinv.copy(root.matrixWorld).invert();
   const pos=cl.geo.attributes.position;
@@ -12024,6 +12030,8 @@ function updateRigExtras(r,dt){
    are in the vertices, so every joint is ONE mesh. The hulls are the same for
    every pilgrim ever built, so they are cut once (KN_GEO) and kept. */
 const KN_GEO=new Map();
+/* the steel of an arm, a step down: behind the eyes it is held flat to the noon sun and burned white. Its leather is left. */
+function dimArm(c){for(let i=0;i<c.length;i+=3)if(c[i]*.3+c[i+1]*.59+c[i+2]*.11>.09)for(let j=0;j<3;j++)c[i+j]*=.62;}
 function knightAtlas(){
   if(texCache.knAtlas)return;
   let h=0x51ab7;const rn=()=>(h=(Math.imul(h,1664525)+1013904223)>>>0)/4294967296,rg=(a,b)=>a+rn()*(b-a);   // (its own dice: the world's are not touched)
@@ -12216,7 +12224,7 @@ function knightCut(s,AL,L){
       {y:-.35*L,rx:.076,rz:.082,b:.98,dx,dz:.0,c:B2},{y:-.285*L,rx:.088,rz:.092,b:1.05,dx,c:H1},{y:-.27*L,rx:.102,rz:.105,b:1.06,dx,c:[H1,H1]},{y:-.262*L,rx:.082,rz:.084,dx,c:B3}],HIDE,{ph:Math.PI/8,bot:true});
     hull(G,8,[{y:-.436*L,rx:.060,rz:.050,dx,dz:.120,c:SK},{y:-.392*L,rx:.045,rz:.05,dx,dz:.095,c:SM}],STEEL,{ph:Math.PI/8,top:true});   // a steel cap on the toe
   }
-  for(const k in out){const q=out[k],g=new THREE.BufferGeometry();
+  for(const k in out){const q=out[k],g=new THREE.BufferGeometry();if(/^(arm|fore)/.test(k))dimArm(q.c);
     if(q.at)for(let i=1;i<q.p.length;i+=3)q.p[i]-=q.at*s;
     g.setAttribute('position',new THREE.Float32BufferAttribute(q.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(q.n,3));
     g.setAttribute('color',new THREE.Float32BufferAttribute(q.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(q.u,2));
@@ -12252,7 +12260,7 @@ function dressKnight(rig,o){
     legS.push({g:hip,at:new THREE.Vector3(x,-.12*L*s,0),r:.155*s},{g:hip,at:new THREE.Vector3(x,-.27*L*s,.004*s),r:.14*s},
       {g:kn,at:new THREE.Vector3(x,0,.005*s),r:.135*s},{g:kn,at:new THREE.Vector3(x,-.16*L*s,-.005*s),r:.125*s},{g:kn,at:new THREE.Vector3(x,-.3*L*s,0),r:.115*s});}
   const hipS=[1,-1].map(k=>({g:rig.body,at:new THREE.Vector3(.09*k*s,-.17*s,0),r:.215*s}));
-  const cl=o.makeCloth({parent:rig.body,ROWS,COLS,mat:lam({map:texCache.knTab,vertexColors:true,alphaTest:.5}),liningColor:0x5a5a5a,
+  const cl=o.makeCloth({parent:rig.body,ROWS,COLS,mat:lam({map:texCache.knTab,vertexColors:true,alphaTest:.5}),liningColor:0x5a5a5a,lift:.5,
     rest:(r,c)=>{const k=r/(ROWS-1),back=c<B,i=back?c:(c-B)%F,n=back?B:F,u=i/(n-1);
       const a=back?lerp(-1,1,u):(c<B+F?lerp(-.86,-.05,u):lerp(.05,.86,u));                // across the belt, from hip to hip
       const pl=(i&1?-1:1)*(.012+.020*k),x=a*(.165+.075*k),y=.03-k*(back?.90:.80);
@@ -12407,7 +12415,7 @@ function dressThief(rig,o){
      they do the rest of him: a dark MATERIAL under pale vertices came out of a blizzard as a white sheet.
      (The front face looks at his back: that is the LINING, a dull rust; the camera behind him sees the other.) */
   const rust=lin(0x46261f),dark=lin(0x4a3f3c),cm=flatMat(0xffffff);cm.color.setRGB(rust.r/dark.r,rust.g/dark.g,rust.b/dark.b);
-  const cl=rig.cloth=o.makeCloth({parent:rig.torso,ROWS,COLS,mat:cm,liningColor:0xffffff,backPlane:true,
+  const cl=rig.cloth=o.makeCloth({parent:rig.torso,ROWS,COLS,mat:cm,liningColor:0xffffff,backPlane:true,lift:.12,
     rest:(r,c)=>{const t=r/(ROWS-1),q=(c-3)/3,w=.215+.16*Math.min(1,t*1.3),len=1.34*(r>4?1+(TORN[c]-1)*(r-4)/3:1);
       return new THREE.Vector3(q*w*s,(.52-t*len-.05*q*q*(1-t))*s,(-.17-.05*t-(PL[c]?.05:0)*Math.min(1,.3+t)+.07*q*q*(1-t))*s);},
     spheres:[{g:rig.body,at:new THREE.Vector3(0,-.02*s,-.02*s),r:.31*s},{g:rig.kneeR,at:new THREE.Vector3(0,-.12*s,-.02*s),r:.13*s},{g:rig.kneeL,at:new THREE.Vector3(0,-.12*s,-.02*s),r:.13*s}]});
@@ -12574,7 +12582,7 @@ function ogBody(s,AL,L){
   [J.thighP,J.shinP]=leg(1);[J.thighN,J.shinN]=leg(-1);
 
   const out={};
-  for(const k in J){const b=J[k],g=new THREE.BufferGeometry();
+  for(const k in J){const b=J[k],g=new THREE.BufferGeometry();if(/^(arm|fore)/.test(k))dimArm(b.c);
     g.setAttribute('position',new THREE.Float32BufferAttribute(b.p,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(b.n,3));
     g.setAttribute('color',new THREE.Float32BufferAttribute(b.c,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(b.t,2));out[k]=g;}
   OG_KEEP.set(key,out);return out;

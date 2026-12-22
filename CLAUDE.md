@@ -199,6 +199,10 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - `AudioSys.setBlade(k)` in `rebuild()`; never branch on `LOADOUT` in
   AudioSys. `ultraThud` never sets hitstop or `quake()`.
 - No imbued glow; motes held back in first person.
+- **An outfit is its own dressing** (`dressKnight`, `sheetDress`, `dressThief`,
+  `dressOg`, `dressWizard`): one merged mesh a joint, colour and shade in the
+  vertices, shapes cut once and kept. A cloth sheet names `lift` (the share of its
+  depth it always keeps) or a dash stands it on end. Look with `tools/models/turn.js`.
 - Wand: `bladeMesh` is the ROD; no emissive floor; `rig.oneHand`; bubbles
   `BUB_MAX` 8, never a light. Bat: own `weapon()` and `BCARRY`.
 - Test the iaido draw away from the plinth. Home run and bat shatter:
