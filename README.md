@@ -596,6 +596,51 @@ cracked ledger; a veiled mourner, now and then, among the graves; and an iron
 post with a scroll and a caged lamp. They stand where the seed always stood them,
 break, fall and take a sword's mark as before.
 
+## The pilgrimage
+
+Open country on the path is a run with an end. **Thirty hexes north stands the
+castle, and the Rider in its yard: put him down and the pilgrimage is walked.** You
+may end it there, or go on past the castle for as long as you last.
+
+**The altar.** Every cathedral has one in its east aisle. When nothing hunts you,
+kneel at it: three relics lie there, and marrow buys them. A relic lasts the run. The
+first altar gives one for nothing. A second from the same altar costs more, and marrow
+also buys all your hearts back, or three other stones.
+
+| relic | what it does |
+|---|---|
+| the ember heel | a roll leaves fire where you stood |
+| the leech's due | every kill gives back half a heart; two hearts fewer |
+| the widow's edge | strike two fifths harder; every blow taken costs half a heart more |
+| gravebread | two hearts more, all full |
+| the paid toll | three fifths more marrow |
+| the last candle | the blow that would kill you leaves one heart, once |
+| the ringer's knuckle | what you kill bursts, and wounds what stands near |
+| the hollow crown | a twelfth more damage for each heart lost |
+| the quick hour | an eighth faster |
+| the reaper's tithe | every twelfth kill calls his mark |
+| the long vigil | five quiet seconds, and the next blow strikes double |
+| the lit wick | elements last half as long again, and kills feed them |
+
+**The guards.** At the twelfth hex the nave holds the Gravewarden, at the eighteenth
+the Ossuary King, at the twenty-fourth your own Shade. Step in and both doors are
+veiled until one of you is dead. The altar behind a fallen guard owes you a relic.
+
+**What is earned.** On the path you carry what you have earned. The greatsword, the
+longbow, the bat, the Colt, the plate and the sheet are yours from the start; the rest
+are owed to horrors (eight brutes for the ultra greatsword, ten red-boned for the
+katana...) and once earned are kept for good. Kills in any mode count, and so do those
+already on your record. *The record*, on the pause screen, lists them. In the field
+and the house nothing is locked.
+
+## The cathedral's carving
+
+Pillars of four shafts on a core, with curled leaves or skulls at the head of them; a
+doorway of three moulded orders with a dead king and a veiled woman standing at it, and
+over it the horned one enthroned among the kneeling; an altar whose little arches hold
+skulls, with a screen of statues behind; iron candle stands on three feet. All after
+stones in the Metropolitan Museum. Every wall is laid in blocks of one size.
+
 ## The dead
 
 The host's skeleton is modelled in Blender after two old prints in the
@@ -1783,10 +1828,11 @@ castle** (see *The castle*) — with a
 back door and stair mirrored from the front so you walk the nave
 straight through — and its host waits INSIDE the walls, a third of it
 brutes now. The path's tiles lead with a brute-bearing template the same
-way the field's wedges do. Six thousand
-marrow wins (the marrow counter reads to it); death ends the path
+way the field's wedges do. The Rider at
+the thirtieth hex is the end of it (see *The pilgrimage*; the ravines are
+still won with six thousand marrow); death ends the path
 where you fall, with the hexes walked and the horrors felled on the
-stone. There is no Warden on the path. The path is a RUN: walk and
+stone. The path is a RUN: walk and
 sprint are half again as fast as in the field, and its host does not
 climb out of any grave — every horror stands on its hex already,
 pacing a few strides back and forth about its post (a pause at each

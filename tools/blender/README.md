@@ -1,5 +1,6 @@
 # tools/blender — models built in Blender, worn by the game's own rig
 
+**`cathedral.py` is wired into the game**: the pillars, the doorway, the altar, the candle stands (`CARVED_BLOCK`).
 **`bones.py` is wired into the game**: the host's skeletons, the Rider and the Warden (`BONE_BLOCK`).
 **`world.py` is wired into the game**: trees, trunks, crowns, graves and the lantern.
 `python world.py` rebuilds the WORLD BLOCK in `index.html` in about four seconds

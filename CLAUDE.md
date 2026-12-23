@@ -179,6 +179,24 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
   branches' `rnd()` draws are still drawn: a seed is a promise.
 - Every lantern shares `lampIron()`; the lamp's middle is at (.42, 2.40).
 
+### The cathedral's stone and carving
+- `CARVED_BLOCK` is GENERATED: change `tools/blender/cathedral.py` and run it. `wp`
+  opens it; a name `kXxx` is stone (its uv is a strip of blocks), the rest are not.
+- **The hall's stone is laid by the metre** (`ashlar`, last thing before the fold): never
+  tune `cathM.map.repeat` or a uv by hand. A geometry with `userData.ash` is left alone.
+  `ASH.RU/RV` is the sheet's own repeat, which the castle and the ruins still use.
+- The gable over the door is open under the arch: anything flat put there hides the carving.
+- A shape made per body or per hall goes in `geoCache` (`GDisc`): nothing disposes it.
+
+### The pilgrimage (open country only)
+- Dealt damage goes through `heroDmg` → `relicDeal`, taken through `relicHurt`, a kill
+  through `shedMarrow` → `relicKill`. A relic is never written into a horror.
+- `RL.open` is a pause of its own, like `DEF.shopOpen`: whatever asks one asks both.
+- `PATH.arena` holds the pilgrim and the guard in a nave (`constrain`); a guard is a `mini`
+  with `guardOf`, never `G.bossActive`; `onBossDead` is the field's alone.
+- The win is the Rider's fall (`pilgrimWon`), not marrow; the ravines keep `PATH.goal`.
+- `KIT` locks weapons on the path only. A new weapon or armour is free unless listed there.
+
 ### The dead (Blender)
 - `BONE_BLOCK` is GENERATED: change `tools/blender/bones.py` and run it. A part is
   rigid, in its joint's frame, for scale 1; `wearBones(rig,make)` hangs them,
@@ -440,7 +458,8 @@ node run.js parse boot            # the quick pass, ~1 minute
 node play.js                      # the game PLAYED: blows, walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
 ```
 
-`parse` (scripts compile; the three line carries every name), `boot` (all
+`parse` (scripts compile; the three line carries every name), `pilgrim` (altar,
+relic, guard, what is earned), `boot` (all
 four modes), `ui` (the controller, the shop, the ways out), `codex`, `path`/`ravine` (~70 hexes), `road`, `castle`,
 `leak` (hex 80, ceilings). Run at least `parse boot` before every push,
 and everything after touching the path, the codex or a registry;

@@ -14,7 +14,10 @@
    shown in turn), path / ravine (walk ~70 hexes of each), road (nothing
    a hex builds stands on its own road, over 60 hexes), castle (raised
    at hex 3: the winch, the gate, the Rider's two halves, the keep, the road
-   on), leak (walk the
+   on), pilgrim (the first altar gives one relic and sells the rest, the
+   last candle, the guarded nave at the twelfth hex holds you until the
+   Warden is down and then its altar is free, the Rider's fall wins it,
+   what is not earned cannot be carried), leak (walk the
    path to hex 80 and hold heap, GPU geometry and the registries to a
    ceiling). Chromium: $CHROME_PATH, else /opt/pw-browsers, else whatever
    playwright-core installed (`npx playwright-core install chromium`). */
@@ -22,7 +25,7 @@
 const fs=require('fs'),path=require('path');
 const argv=process.argv.slice(2);
 const FILE=path.resolve((argv.find(a=>a.startsWith('--file='))||'').slice(7)||path.join(__dirname,'../../index.html'));
-const ALL=['parse','boot','ui','codex','path','ravine','road','castle','leak'];
+const ALL=['parse','boot','ui','codex','path','ravine','road','castle','pilgrim','leak'];
 const want=argv.filter(a=>!a.startsWith('--'));
 const RUN=want.length?want:ALL;
 for(const w of RUN)if(!ALL.includes(w)){console.error('unknown check '+w+' — one of '+ALL.join(', '));process.exit(2);}
@@ -237,6 +240,33 @@ async function checkCastle(){
   await pg.close();
 }
 
+/* ---- the pilgrimage: altars, relics, a guard, the end, what is earned ---- */
+async function checkPilgrim(){
+  const {pg,errs}=await page(640,360);
+  await pg.goto(URL0+'?mode=path&seed=2&time=noon&wx=clear',{waitUntil:'load'});
+  await pg.waitForTimeout(3500);await enter(pg,'modePath');await pg.waitForTimeout(1200);
+  const r=await pg.evaluate(async()=>{const B=window.BP,P=B.player,PA=B.PATH,R=B.RL,f=async n=>{for(let i=0;i<n;i++)await new Promise(q=>requestAnimationFrame(q));},bad=[],say=(c,m)=>{if(!c)bad.push(m);};
+    const kneel=async t=>{P.x=5;P.z=t.czc-17.5;P.state='free';P.hp=P.maxHp;await f(3);return B.altarNear();};
+    const t0=PA.tiles[0],n=await kneel(t0);say(n===t0,'no altar in the first nave');
+    B.setAltar(t0);const of=B.altarOffer(t0).slice();say(of.length===3&&new Set(of).size===3,'offer '+of);
+    say(B.altarBuy(of[0])===true,'the first is free');say(B.altarBuy(of[1])===false,'the second was given away');
+    P.marrow=5000;say(B.altarBuy(of[1])===true&&P.marrow<5000,'the second could not be bought');P.marrow=0;   /* (or the Fallen One comes for it) */
+    B.setAltar(null);say(!B.G.paused,'left paused');
+    if(!R.on.candle)B.relicTake('candle');P.hurtGrace=0;P.takeHit(999,0,0,true,'blade');say(B.G.mode==='play'&&P.hp>0&&R.on.candle==='spent','the candle did not hold');
+    say(!B.kitOpen('weapon','rpg')&&B.kitOpen('weapon','sword'),'the kit');
+    let i=0;while(!(PA.tiles[12]&&PA.tiles[12].guardE)&&i++<3000){P.z-=3;P.x=0;P.hp=P.maxHp;P.state='free';for(const e of B.enemies)if(!e.guardOf&&Math.abs(e.z-P.z)<60&&e.kind!=='arm')e.x=300;await f(1);}
+    const t=PA.tiles[12];say(!!(t&&t.guardE),'no guard at the twelfth');if(!t||!t.guardE)return bad;
+    say(!(await kneel(t)),'the altar answered with the guard up');P.x=0;P.z=t.zc+17;await f(5);say(!!PA.arena,'the nave did not close');
+    for(let k=0;k<500&&t.guardE.state!=='chase';k++){P.hp=P.maxHp;P.hurtGrace=1;await f(1);}   // (his entrance, first)
+    for(let k=0;k<30;k++){P.hp=P.maxHp;P.z=t.zc+26;await f(1);}say(Math.abs(P.z-t.zc)<23,'walked out of the veil at '+(P.z-t.zc).toFixed(1));
+    const e=t.guardE;for(let k=0;k<60&&e.hp>0;k++){P.hp=P.maxHp;P.hurtGrace=1;e.takeHit(200,1,e.x,e.z+1,0);await f(1);}await f(10);
+    say(e.hp<=0&&!PA.arena&&t.guardDone,'the nave did not open');say(B.G.mode==='play'&&!B.G.bossDead,'the field\'s Warden was counted, or the run ended: '+B.G.mode);
+    say((await kneel(t))===t&&B.altarPrice(t,B.RELICS[0])===0,'the guard\'s altar was not free');return bad;});
+  if(errs.length)r.push('errors '+errs.slice(0,3).join(' | '));
+  if(r.length)for(const m of r)fail('pilgrim',m);else ok('an altar, a candle, a guard and a free stone; errors 0');
+  await pg.close();
+}
+
 /* ---- leaks: walk to hex 80 and hold the line ---- */
 async function checkLeak(){
   const {pg,errs}=await page(640,360);
@@ -285,6 +315,7 @@ async function checkLeak(){
       if(w==='ravine')await walk('ravine','ravine','modeRavine',3);
       if(w==='road')await checkRoad();
       if(w==='castle')await checkCastle();
+      if(w==='pilgrim')await checkPilgrim();
       if(w==='leak')await checkLeak();
     }catch(e){fail(w,'harness: '+String(e&&e.message||e).split('\n')[0]);}
     console.log('  ('+((Date.now()-t)/1000).toFixed(0)+'s)');

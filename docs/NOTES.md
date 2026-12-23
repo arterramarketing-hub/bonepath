@@ -4127,6 +4127,23 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The cathedral's stone, and the pilgrimage (23 December 2026)
+
+- **Planks.** `BoxGeometry` lays the sheet once on each face: the aisle walls had blocks 11 m
+  long, an arch's stone forty bricks. `ashlar` writes uvs by the metre just before the fold.
+  It first ran over the carved pieces too (they are cathM as well) and threw every pillar
+  into one mortar joint: a black band at 4.2 m and black door shafts. Hence `userData.ash`.
+- **The gable had always hidden the tympanum**, the old one too. It is open under the arch now.
+- Sources: Met 471339, 470282 (capitals), 470313 (doorway), 470899 (altar), 463192 (screen),
+  471230 (candle stand). 93 kB of text; a view of the nave 99k -> 126k triangles, the same draws.
+- **The leak check failed and was right.** Tagging every geometry on the card at hex 80 found
+  374 idle: a `CircleGeometry` a body (the ground shade), a moonbeam a cathedral, a bat's
+  wings. None was new; the walk from hex 40 to 80 had been near its ceiling. All in `geoCache`.
+- **Why the pilgrimage.** Marrow bought nothing outside the Mire, hex 20 played as hex 1, the
+  fork was the one choice, and nothing outlived a run. The 6,000 goal had to go: spending
+  would have pushed the end further off.
+- The arena clamp lets go past `HL+8`: a harness walking three metres a frame is not held.
+
 ## The dead, from Blender (23 December 2026)
 
 Fourth on the list in `docs/blender/WORLD_AUDIT.md`. The old skeleton was a ball, a
