@@ -832,6 +832,7 @@ var THREE=(()=>{var Ka=Object.defineProperty;var wp=Object.getOwnPropertyDescrip
      HUD, third-person gun ............ updateGunHud, updateRigGun, poseGunCarry
    HUD and messages ................... updateHUD, toast
    offerings, marrow .................. "interaction & offerings", MARROW, shedMarrow
+   how the host swings, walks, reels .. "THE WEIGHT OF A HORROR", BLOWS, poseBlow, SLACK, kickRig, hostGait, bladeFloor
    the path's altars, relics, guards ... "THE PILGRIMAGE", RELICS, RL, KIT, arenaTick, altarNear, pilgrimWon
    what is remembered across runs ..... "WHAT THE MARROW REMEMBERS", LORE, cxKeyOf, meetTick, loreBest
    kept on the device, offline ........ "KEPT ON THE DEVICE", keepAsk, saveOut, saveIn, recordFill (and sw.js)
@@ -10485,7 +10486,7 @@ function resetPose(r){
   }else{
     // sheathed (or a skeleton): arms hang natural
     r.armR.rotation.set(0,0,-.1);r.foreR.rotation.set(-.25,0,0);
-    if(r.weapon&&!r.backSocket)r.weapon.rotation.set(0,0,0);
+    if(r.weapon&&!r.backSocket)r.weapon.rotation.set(r.trail||0,0,0);
     r.armL.rotation.set(0,0,.1);r.foreL.rotation.set(-.35,0,0);
   }
   r.legR.rotation.set(0,0,0);r.kneeR.rotation.set(0,0,0);
@@ -10926,27 +10927,28 @@ function seg4(p,W,H,S,A,B,C){
 function poseLight(r,p,combo){
   // long deliberate windup, violent whip, dragging follow-through —
   // the mass of the blade lives in the timing contrast
-  const W=.42,H=.68;
-  const C=(r.carry||CARRY);
+  const W=.36,H=.62;                                  // (the damage is at .58: at .42/.68 the overhead landed with the point still 3.8m up. tools/check/tip.js)
+  const C=(r.carry||CARRY),hv=r.heavyBlade?1.3:1;
   if(combo===2){ // overhead: the blade lifts straight off the shoulder and falls
-    r.armR.rotation.x=seg4(p,W,H,C.aRx,-2.45,.8,-.3);
+    r.armR.rotation.x=seg4(p,W,H,C.aRx,-2.45,.55,-.4);
     r.armR.rotation.z=seg4(p,W,H,C.aRz,-.2,-.1,C.aRz);
     r.foreR.rotation.x=seg4(p,W,H,C.fRx,-.45,-.05,-.6);
-    r.weapon.rotation.x=seg4(p,W,H,C.wx,-.5,.4,-.8);
+    r.weapon.rotation.x=seg4(p,W,H,C.wx,-.5,.3,-.8);
     r.weapon.rotation.z=seg4(p,W,H,C.wz,.1,-.05,C.wz);
     // quarter twist so the chop falls edge-first, not flat-first
     r.weapon.rotation.y=seg4(p,W,H,C.wy,1.57,1.57,C.wy);
-    r.armL.rotation.x=seg4(p,W,H,C.aLx,-2.2,.6,-.35);
+    r.armL.rotation.x=seg4(p,W,H,C.aLx,-2.2,.4,-.4);
     r.armL.rotation.z=seg4(p,W,H,C.aLz,-.3,-.25,C.aLz);
     r.foreL.rotation.x=seg4(p,W,H,C.fLx,-.4,-.1,-.7);
     r.torso.rotation.x+=seg4(p,W,H,0,-.32,.52,.14);
     r.torso.rotation.y=seg4(p,W,H,0,.3,-.26,0);
     r.body.rotation.y=seg4(p,W,H,0,.18,-.16,0);
     r.head.rotation.x+=seg4(p,W,H,0,-.2,.24,.05);
-    r.legL.rotation.x=seg4(p,W,H,0,-.14,.34,.1);
-    r.kneeL.rotation.x=seg4(p,W,H,0,.12,.44,.15);
-    r.legR.rotation.x=seg4(p,W,H,0,.16,-.24,-.06);
-    r.body.position.y=r.baseY-seg4(p,W,H,0,-.06,.13,.05)*r.s;
+    r.legL.rotation.x=seg4(p,W,H,0,-.18,.50*hv,.12);
+    r.kneeL.rotation.x=seg4(p,W,H,0,.16,.44,.15);
+    r.legR.rotation.x=seg4(p,W,H,0,.18,-.52*hv,-.1);
+    r.kneeR.rotation.x=seg4(p,W,H,0,.1,.52*hv,.12);
+    r.body.position.y=r.baseY-seg4(p,W,H,0,-.07,.17*hv,.06)*r.s;
     return;
   }
   if(combo===3){ // two-handed lunging thrust off the rear leg
@@ -10986,11 +10988,12 @@ function poseLight(r,p,combo){
   r.armL.rotation.x=seg4(p,W,H,C.aLx,-.95,-1.15,-.65); // left hand rides the grip
   r.armL.rotation.z=seg4(p,W,H,C.aLz,-.3-.15*d,-.2+.2*d,C.aLz);
   r.foreL.rotation.x=seg4(p,W,H,C.fLx,-.6,-.2,-.75);
-  r.legL.rotation.x=seg4(p,W,H,0,-.1,.3,.1);
-  r.kneeL.rotation.x=seg4(p,W,H,0,.1,.45,.15);
-  r.legR.rotation.x=seg4(p,W,H,0,.15,-.3,-.1);
+  r.legL.rotation.x=seg4(p,W,H,0,-.16,.46*hv,.12);
+  r.kneeL.rotation.x=seg4(p,W,H,0,.16,.45,.15);
+  r.legR.rotation.x=seg4(p,W,H,0,.2,-.5*hv,-.12);
+  r.kneeR.rotation.x=seg4(p,W,H,0,.1,.42*hv,.1);     // (a step into it: he used to slide)
   r.head.rotation.y=-ty*.62;
-  r.body.position.y=r.baseY-seg4(p,W,H,0,-.02,.11,.04)*r.s;
+  r.body.position.y=r.baseY-seg4(p,W,H,0,-.02,.14*hv,.05)*r.s;
 }
 /* THE EARTHSHAKER. It used to be the overhead slam with a bigger number
    on it, which read as a chop that happened to move the ground. It is a
@@ -11114,6 +11117,114 @@ function poseHeavy(r,p){
   }
 }
 // enemy overhead chop; windT fraction of anim spent winding
+/* ======================= THE WEIGHT OF A HORROR =======================
+   THE HOST'S BLOWS, on a clock of their own. A blow is four keys of the whole
+   body, legs too: where it stands, the WIND, the HIT, and where the weight
+   carries it (THROUGH). What it is timed by is CONTACT: the frame the damage
+   lands (`BLOW_AT` into the strike), less the lag of the springs (`lead`), so
+   the blade is where it hurts you when it hurts you. Then it stays out there
+   a beat (`hold`) and is dragged home over the whole of the recovery; it used
+   to stand up straight in one frame. `tools/check/tip.js` measures it.
+   Joints are absolute ([x,y,z]); `y` lifts or sinks the hips (share of `s`).
+   Negative x takes a limb forward. `d` (a sweep's way) mirrors the turn. */
+const BLOW_AT={chop:.081,sweep:.081,sweep2:.081,slam:.081,bash:.081,throw:.117,lunge:.10};
+const BLOWS={
+  chop:{S:.17,hold:.12,
+    W:{y:.03,body:[0,-.15,0],torso:[-.28,-.35,0],head:[-.12,.25,0],armR:[-2.6,0,-.1],foreR:[-.7,0,0],weapon:[-.5,0,0],armL:[-.75,0,.45],foreL:[-.9,0,0],legR:[-.32,0,0],kneeR:[.5,0,0],legL:[.16,0,0],kneeL:[.12,0,0]},
+    H:{y:-.10,body:[0,.12,0],torso:[.32,.24,0],head:[-.08,-.16,0],armR:[-1.5,0,-.05],foreR:[-.15,0,0],weapon:[-.05,0,0],armL:[.25,0,.5],foreL:[-.5,0,0],legR:[-.58,0,0],kneeR:[.55,0,0],legL:[.48,0,0],kneeL:[.2,0,0]},
+    T:{y:-.16,body:[0,.2,0],torso:[.60,.42,.05],head:[-.34,-.26,0],armR:[-.45,0,.05],foreR:[-.28,0,0],weapon:[.35,0,0],armL:[.5,0,.55],foreL:[-.4,0,0],legR:[-.66,0,0],kneeR:[.72,0,0],legL:[.55,0,0],kneeL:[.28,0,0]}},
+  sweep:{S:.22,hold:.08,turn:1,
+    W:{y:-.07,body:[0,-.35,0],torso:[.05,-1.15,0],head:[0,.7,0],armR:[-1.15,0,-1.45],foreR:[-.4,0,0],weapon:[-.3,0,0],armL:[-.4,0,.3],foreL:[-.5,0,0],legR:[-.1,0,0],kneeR:[.35,0,0],legL:[.12,0,0],kneeL:[.38,0,0]},
+    H:{y:-.13,body:[0,.05,0],torso:[.16,.15,0],head:[0,-.05,0],armR:[-1.3,0,-.15],foreR:[-.1,0,0],weapon:[0,0,0],armL:[0,0,.5],foreL:[-.4,0,0],legR:[-.38,0,0],kneeR:[.45,0,0],legL:[.36,0,0],kneeL:[.3,0,0]},
+    T:{y:-.10,body:[0,.4,0],torso:[.22,1.3,-.06],head:[0,-.55,0],armR:[-1.0,0,1.05],foreR:[-.35,0,0],weapon:[.2,0,0],armL:[.3,0,.6],foreL:[-.3,0,0],legR:[-.45,0,0],kneeR:[.6,0,0],legL:[.4,0,0],kneeL:[.3,0,0]}},
+  slam:{S:.24,hold:.30,both:1,
+    W:{y:.06,body:[0,.2,0],torso:[-.30,.3,0],head:[-.2,0,0],armR:[-2.85,0,-.1],foreR:[-.5,0,0],weapon:[-.6,1.57,0],legR:[-.4,0,0],kneeR:[.6,0,0],legL:[.1,0,0],kneeL:[.1,0,0]},
+    H:{y:-.15,body:[0,-.12,0],torso:[.60,-.18,0],head:[-.1,0,0],armR:[-1.28,0,-.05],foreR:[-.12,0,0],weapon:[.12,1.57,0],legR:[-.78,0,0],kneeR:[.92,0,0],legL:[.45,0,0],kneeL:[.35,0,0]},
+    T:{y:-.19,body:[0,-.14,0],torso:[.68,-.2,0],head:[-.35,0,0],armR:[-1.26,0,-.05],foreR:[-.16,0,0],weapon:[.12,1.57,0],legR:[-.84,0,0],kneeR:[1.02,0,0],legL:[.5,0,0],kneeL:[.42,0,0]}},
+  lunge:{S:.14,hold:.16,
+    W:{y:-.14,body:[0,-.35,0],torso:[.12,-.6,0],head:[-.12,.7,0],armR:[.35,0,-.2],foreR:[-2.12,0,0],weapon:[.05,0,0],armL:[-1.1,0,.2],foreL:[-.4,0,0],legR:[.35,0,0],kneeR:[.55,0,0],legL:[-.55,0,0],kneeL:[.75,0,0]},
+    H:{y:-.28,body:[0,.25,0],torso:[.46,.55,0],head:[-.35,-.55,0],armR:[-1.38,0,-.05],foreR:[-.05,0,0],weapon:[.18,0,0],armL:[.7,0,.4],foreL:[-.3,0,0],legR:[-.95,0,0],kneeR:[.75,0,0],legL:[.85,0,0],kneeL:[.2,0,0]},
+    T:{y:-.30,body:[0,.28,0],torso:[.52,.6,0],head:[-.4,-.6,0],armR:[-1.5,0,-.05],foreR:[-.12,0,0],weapon:[.16,0,0],armL:[.75,0,.45],foreL:[-.3,0,0],legR:[-1.0,0,0],kneeR:[.85,0,0],legL:[.88,0,0],kneeL:[.24,0,0]}},
+  throw:{S:.16,hold:.05,
+    W:{y:-.02,body:[0,-.2,0],torso:[-.18,-.6,0],head:[0,.5,0],armR:[-2.7,0,-.25],foreR:[-1.0,0,0],armL:[-1.2,0,.2],foreL:[-.2,0,0],legR:[.2,0,0],kneeR:[.3,0,0],legL:[-.45,0,0],kneeL:[.3,0,0]},
+    H:{y:-.06,body:[0,.1,0],torso:[.24,.3,0],head:[-.1,-.25,0],armR:[-1.25,0,-.05],foreR:[-.1,0,0],armL:[-.1,0,.45],foreL:[-.4,0,0],legR:[.45,0,0],kneeR:[.25,0,0],legL:[-.4,0,0],kneeL:[.45,0,0]},
+    T:{y:-.08,body:[0,.2,0],torso:[.44,.55,0],head:[-.25,-.4,0],armR:[.35,0,.15],foreR:[-.45,0,0],armL:[.3,0,.5],foreL:[-.5,0,0],legR:[.55,0,0],kneeR:[.4,0,0],legL:[-.42,0,0],kneeL:[.55,0,0]}}};
+BLOWS.sweep2=BLOWS.sweep;BLOWS.bash=BLOWS.chop;
+const BLOW_J=['body','torso','head','armR','foreR','armL','foreL','legR','kneeR','legL','kneeL','weapon'],_bw=[0,0,0];
+// `t`: seconds since the wind began. `wd`: how long it is, `sd` the strike, `rd` the recovery. `lead`: the springs' lag. `quick`: enraged
+function poseBlow(r,atk,t,wd,sd,rd,lead,big,quick){
+  const B=BLOWS[atk];if(!B)return;
+  const S=B.S*(big?1.3:1)*(quick?.8:1),Tc=wd+(BLOW_AT[atk]||.081),T=t+lead,d=atk==='sweep2'?-1:1,two=B.both||r.armed||atk==='bash'||r.claws;
+  let A=null,Z=null,k=0;                                         // from A to Z, k of the way (null: where it stands)
+  const hold=B.hold*(big?1.3:1)*(quick?.6:1),t0=Tc-S;
+  if(T<t0){const q=clamp(T/t0,0,1);Z='W';if(atk==='sweep2')A='T1';                                  // (the second sweep winds from the end of the first)
+    k=q<.78?sstep(q/.78):1+.05*(q-.78)/.22;}                                                        // up, and then it leans on it: the load never quite stops
+  else if(T<Tc){const x=(T-t0)/S;A='W';Z='H';k=x*x*(1.3-.3*x);}                                    // and down, fastest where it lands
+  else if(T<Tc+.16){A='H';Z='T';k=easeOut((T-Tc)/.16);}
+  else{const end=wd+sd+rd,q=clamp((T-Tc-.16-hold)/Math.max(.2,end-Tc-.16-hold),0,1);A='T';k=q<=0?0:sstep(q);}
+  const key=(K,j,ax)=>{if(!K)return null;const first=K==='T1',P=B[first?'T':K],dd=first?1:d;let a=P[j];
+    if(two&&(j==='armL'||j==='foreL')){a=P[j==='armL'?'armR':'foreR'];return ax===2&&j==='armL'?-a[2]+(r.claws?.12:-.18):a[ax];}
+    if(!a)return null;
+    if(B.turn&&dd<0){if(ax===1)return -a[1];if(ax===2&&j==='armR')return -a[2]-.3;}
+    return a[ax];};
+  for(const j of BLOW_J){const g=r[j];if(!g||(j==='weapon'&&r.flail))continue;const R=g.rotation;_bw[0]=R.x;_bw[1]=R.y;_bw[2]=R.z;
+    if(j==='torso')_bw[0]=R.x;
+    for(let ax=0;ax<3;ax++){let a=key(A,j,ax),z=key(Z,j,ax);const rest=_bw[ax],add=j==='torso'&&ax===0?r.hunch:j==='head'&&ax===0?-r.hunch*.7:0;   // (the trunk's keys are off its own stoop)
+      a=a===null?rest:a+add;z=z===null?rest:z+add;_bw[ax]=a+(z-a)*k;}
+    R.set(_bw[0],_bw[1],_bw[2]);}
+  const y=K=>K?B[K==='T1'?'T':K].y:0;r.body.position.y+=(y(A)+(y(Z)-y(A))*k)*r.s;
+  if((A==='T'&&!Z||Z==='W'&&!A&&k<1)&&r.trail>.3&&r.weapon)r.weapon.rotation.z+=Math.sin(Math.PI*k)*Math.min(1.3,r.trail)*(r.mirrorArms?-1:1);   // (a blade too long to come back under him is heaved round his side)
+  if(big&&Z==='W'&&k>=1){r.torso.rotation.z+=Math.sin(t*41)*.012;r.armR.rotation.x+=Math.sin(t*37)*.016;}   // (what it holds up is heavy)
+}
+/* THE HOST ON SPRINGS. The pilgrim had them and the horrors did not, so they
+   snapped from pose to pose. The same chain, slacker the bigger the body
+   (`slack`: a share of the pilgrim's stiffness and of his damping). While a
+   body is up out of its grave, on its back or in the physics' hands the
+   springs only remember where the joints are (`sprung` false), so what comes
+   next starts from there. */
+const SLACK={small:[.80,.80,.040],big:[.52,.68,.055],boss:[.44,.62,.062]};
+/* A BLOW TAKEN, given to the springs as SPEED: hips, trunk, head and the arm on
+   the side it came from. `fwd`/`lat` are the way it drives the body, in the
+   body's own frame; `w` how hard. Nothing about poise or state. */
+function kickRig(r,fwd,lat,w,down){
+  const m=r&&r._sm;if(!m||!r.smoothPose)return;const add=(k,x,y,z)=>{const p=m[k];if(p&&p.length>5){p[3]+=x*w;p[4]+=y*w;p[5]+=z*w;}};
+  add('body',fwd*7,lat*7,-lat*5);add('torso',(down?9:fwd*17),lat*15,-lat*13);add('head',(down?16:fwd*21),lat*17,-lat*15);
+  const near=lat>0?'L':'R';add('arm'+near,fwd*11,0,(near==='L'?1:-1)*8);add('fore'+near,-9,0,0);add('arm'+(near==='L'?'R':'L'),fwd*7,0,0);
+  add('knee'+(lat>0?'R':'L'),6,0,0);
+}
+/* THE STRIDE, off the ground covered and not off the clock: a foot that is down
+   stays where it is. Two ways a body can go faster: longer steps and quicker ones. */
+function hostGait(e,r,dt,sham){
+  const G0=e._gt||(e._gt={x:e.x,z:e.z,v:0,f:1,l:0,ph:e.homeX||0}),mx=e.x-G0.x,mz=e.z-G0.z,d=Math.hypot(mx,mz);G0.x=e.x;G0.z=e.z;
+  const v=dt>0?Math.min(d/dt,e.speed*1.6):0,ez=1-Math.exp(-9*dt);
+  if(d<1.5&&dt>1e-4){G0.v+=(v-G0.v)*ez;if(d>1e-3){const s=Math.sin(e.facing),c=Math.cos(e.facing);G0.f+=((mx*s+mz*c)/d-G0.f)*ez;G0.l+=((mx*c-mz*s)/d-G0.l)*ez;}}
+  const amp=sham?.5:.62,sp=clamp(G0.v/(e.speed*.62),0,1.2),A=amp*Math.max(.35,sp),leg=.86*r.s,w=G0.v*Math.PI/(2*A*leg);
+  G0.ph+=Math.min(w,11)*dt;
+  poseWalk(r,G0.ph/(sham?5.2:7.5),sp,sham,Math.abs(G0.f)<.25?.25*(G0.f<0?-1:1):G0.f,Math.abs(G0.l)>.35?G0.l:0);r.kneeR.rotation.x*=1.45;r.kneeL.rotation.x*=1.45;   // (and it picks its feet up)
+  if((e.boss||e.big)&&sp>.3){const h=r._heel>.5;if(h&&!G0.h){const n=clamp(1-Math.hypot(player.x-e.x,player.z-e.z)/(e.boss?16:9),0,1);if(n>0){G.camShake=Math.max(G.camShake,(e.boss?.13:.05)*n);if(e.boss)AudioSys.step(1.3*n,onStone(e.x,e.z)?'stone':'grass');}}G0.h=h;}   // (you feel him walk)
+}
+/* WHAT IS TOO LONG TO HANG IS DRAGGED: the angle that lays the point on the soil behind him (the Warden's stood two metres into it). */
+function trailWeapon(r){
+  r.trail=0;if(!r.weapon||r.armed||r.flail)return;let m=0;const v=new THREE.Vector3(),M=new THREE.Matrix4();r.root.updateMatrixWorld(true);const I=new THREE.Matrix4().copy(r.weapon.matrixWorld).invert();
+  r.weapon.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position)return;M.multiplyMatrices(I,o.matrixWorld);const p=o.geometry.attributes.position;for(let i=0;i<p.count;i+=2)m=Math.max(m,-v.fromBufferAttribute(p,i).applyMatrix4(M).y);});
+  const h=.80*r.s;r.wlen=m;r.floorBlade=m>1.2;r.trail=m>h*.96?Math.acos(clamp(h*.96/m,0,1))+.22:0;
+}
+/* A BLADE BITES THE SOIL AND STOPS THERE. Asked after the springs (which know nothing of a floor): if the point has gone
+   under, the wrist gives until it has not. `floorBlade` says who; a blow that MEANS to bury it (the earthshaker) is not asked. */
+const _bf=new THREE.Vector3(),_be=new THREE.Object3D();
+function bladeFloor(r,dt){
+  const w=r.weapon,f=w&&w.parent;if(!f||f!==r.foreR||!(r.wlen>0))return;
+  r.root.updateWorldMatrix(true,false);f.updateWorldMatrix(true,false);
+  const M=f.matrixWorld,R=w.rotation,at=x=>{_be.rotation.set(x,R.y,R.z);return _bf.set(0,-r.wlen,0).applyQuaternion(_be.quaternion).multiply(w.scale).add(w.position).applyMatrix4(M).y;};
+  const y0=heightAt(r.root.position.x,r.root.position.z)-.10,sf=Math.sin(r.root.rotation.y),cf=Math.cos(r.root.rotation.y),e=M.elements;
+  let x=R.x;const low=at(x)<y0;
+  if(!low)r._bs=(_bf.x-e[12])*sf+(_bf.z-e[14])*cf>0?-1:1;                                     // (before him or behind: it stays on the side it came from)
+  else{const d=r._bs||1;let n=0;while(at(x)<y0&&n++<40)x+=d*.09;let lo=x-d*.09,hi=x;for(let i=0;i<5;i++){const m=(lo+hi)/2;if(at(m)<y0)lo=m;else hi=m;}x=hi;}
+  // and it goes from one side to the other no faster than a wrist can take it
+  if(low||r._bo!==undefined){const was=r._bo===undefined?x:r._bo,mx=dt*(r.wlen>2.4?14:17),g=clamp(x-was,-mx,mx);x=was+g;r._bo=!low&&Math.abs(R.x-x)<.02?undefined:x;}
+  R.x=x;
+}
+/* ---- end of THE WEIGHT OF A HORROR ---- */
 function poseChop(r,p,windT){
   if(p<windT){const q=easeInOut(p/windT);
     r.armR.rotation.x=-.3-2.2*q;r.torso.rotation.x+=-.3*q;
@@ -11497,12 +11608,14 @@ function poseFloored(r,t){
   }
   r._spNow=1.4;
 }
-function poseStagger(r,p){
-  const q=Math.sin(Math.min(1,p)*Math.PI);
-  r.torso.rotation.x-=.5*q;r.head.rotation.x-=.35*q;
+function poseStagger(r,p,fwd,lat){                    // (`fwd`/`lat`: the way the blow drives it, in its own frame. It reels THAT way)
+  if(fwd===undefined){fwd=-1;lat=0;}
+  const q=Math.sin(Math.pow(Math.min(1,p),.6)*Math.PI);
+  r.torso.rotation.x+=.55*fwd*q;r.head.rotation.x+=.4*fwd*q;r.torso.rotation.z-=.5*lat*q;r.torso.rotation.y+=.45*lat*q;r.body.position.y-=.07*q*r.s;
+  r.legL.rotation.z+=Math.max(0,lat)*.4*q;r.legR.rotation.z+=Math.min(0,lat)*.4*q;r.legL.rotation.x=-.45*fwd*q;r.kneeL.rotation.x=.25*q;   // a foot goes out to catch it
   r.armR.rotation.z+=.5*q;r.armL.rotation.z-=.5*q;
   r.body.rotation.z=.12*Math.sin(p*14)*(1-p);
-  r.legR.rotation.x=-.2*q;r.kneeR.rotation.x=.3*q;    // heels dug in
+  r.legR.rotation.x=.2*fwd*q;r.kneeR.rotation.x=.35*q;    // heels dug in
 }
 // death: knees buckle, then the body topples
 function poseDead(r,p){
@@ -12027,6 +12140,9 @@ function updateRigExtras(r,dt){
        the overshoot is the follow-through, and between them they are the
        entire feeling of weight. The poses did not change at all. */
     if(!r._sm)r._sm={};
+    const SL=r.slack,lk=r.limp||1;
+    if(SL&&r.sprung===false){for(const k of SMOOTH_JOINTS){const j=r[k];if(j)r._sm[k]=[j.rotation.x,j.rotation.y,j.rotation.z,0,0,0];}r._smY=r.body.position.y;}   // (it only remembers)
+    else{
     const steps=Math.min(4,Math.max(1,Math.ceil(dt/.017))),h=dt/steps;
     for(const k of SMOOTH_JOINTS){
       if((ik||ikL)&&(k==='armL'||k==='foreL'))continue; // IK owns these below
@@ -12043,6 +12159,7 @@ function updateRigExtras(r,dt){
          carries further past the pose. That lag IS the weight; there is no
          other way to show mass in a rig with no mass in it. */
       if(r.heavyBlade&&(k==='weapon'||k==='foreR'||k==='foreL')){K*=.62;D*=.78;}
+      if(SL){K*=SL[0]*lk;D*=SL[1]*(lk<1?.42:1);}                         // (the host: see THE HOST ON SPRINGS)
       const dq=Math.exp(-D*h);
       const tx=j.rotation.x,ty=j.rotation.y,tz=j.rotation.z;
       for(let i=0;i<steps;i++){
@@ -12055,9 +12172,10 @@ function updateRigExtras(r,dt){
       j.rotation.set(p[0],p[1],p[2]);
     }
     if(r._smY===undefined)r._smY=r.body.position.y;
-    r._smY+=(r.body.position.y-r._smY)*(1-Math.exp(-26*dt));
-    r.body.position.y=r._smY;
-  }
+    r._smY+=(r.body.position.y-r._smY)*(1-Math.exp(-(SL?SL[0]*24*Math.sqrt(lk):26)*dt));
+    r.body.position.y=r._smY;}
+  }else if(r.lodFar)r._sm=null;
+  if(r.floorBlade&&!r.lodFar&&r.sprung!==false&&!r.deep)bladeFloor(r,dt);else r._bo=undefined;
   if(ikR)solveHandTo(r,'R',ikR);
   if(ikL)solveHandTo(r,'L',ikL);else if(ik)solveLeftHand(r);
   updateRigCloth(r,dt);
@@ -14192,14 +14310,20 @@ function smokePuff(x,y,z,n){
 }
 const DECAL_MAX=42,decals=[];
 let decalGeo=null,decalMats=null;const DECAL_N=new THREE.Vector3(),DECAL_Z=new THREE.Vector3(0,0,1);
+/* WHAT A FIGHT LEAVES BEHIND goes into the ground's own sheet (`paintScar`): it stays till the sheet moves on and is no draw
+   at all, where every stain was a mesh of its own and forty-two were the most there could be. On a flagstone, which the
+   sheet does not reach, a stain is still a mesh. */
+const BLOOD_PAL=['rgba(52,10,10,.42)','rgba(34,4,6,.82)'],DUST_PAL=['rgba(150,138,108,.20)','rgba(178,166,134,.42)'];
+function boneDust(x,z,k){if(onStone(x,z))return;for(let i=0;i<4;i++)paintScar(x+rr3(-.5,.5)*k,z+rr3(-.5,.5)*k,Math.random()*TAU,rr3(.25,.6)*k,rr3(.4,.95)*k,false,DUST_PAL);}
 function bloodDecal(x,z,s){
+  if(!onStone(x,z)&&GP.ctx){const w=Math.max(.24,s*1.5);paintScar(x,z,Math.random()*TAU,w*(.6+Math.random()*.5),w*(1+Math.random()*.6),false,BLOOD_PAL);return;}
   // a stain that stays on the path until the oldest are reclaimed
   if(!decalGeo){
     decalGeo=new THREE.CircleGeometry(1,14);
     {const p=decalGeo.attributes.position;for(let i=1;i<p.count-1;i++){const k=i%2?1:.74+.2*((i*7)%5)/5;p.setXY(i,p.getX(i)*k,p.getY(i)*k);}p.setXY(p.count-1,p.getX(1),p.getY(1));}   // (a splash, not a plate)
     // linear-space values chosen to DISPLAY as deep wine (#5a0f22-ish)
     // after the renderer's sRGB encode brightens them
-    decalMats=[0x1a0103,0x260105,0x0f0102].map(c=>new THREE.MeshBasicMaterial({
+    decalMats=[0x0e0101,0x150202,0x080101].map(c=>new THREE.MeshBasicMaterial({
       color:c,transparent:true,opacity:.85,depthWrite:false}));
   }
   const m=new THREE.Mesh(decalGeo,decalMats[(Math.random()*3)|0]);
@@ -15277,7 +15401,7 @@ const player={
     if(this.rig){scene.remove(this.rig.root);for(const c of this.rig.snowCuff||[])scene.remove(c.m);}   // (the snow's collars live in the world, not on the leg)
     this.rig=makeKnightRig(LOADOUT);
     if(this.rig.weapon&&!this.rig.gun&&!this.rig.bat&&LOADOUT.weapon!=='bow'&&LOADOUT.weapon!=='wand')foldRig(this.rig,this.rig.weapon);   // (the blade's furniture only: never his body)
-    this.rig.smoothPose=true;
+    this.rig.smoothPose=true;{const L={sword:1,ultra:1,katana:1,bat:1}[LOADOUT.weapon];if(L){const r=this.rig;r.armedWas=r.armed;r.armed=false;trailWeapon(r);r.armed=r.armedWas;r.trail=0;r.floorBlade=true;}}   // (its length, for `bladeFloor`)
     if(this.rig.gunModel&&this.rig.gunModel.warhead&&gunAmmo().mag<=0)this.rig.gunModel.warhead.visible=false;
     scene.add(this.rig.root);
     if(FPS.on&&this.state!=='dead'&&gunHeld()){this.rig.root.visible=false;FPS.hidRig=true;}   // (a gun puts the body away; a blade is masked by syncFpsRig)
@@ -15426,8 +15550,8 @@ const player={
     if(this.hurtGrace>0||this.state==='falling')return 'immune';   // (already over the edge)
     this.hp-=RL.n?relicHurt(dmg):dmg;
     this.hurtGrace=.7;
-    G.hitstop=Math.max(G.hitstop,.06);G.camShake=Math.max(G.camShake,.25);
-    G.vibr(60);AudioSys.heroHurt();
+    G.hitstop=Math.max(G.hitstop,clamp(.045+dmg*.0042,.05,.16));G.camShake=Math.max(G.camShake,clamp(.16+dmg*.013,.2,.55));   // (half a heart and a slam used to look the same)
+    G.vibr(dmg>=20?[90,30,60]:dmg>=10?60:35);AudioSys.heroHurt();
     $('hurt').style.opacity=1;setTimeout(()=>$('hurt').style.opacity=0,120);
     this.flash(true);setTimeout(()=>this.flash(false),130);
     bloodSpray(this.x,1.25,this.z,dmg>20?13:8,dmg>20?1.3:1);
@@ -15440,7 +15564,8 @@ const player={
     if(this.hp<=0){this.die(dx/l,dz/l,heavy?1.7:1,kind||'blade');return 'dead';}
     if(this.state==='grabbed')return 'hit';   // (a blow that lands while the Arm has him hurts him and leaves him in the fist — it used to set 'hurt', and the grip silently let go)
     this.state='hurt';this.t=0;this.hurtDur=.38;
-    this.vx=dx/l*5;this.vz=dz/l*5;
+    {const v=clamp(3.4+dmg*.15,3.8,7.5);this.vx=dx/l*v;this.vz=dz/l*v;}
+    {const sf=Math.sin(this.facing),cf=Math.cos(this.facing);kickRig(this.rig,(dx*sf+dz*cf)/l,(dx*cf-dz*sf)/l,clamp(.7+dmg/16,.8,2.4),false);camKick(dx,0,dz,clamp(.05+dmg*.008,.08,.26));}
     return 'hit';
   },
   /* THE PILGRIM GOES DOWN THE WAY HE WAS HIT. Not a canned fall: the same
@@ -15669,7 +15794,7 @@ const player={
       clashed=true;
     }
     const stoneD=bounce?Math.hypot(bounce.x-this.x,bounce.z-this.z)+.15:Infinity;  // nothing beyond the wall is touched: a horror is in the way when its middle stands short of the stone
-    const dmg0=dmg,kb0=kb;
+    const dmg0=dmg,kb0=kb;let top=0,hx=0,hz=0,hdown=false;
     for(const e of enemies){
       dmg=dmg0;kb=kb0;                                   // (each body takes the swing's own weight: the ultra's x3 and the parry's half used to carry on to the next)
       if(e.hp<=0||(e.state==='dormant'||e.untouchable)||e.state==='scatter')continue;
@@ -15720,8 +15845,9 @@ const player={
       if(opts.bossK&&e.boss)dmg=Math.round(dmg*opts.bossK);
       const preHp=e.hp;
       if(this.ultra()){kb*=3.5;hv.up*=1.6;dmg=Math.round(dmg*3);}         // the ultra greatsword: three times the blow, and they leave the ground
+      if(dmg>top){top=dmg;hx=hv.dx;hz=hv.dz;hdown=tr==='overhead';}
       e.takeHit(dmg,(opts.staggerAll||this.ultra())&&!e.boss?99:poise,this.x,this.z,kb,hv);
-      if(this.ultra()){G.hitstop=Math.max(G.hitstop,.12);G.camShake=Math.max(G.camShake,.35);
+      if(this.ultra()){
         // whatever it meets and doesn't kill is flung bodily off its feet, a good many metres
         if(e.hp>0&&!e.boss&&!e.mini&&e.rig.humanoid&&e.state!=='scatter'){
           e.state='down';e.t=0;e.poise=0;e.lastHit={dx:hv.dx,dz:hv.dz,kb:3,up:2.4};
@@ -15784,9 +15910,14 @@ const player={
     }
     if(hitAny){
       // the blow lands: the frame holds a beat, the camera jolts
-      G.hitstop=Math.max(G.hitstop,crit?.2:dmg>20?.16:.11);
-      G.camShake=Math.max(G.camShake,crit?.6:dmg>20?.42:.26);
-      G.vibr(crit?70:dmg>20?50:25);
+      /* BY THE WEAPON, and not by `dmg`: the loop above gives that back to every body it passes, so the LAST horror in the list
+         decided, and the katana froze the frame longer than the slab did. */
+      const HW={ultra:[.17,.50,.34],bat:[.13,.36,.22],sword:[.115,.28,.17],katana:[.085,.20,.10]}[this.ultra()?'ultra':this.weapon()]||[.10,.24,.12],hk=clamp(.85+top/90,.85,1.3);
+      G.hitstop=Math.max(G.hitstop,crit?Math.max(.2,HW[0]*1.25):HW[0]*hk);
+      G.camShake=Math.max(G.camShake,crit?.6:HW[1]*hk);
+      camKick(hx,hdown?-.7:0,hz,HW[2]*(crit?1.5:hk));
+      {const m=this.rig._sm;if(m)for(const k of['weapon','foreR','armR'])if(m[k]&&m[k].length>5)for(let i=3;i<6;i++)m[k][i]*=k==='armR'?.45:.12;}   // (the edge BITES: what it had of speed it leaves in them, and the arm has to pull it through)
+      G.vibr(crit?70:top>20?50:25);
       if(crit)AudioSys.crit();
     }
     // the sweep and the overhead leave the blade's OWN ribbon (see bladeTrail);
@@ -15900,7 +16031,7 @@ const player={
       this.atkDur=this.atkDurFor();
       this.t=0;this.atkT0=0;this.combo=0;this.chain=0;
       this.queued=false;this.qDir=null;this.hitDone=false;
-      this.sfxDone=false;this.thudDone=false;
+      this.sfxDone=false;this.thudDone=false;const was=this.facing;
       if(foe)this.facing=Math.atan2(foe.x-this.x,foe.z-this.z);
       else if(s&&s.sx!==null)this.facing=swipeWorld(s);
       else{ // tap/keyboard: quietly square up to the nearest horror
@@ -15912,6 +16043,7 @@ const player={
         }
         if(best)this.facing=Math.atan2(best.x-this.x,best.z-this.z);
       }
+      {const m=this.rig._sm&&this.rig._sm.body;if(m)m[1]=wrapA(m[1]+wrapA(was-this.facing));}   // (the aim is there at once; the hips are sprung round to it)
     };
     const startDodge=(s)=>{
       if(FPS.reloading)cancelReload();               // the ONE thing that cancels a reload
@@ -16750,11 +16882,12 @@ const player={
       // going when it begins, so it does not stand still waiting for its
       // own wind to finish before it moves again
       if(p>(this.chain>0?ATK_ENTRY+.02:.34)&&p<.68){
-        let sp=3.2;
+        let sp=3.2;const a0=this.chain>0?ATK_ENTRY+.02:.34;
         for(const e of enemies){
           if(e.hp<=0||(e.state==='dormant'||e.untouchable))continue;
           if(Math.hypot(e.x-this.x,e.z-this.z)<5){sp=6.5;break;}
         }
+        sp*=Math.PI/2*Math.sin(Math.PI*clamp((p-a0)/(.68-a0),0,1));                // (the same ground covered, gathered and spent; it was switched on and off)
         this.x+=Math.sin(this.facing)*sp*dt;this.z+=Math.cos(this.facing)*sp*dt;
       }
       if(foe&&p<.35)this.facing=angLerp(this.facing,
@@ -17031,6 +17164,7 @@ const player={
     // and the seam, if one is still open: the new swing's target eased out
     // of the last swing's body rather than dropped on top of it
     if(this.seamT>0){const u=this.seamT/(this.seamDur||SEAM_T);seamBlend(r,u*u*(3-2*u));}
+    r.deep=this.state!=='attack';
     updateRigExtras(r,dt);
     return this.post(dt);
   },
@@ -17281,7 +17415,9 @@ class Enemy{
     if(this.zombie&&!this.mother)this.huntT=5;         // hurt, it remembers who did it
     {const dx=this.x-fx,dz=this.z-fz,l=Math.hypot(dx,dz)||1;
       this.lastHit=hv?{dx:hv.dx,dz:hv.dz,kb:kb||1,up:hv.up}:{dx:dx/l,dz:dz/l,kb:kb||1};
-      this.flinchT=.24;this.flinchDx=this.lastHit.dx;this.flinchDz=this.lastHit.dz;}   // and it flinches the way the blow sent it
+      this.flinchT=.24;this.flinchDx=this.lastHit.dx;this.flinchDz=this.lastHit.dz;   // and it flinches the way the blow sent it
+      const H=this.lastHit,sf=Math.sin(this.facing),cf=Math.cos(this.facing),w=clamp(.65+dmg/28,.7,2.5)*(this.boss?.55:this.big?.75:1);this.flinchW=w;
+      kickRig(this.rig,H.dx*sf+H.dz*cf,H.dx*cf-H.dz*sf,w,H.up<0);}
     { // what comes off it: bone chips off a skeleton, a puff of grave dust off the big, stone grit off the Warden
       const y=1.1*(this.boss?1.8:1);
       if(this.boss)boneBurst(this.x,y,this.z,0x6e716c,9,2.6);
@@ -17703,13 +17839,14 @@ class Enemy{
             this.crumbled=true;r.root.visible=false;endRagdoll(this);}
           return;
         }
-        if(!this.crumbled&&this.t>(this.boss?5.2:2.4)){
-          this.crumbled=true;r.root.visible=false;endRagdoll(this);
+        if(!this.crumbled&&this.t>(this.boss?5.2:ragdolls.length>4?2.4:6.5)){   // (they lie there: a few of them, and the first to fall goes when there are more)
+          this.crumbled=true;r.root.visible=false;endRagdoll(this);boneDust(this.x,this.z,this.big?1.5:1);
           boneCollapse(this.x,this.z,this.boss?1.9:this.big?1.25:.9);
         }
       }else endRagdoll(this);
       return;
     }
+    if(r.trail===undefined){trailWeapon(r);r.claws=this.zombie;}   // (`claws`: both arms come down)
     resetPose(r);
     const sham=!this.boss;
     const frozenPose=!this.boss&&this.chillT>0&&this.hp>0&&!['dormant','rise','dead','scatter','down','held'].includes(this.state);
@@ -17726,30 +17863,22 @@ class Enemy{
       case 'rise':
         poseRise(r,Math.min(1,this.t/(this.boss?1.1:2.6)),this.boss?undefined:t+this.homeX,sham);
         break;
-      case 'chase':case 'return':
-        if(this.crawl)poseCrawl(r,t+this.homeX,1);else poseWalk(r,t+this.homeX,1,sham);break;
-      case 'patrol':
-        poseWalk(r,t*.62+this.homeX,.4+.4*this.patMv,sham);break;
-      case 'windup':case 'strike':{
-        const wd=this.windDur();
-        const p=this.state==='windup'?(this.t/wd)*.8:.8+(this.t/(this.attack==='lunge'?.4:.18))*.2;
-        if(this.attack==='slam')poseHeavy(r,p);
-        else if(this.attack==='throw')poseThrow(r,p,.8);
-        else if(this.attack==='sweep')poseSweep(r,p,.8,1);
-        else if(this.attack==='sweep2')poseSweep(r,p,.8,-1);
-        else if(this.attack==='lunge'){
-          if(p<.8){r.torso.rotation.x+=.3*p;r.armR.rotation.x=-1.2*p;}
-          else{r.torso.rotation.x+=.4;r.armR.rotation.x=.4;r.foreR.rotation.x=-.2;}
-        }
-        else if(this.crawl){poseCrawl(r,t,.3);r.armR.rotation.x=p<.8?-2.6+.6*p:-1.2;r.armR.rotation.z=.25;}   // a crawler rears and claws
-        else if(this.attack==='bash'){poseChop(r,p,.8);r.armL.rotation.x=r.armR.rotation.x;r.foreL.rotation.x=r.foreR.rotation.x;r.torso.rotation.x+=.2*Math.min(1,p/.8);}   // both arms into the wall
-        else poseChop(r,p,.8);
+      case 'chase':case 'return':case 'patrol':
+        if(this.crawl)poseCrawl(r,t+this.homeX,this.state==='patrol'?.5:1);else hostGait(this,r,dt,sham);break;
+      case 'windup':case 'strike':case 'recover':{
+        const rec=this.state==='recover',B=this.boss;
+        if(this.crawl){if(rec){poseIdle(r,t);break;}const p=this.state==='windup'?(this.t/this.windDur())*.8:.8+(this.t/.18)*.2;
+          poseCrawl(r,t,.3);r.armR.rotation.x=p<.8?-2.6+.6*p:-1.2;r.armR.rotation.z=.25;break;}   // a crawler rears and claws
+        poseIdle(r,t);
+        const at=this.attack||(rec?this.lastAtk:null);if(!at)break;this.lastAtk=at;
+        const wd=this.windDur(at),sd=at==='lunge'?.4:at==='throw'?.26:.18,sl=B?SLACK.boss:this.big?SLACK.big:SLACK.small;
+        poseBlow(r,at,this.state==='windup'?this.t:this.state==='strike'?wd+this.t:wd+sd+this.t,wd,sd,B?(this.phase2?.55:.85):this.caster?1.3:.8,sl[2],this.big||B,B&&this.phase2);
         break;}
-      case 'recover':case 'guard':poseIdle(r,t);break;
+      case 'guard':poseIdle(r,t);break;
       case 'sroll':{const u=clamp(this.t/SHADE.ROLL,0,1),k=Math.sin(u*Math.PI);r.body.position.y-=.55*k*(r.s||1);r.torso.rotation.x+=1.3*k;r.head.rotation.x+=.6*k;
         r.legR.rotation.x=-1.4*k;r.kneeR.rotation.x=1.9*k;r.legL.rotation.x=-1.2*k;r.kneeL.rotation.x=1.8*k;r.armR.rotation.x=-1*k;r.armL.rotation.x=-1*k;break;}   // tucked, and over
       case 'flask':{poseIdle(r,t);const u=clamp(this.t/.5,0,1)*(1-clamp((this.t-1.1)/.3,0,1));r.armL.rotation.set(-2.3*u,0,.3*u);r.foreL.rotation.x=-1.4*u;r.head.rotation.x-=.45*u;break;}   // the flask to the mouth
-      case 'stagger':poseStagger(r,this.t/(this.boss?1.1:.85));break;
+      case 'stagger':{const H=this.lastHit,sf=Math.sin(this.facing),cf=Math.cos(this.facing);poseStagger(r,this.t/(this.boss?1.1:.85),H?H.dx*sf+H.dz*cf:-1,H?H.dx*cf-H.dz*sf:0);break;}
       case 'held':poseStagger(r,.55+Math.sin(t*40)*.03);break;
       case 'down':poseKnockdown(r,Math.min(1,this.t/1.9));break;
       case 'dead':
@@ -17818,12 +17947,14 @@ class Enemy{
     // thrown the way it sent them — back if it drove them back, sideways
     // if it swept them — hardest at the instant, easing off
     if(this.flinchT>0&&r.torso&&this.hp>0){
-      const k=this.flinchT/.24,q=k*k,sf=Math.sin(this.facing),cf=Math.cos(this.facing);
+      const k=this.flinchT/.24,q=k*k*Math.min(1.4,this.flinchW||1),sf=Math.sin(this.facing),cf=Math.cos(this.facing);
       const fwd=this.flinchDx*sf+this.flinchDz*cf,lat=this.flinchDx*cf-this.flinchDz*sf;   // in the horror's own frame
       r.torso.rotation.x+=fwd*.55*q;r.torso.rotation.z-=lat*.5*q;
       if(r.head){r.head.rotation.x+=fwd*.45*q;r.head.rotation.z-=lat*.3*q;}
       this.flinchT-=dt;
     }
+    {const sl=this.boss?SLACK.boss:this.big?SLACK.big:SLACK.small;r.smoothPose=!r.lodFar;r.slack=sl;
+      r.sprung=!frozenPose&&!['rise','dormant','dead','scatter'].includes(this.state);r.limp=this.state==='down'?.16:1;}
     updateRigExtras(r,dt);
   }
   begin(atk){
@@ -17883,8 +18014,8 @@ class Enemy{
     if(el>.45){const v=packSteer(this,ex,ez,Math.hypot(ex,ez));this.facing=angLerp(this.facing,Math.atan2(v.x,v.z),5*dt);this.x+=v.x*sp*dt;this.z+=v.z*sp*dt;}
     else{this.facing=angLerp(this.facing,Math.atan2(n.x-this.x,n.z-this.z),7*dt);if(this.t>.3)this.begin('bash');}
   }
-  windDur(){
-    const base={chop:this.big?.75:.6,sweep:.7,sweep2:.4,slam:.95,lunge:.5,throw:.8,bash:.85}[this.attack]||.6;
+  windDur(at){
+    const base={chop:this.big?.75:.6,sweep:.7,sweep2:.4,slam:.95,lunge:.5,throw:.8,bash:.85}[at||this.attack]||.6;
     return this.boss&&this.phase2?base*.72:base;
   }
 }
@@ -20626,6 +20757,13 @@ function makeRagdoll(rig,rigid){
   const rootQ=rig.root.getWorldQuaternion(new THREE.Quaternion());
   const walled=[pelvis,chest,headTop,haR,haL,ftR,ftL];
   const Qw=new Map(),tq=new THREE.Quaternion(),tv=new THREE.Vector3(),pv=new THREE.Vector3();
+  /* A KNEE BENDS BACK AND AN ELBOW BENDS FORWARD, whichever way the body lies: the joint is kept on its own side of the line
+     from hip to foot (or shoulder to hand), by the body's own front (its right crossed with its spine). */
+  const _r=new THREE.Vector3(),_u=new THREE.Vector3(),_m=new THREE.Vector3(),slackJ=.02*s;
+  const oneWay=(a,j,b,sg)=>{_m.copy(P[a].p).add(P[b].p).multiplyScalar(.5).sub(P[j].p);const d=-_m.dot(_r)*sg+slackJ;if(d>=0)return;P[j].p.addScaledVector(_r,-d*sg*.5);P[a].p.addScaledVector(_r,d*sg*.12);P[b].p.addScaledVector(_r,d*sg*.38);};
+  const joints=()=>{_r.copy(P[hipR].p).sub(P[hipL].p);_u.copy(P[chest].p).sub(P[pelvis].p);_r.cross(_u);if(_r.lengthSq()<1e-6)return;_r.normalize();if(front<0)_r.negate();
+    oneWay(hipR,knR,ftR,1);oneWay(hipL,knL,ftL,1);oneWay(shR,elR,haR,-1);oneWay(shL,elL,haL,-1);};
+  let front=1;{_r.copy(P[hipR].p).sub(P[hipL].p);_u.copy(P[chest].p).sub(P[pelvis].p);_r.cross(_u);const f=new THREE.Vector3(0,0,1).applyQuaternion(rig.body.getWorldQuaternion(new THREE.Quaternion()));front=_r.dot(f)<0?-1:1;}   // (some rigs carry their right on the other side)
   const rag={rig,P,pelvis,chest,acc:0,age:0,asleep:false,energy:1,
     // a shove: strongest high on the body, so it goes over instead of sliding
     kick(dx,dz,mag,up){
@@ -20662,6 +20800,7 @@ function makeRagdoll(rig,rigid){
             q.o.x=q.p.x-(q.p.x-q.o.x)*.55;q.o.z=q.p.z-(q.p.z-q.o.z)*.55;} // and most of the slide
         }
       }
+      if(!rigid)joints();
       if(!rag.noWall)for(const i of walled){const q=P[i].p;constrain(q,G.bossActive);pushOut(q,.12);}
       rag.energy=en/(P.length*h*h);
     },
@@ -20709,6 +20848,7 @@ function endRagdoll(e){
   e.rag=null;const i=ragdolls.indexOf(rag);if(i>=0)ragdolls.splice(i,1);
   const r=e.rig;
   e.x=r.root.position.x;e.z=r.root.position.z;
+  if(r.slack){r._sm={};for(const k of SMOOTH_JOINTS)if(r[k])r._sm[k]=[r[k].rotation.x,r[k].rotation.y,r[k].rotation.z,0,0,0];r._smY=r.body.position.y;}   // (the get-up begins the way it lay: it used to be laid on its back in one frame)
   r.body.position.set(0,r.baseY,0);
   for(const k of['body','torso','head','armR','foreR','armL','foreL','legR','kneeR','legL','kneeL'])
     if(r[k])r[k].rotation.set(0,0,0);
@@ -21971,6 +22111,7 @@ function updateCamera(dt){
      the same rule behind the eyes, so a shot shakes the screen the same in
      either view. A blade keeps the old shove: its camera never changed. */
   let shA=0;
+  camKicked(dt);
   if(G.camShake>0){
     G.camShake=Math.max(0,G.camShake-dt*1.6);
     if(gunHeld())shA=G.camShake*SHAKE_ANG;
@@ -25843,6 +25984,10 @@ resize();
    when the count of halves actually changes, so it costs nothing to watch. */
 const HEART=10;
 let heartsShown=-1,heartsMax=-1;
+/* THE CAMERA IS STRUCK TOO, and along the blow, where the shake is only noise: thrown that way at once and sprung back. */
+const CK={x:0,y:0,z:0,t:9};
+function camKick(dx,dy,dz,a){if(FPS.on)return;const l=Math.hypot(dx,dz)||1;CK.x=dx/l*a;CK.z=dz/l*a;CK.y=dy*a;CK.t=0;}
+function camKicked(dt){if(CK.t>.5)return;CK.t+=dt;const k=Math.exp(-CK.t*11)*Math.cos(CK.t*17);camera.position.x+=CK.x*k;camera.position.y+=CK.y*k;camera.position.z+=CK.z*k;}
 function drawHearts(){
   const wrap=$('hpwrap');if(!wrap||!texCache.heartImg)return;
   const max=Math.round(player.maxHp/HEART),halves=Math.max(0,Math.round(clamp(player.hp,0,player.maxHp)/(HEART/2)));
@@ -26358,7 +26503,7 @@ if(/[?&]go=1/.test(location.search)&&!CODEX.on){try{const u=new URL(location.hre
 // debug/testing handle
 const WX_WHITE=new THREE.Color(0xd8e0ee);
 window.codexShowX=(c,i)=>codexShow(c,i);window.CX_N=()=>CODEX_CATS.map(c=>c.items.length);
-window.BP={wp,boneGeo,RL,RELICS,relicTake,altarOffer,altarBuy,setAltar,altarNear,altarPrice,KIT,kitOpen,LORE,guardAt,arenaTick,LOOK,MOSS,PLANT,sowField,sowTile,SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
+window.BP={wp,boneGeo,Enemy,LOADOUT,startRagdoll,ragdolls,bloodDecal,boneDust,kickRig,CK,RL,RELICS,relicTake,altarOffer,altarBuy,setAltar,altarNear,altarPrice,KIT,kitOpen,LORE,guardAt,arenaTick,LOOK,MOSS,PLANT,sowField,sowTile,SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
   summonGhoul:(x,z)=>{const e=new GraveGhoul(x,z);enemies.push(e);return e;},summonBellHorror,CUT,cutPlay,cutEnd,cutWarden,cutAngel,cutGhoul,cutBell,lockReach,splitEnemy,effects,scars,slashArc,groundWave,breakables,breakPew,ragdolls,obstacles,LOADOUT,cycleLoadout,fillHero,setPaused,FPS,GUNS,CALIBRES,ATTACH,setPov,fireGun,hitscan,gunSpheres,gunAimBase,shootable,RELOAD,reloadPlan,cancelReload,reloadMotion,rlW,MAGDROPS,cycleGun,cycleAtt,attOf,applyAttachment,gunAmmo,resOf,startReload,gunRay,coneNow,gunHeld,gunOf,SHELLS,ejectShell,VIEW,applyFov,adsFovOf,saveView,fillView,dashGhost,rocketBurst,HOLES,punchHole,woundEnemy,clearWounds,popHead,calOf,surfaceHit,holeTargets,lanternLights,applyTime,setWeather,cycleField,snowStamp,TROD,TRAIL,printSnow,snowDeep,lodUpdate,lodSet,lodParts,snowSink,onStone,cathDist,snowPuff,SHADOW,shadeRigs,poseRise,poseBatCharge,poseHomerun,poseLight,homeRun,homeRunOK,resetPose,riseUp,poseWalk,poseWandCast,poseRun,plantHand,riseTip,GP,fireBite,setAblaze,tickBurn,markTree,get treeMarkCount(){return treeMarkCount;},get stoneMarkCount(){return stoneMarkCount;},MARKABLE,markStone,worldLights,texCache,wrapA,GP,paintScar,overBrink,brinkOut,groundGone,groundSurfaceY,fellTree,seamGrab,markY,foeY,lockMarker:()=>lockMarker,thorStrike,throwKatana,recallKatana,BUB:()=>BUBBLES,castBubble,camStone,updateCamera,LPOOL,PATH,buildTile,cathZ,pathHeightAt,constrain,endGame,cath:()=>{let c=null;scene.traverse(o=>{if(o.name==="cath")c=o;});return c;}};
 
 })(); /* end BONEPATH */

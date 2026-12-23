@@ -1,0 +1,8 @@
+/* DO THEIR FEET SLIDE: how much of the ground a horror covers its standing foot is dragged along it, and how long its step is.  node gait.js FILE */
+const {chromium,ARGS,start,pump}=require('../three-parity/lib');
+(async()=>{const b=await chromium.launch({args:ARGS});const {pg}=await start(b,require('path').resolve(process.argv[2]||__dirname+'/../../index.html'),'seed=7&wx=clear&time=noon',{});await pump(pg,20);
+for(const k of ['hollow','caster','big','boss']){const r=await pg.evaluate(k=>{const B=BP,P=B.player;B._renderer.render=()=>{};for(const e of B.enemies.slice())B.scene.remove(e.rig.root);B.enemies.length=0;B.G.cathedralOpen=true;const boss=k==='boss';P.x=boss?0:36;P.z=boss?-18:46;P.state='free';const e=new B.Enemy(k,boss?0:36,boss?14:30,{plain:true});if(boss)e.mini=true;B.enemies.push(e);e.state='chase';e.engaged=true;e.rig.root.visible=true;
+ const f=g=>g.localToWorld(new THREE.Vector3(0,-.42*e.rig.s,0)),L=[];let px,pz,pl,pr,slip=0,dist=0,steps=0,sg=0;
+ for(let i=0;i<150;i++){P.hp=P.maxHp;P.hurtGrace=1;__pump(1);if(e.state!=='chase'){e.state='chase';e.t=0;}e.rig.root.updateMatrixWorld(true);const l=f(e.rig.kneeL),r=f(e.rig.kneeR);if(i>40){const sf=Math.sin(e.facing),cf=Math.cos(e.facing),rl=(q,o,ex,ez)=>(q.x-ex)*sf+(q.z-ez)*cf,dl=rl(l,0,e.x,e.z)-rl(pl,0,px,pz),dr=rl(r,0,e.x,e.z)-rl(pr,0,px,pz),v=Math.hypot(e.x-px,e.z-pz);slip+=Math.abs(v+Math.min(dl,dr));dist+=Math.hypot(e.x-px,e.z-pz);const q=Math.sign(e.rig.legR.rotation.x);if(q!==sg){steps++;sg=q;}}px=e.x;pz=e.z;pl=l;pr=r;}
+ return [dist,slip,steps];},k);console.log(k.padEnd(7),'walked',r[0].toFixed(1),'m, planted foot slid',(r[1]/r[0]*100).toFixed(0)+'% of it, step length',(r[0]/r[2]).toFixed(2),'m');}
+await b.close();})();

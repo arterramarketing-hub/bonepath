@@ -596,6 +596,20 @@ cracked ledger; a veiled mourner, now and then, among the graves; and an iron
 post with a scroll and a caged lamp. They stand where the seed always stood them,
 break, fall and take a sword's mark as before.
 
+## The weight of a horror
+
+The host swings with its whole body: it winds up on the back foot, leans on the load,
+steps into the blow, and the weapon is moving fastest on the frame it hurts you. Then
+it stays out there a beat and is dragged home; that is your opening, and you can see it.
+The Warden drags his sword behind him, heaves it round his side and over, and strides
+where he used to patter. Everything walks by the ground it covers, so feet stay put.
+
+A blow taken throws a body the way it was struck, harder for a heavier blow, and so it
+does you. Each weapon stops the frame and knocks the camera by its own weight: the
+katana least, the slab most. The edge bites and has to be pulled through. Knees and
+elbows bend one way only when a body falls, the fallen lie where they fell for a while,
+and blood and bone dust soak into the ground and stay.
+
 ## The pilgrimage
 
 Open country on the path is a run with an end. **Thirty hexes north stands the

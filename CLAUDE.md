@@ -188,6 +188,18 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - The gable over the door is open under the arch: anything flat put there hides the carving.
 - A shape made per body or per hall goes in `geoCache` (`GDisc`): nothing disposes it.
 
+### The weight of a blow
+- **Damage and contact are one frame.** Move either and run `node tools/check/tip.js`: peak
+  speed within .03 s of the damage, no `worst jolt` over ~50. `tools/check/gait.js` for feet.
+- A host's blow is a row of `BLOWS` (WIND, HIT, THROUGH, whole body) played by `poseBlow`; it
+  is timed back from the damage by `BLOW_AT` and the springs' lag (`SLACK[2]`). Never a pose
+  that ends in one frame: recovery is part of the blow.
+- The host is on springs (`rig.slack`; `rig.sprung=false` while risen, dead or limp). A blow
+  taken is SPEED given to `_sm` (`kickRig`), never a pose. It decides nothing.
+- `bladeFloor` keeps a point out of the soil; a blow that means to bury it sets `rig.deep`.
+- Hitstop, shake and `camKick` go by the WEAPON (`HW` in `meleeHit`), never by `dmg` after the loop.
+- Stains go through `bloodDecal`/`boneDust`: painted on soil, a mesh only on stone.
+
 ### The pilgrimage (open country only)
 - Dealt damage goes through `heroDmg` → `relicDeal`, taken through `relicHurt`, a kill
   through `shedMarrow` → `relicKill`. A relic is never written into a horror.

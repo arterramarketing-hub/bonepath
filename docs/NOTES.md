@@ -4127,6 +4127,31 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The weight of a blow (23 December 2026)
+
+Read off `tools/check/tip.js`, which follows the weapon's point a frame at a time.
+
+- **What made the horrors rigid was one frame.** The strike cut to standing in a single
+  frame: the point "moved" at 114 m/s for a hollow and 359 for the Warden. They had no
+  springs and no recovery. Now 4 and 24.
+- **The Warden's sword hit the floor .22 s before it hurt you**; the pilgrim's overhead hurt
+  them with its point still 3.8 m up (now 2.2; the slab's 3.9 is 1.0). The damage frames never
+  moved, only the poses: no balance changed there.
+- The blow is timed BACK from the damage, less the springs' lag. With the lag guessed at .06
+  the peak came .03 early; .04/.055/.062 for small, big and boss.
+- **A blade longer than a hand is high** goes through the floor whenever it hangs, and passes
+  under it on the way back. Three cures together: it trails (`trailWeapon`), it is heaved round
+  the side (the hump on `weapon.z`), and what is left is held up by `bladeFloor`, which must
+  remember its side and be rate-limited or it flips from front to back in a frame (412 m/s).
+- **The hitstop read `dmg` after the loop had given it back** to every body it passed: the last
+  horror in the list decided. Katana .16, slab .12. By weapon now: .10, .12, .22.
+- The walk ran on a clock: the Warden's standing foot slid 166% of the way he went, in .41 m
+  steps. 38%, in 1.63 m.
+- Thirty horrors: .73 ms a frame before, about .97 after (desktop, scripts alone).
+- `weapon()` says 'sword' for the slab too: ask `ultra()`.
+- Not cured: the Warden's point still passes under the floor for a moment as he cocks the lunge (-1.7) and the sweep (-.9),
+  and the lunge's point is past its peak speed when it lands: the whole body is what carries that one.
+
 ## The cathedral's stone, and the pilgrimage (23 December 2026)
 
 - **Planks.** `BoxGeometry` lays the sheet once on each face: the aisle walls had blocks 11 m
