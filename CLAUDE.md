@@ -179,6 +179,15 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
   branches' `rnd()` draws are still drawn: a seed is a promise.
 - Every lantern shares `lampIron()`; the lamp's middle is at (.42, 2.40).
 
+### The dead (Blender)
+- `BONE_BLOCK` is GENERATED: change `tools/blender/bones.py` and run it. A part is
+  rigid, in its joint's frame, for scale 1; `wearBones(rig,make)` hangs them,
+  `BONE_MAKE` lists what each make wears (bare, bare2, soldier, shroud, cowl, rider,
+  warden). `boneGeo` keeps its geometry for ever: never dispose or write to it.
+- A new skeleton is `dress:dressHollow,make:'...'` in its `buildHumanoid` options;
+  its own ornaments go on after. The host's far body is the `far` part (`rig.imp`).
+- The Warden's cloak is real cloth, his sword is `wSword`, his heart hangs in the cage.
+
 ### Snow and marks
 - **`onStone(x,z)` is asked inside every producer** (`snowStamp`,
   `printSnow`, `snowPuff`, `trailPush`, `trailHead`), never at call sites.

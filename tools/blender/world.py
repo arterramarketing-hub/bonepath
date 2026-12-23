@@ -183,4 +183,4 @@ def main():
     out+=['};','/* ==== end of the WORLD BLOCK ==== */'];txt='\n'.join(out);print('all of it',tot)
     if '--dry' in sys.argv:return
     s=open(ix).read();a=s.index('/* ==== WORLD BLOCK:');e='/* ==== end of the WORLD BLOCK ==== */';z=s.index(e)+len(e);open(ix,'w').write(s[:a]+txt+s[z:])
-main()
+if __name__=='__main__':main()

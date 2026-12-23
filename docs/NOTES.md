@@ -4127,6 +4127,25 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The dead, from Blender (23 December 2026)
+
+Fourth on the list in `docs/blender/WORLD_AUDIT.md`. The old skeleton was a ball, a
+barrel with ribs painted on it and pipes. `tools/blender/bones.py` draws a real one
+after `Two Flayed Men and Their Skeletons` (Met 358117) and Duerer's skull (336220).
+
+- **The first was 2,500 triangles**, which a crowd cannot be. A host's bone has a side
+  fewer and a rib is a wedge (`HI` false); the Warden keeps the finer set. Host 1,600
+  to 2,100 (were 830), Warden 3,900. The far body is 100. Draws: a hollow 15 meshes
+  (were 17), the Rider on foot 16 (were 22).
+- **The skull is carved, then painted**: solids welded, sockets pushed in on the dense
+  mesh, cut to 170 triangles, and any face whose middle lies in a hollow is ink. Ink is
+  what reads at ten metres, not depth.
+- **Colour by `k%3` on a lathe is a checkerboard.** Cloth takes its colour by the column.
+- Bone at #a39678 burned to cream at noon; it is #857960 now.
+- The Warden's old blade was Phong and went white; the new one wears the bone's own
+  painted material, iron and rust in the corners.
+- 111 kB of text. `sed`'s copies with one `make` forced are how each was judged.
+
 ## The world's pieces, from Blender (23 December 2026)
 
 First of the list in `docs/blender/WORLD_AUDIT.md`: trees, lanterns, graves.

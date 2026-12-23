@@ -596,6 +596,22 @@ cracked ledger; a veiled mourner, now and then, among the graves; and an iron
 post with a scroll and a caged lamp. They stand where the seed always stood them,
 break, fall and take a sword's mark as before.
 
+## The dead
+
+The host's skeleton is modelled in Blender after two old prints in the
+Metropolitan Museum: ribs over a dry dark core, shoulder blades, a winged pelvis,
+two bones in the forearm and the shin, long hands and feet, a skull with
+cheekbones, teeth and a jaw that opens. What a body was buried in tells it apart:
+a rag and a belt; a baldric; a rusted kettle helm and a shoulder plate; a winding
+sheet over one shoulder and the head; and, for the ones that throw, a hood, a
+mantle and a skirt. The Ossuary King, the Lamplighter, the Hanged and the Rider
+are the same bones (the Rider in a flat-topped great helm and a breastplate).
+
+The **Gravewarden** is his own: ram's horns, a muzzle with tusks, half again the
+bone. His breastbone is gone and the ember hangs in the open cage. He wears a
+spiked iron collar, one great pauldron, a chain across him, tassets, a torn red
+cloak that moves, and a notched greatsword nobody has whetted since.
+
 ## The worn world
 
 Three things age the ruins. Each can be put out by the address, to compare:
