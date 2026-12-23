@@ -46,7 +46,8 @@ is kept whole at the end of NOTES under "The long rules".)
 - Everything procedural at boot (256px canvas textures, WebAudio, code
   geometry). **No asset files.** Exceptions: `icons/` (painted by
   `tools/make_icons.py`; re-run it, never edit a PNG), `sw.js`, the
-  manifest. A new file the page needs offline goes in `sw.js`'s `KEEP`.
+  manifest. A new file the page needs offline goes in `sw.js`'s `KEEP`. Models made
+  in Blender are TEXT in the page (`WORLD_BLOCK`), never a file.
 
 ## Performance (60fps on an iPhone; draw calls are the number)
 
@@ -167,6 +168,16 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - Plants are ONE mesh a cell (a hex, on the path), `plantMat()`, the one
   foliage not in `leafMat()`: they stand in every season and turn by uniform.
   Shape and place by `posHash`. On the path they are `stepTile`'s third step.
+
+### The world's pieces (Blender)
+- `WORLD_BLOCK` (trees, ravine trunks, crowns, graves, the lantern) is GENERATED:
+  change `tools/blender/world.py` and run it. `wp(name)` opens a piece; it is
+  shared for ever, never disposed, never written to.
+- Their baked shade is `aSh`: a material reads it through `shaded(m)` (before
+  `mossy`; again on a clone) and the folds carry it (`shFold`).
+- A `wood`'s uv goes once round and once up: `markTree` paints a blow there. The old
+  branches' `rnd()` draws are still drawn: a seed is a promise.
+- Every lantern shares `lampIron()`; the lamp's middle is at (.42, 2.40).
 
 ### Snow and marks
 - **`onStone(x,z)` is asked inside every producer** (`snowStamp`,

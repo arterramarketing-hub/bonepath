@@ -4127,6 +4127,29 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The world's pieces, from Blender (23 December 2026)
+
+First of the list in `docs/blender/WORLD_AUDIT.md`: trees, lanterns, graves.
+Wood is a skeleton with thicknesses under Blender's Skin modifier; stone is
+closed solids welded by a voxel remesh, roughened twice and cut down (Decimate),
+whose uneven triangles are the weathering; iron is lathes and tubes. The shade is
+96 rays a vertex, with the ground under it.
+
+- **Text**: 17 pieces, 47 kB. 16 bit positions: at 8 bits a six metre tree moves in
+  2.5 cm steps and a twig is thinner than that.
+- **Folds refuse `vertexColors`**, so the shade is an attribute of its own, `aSh`,
+  carried as one byte (`shFold`), like the moss.
+- **Two patched materials can have the same `onBeforeCompile` text and not be the
+  same shader** (`mossy` over `psx`, `mossy` over `shaded`): three's program cache
+  goes by that text. `shaded` gives its own `customProgramCacheKey`.
+- **Each lantern had an iron of its own**, so a post was a draw. One iron, and they
+  fold by the cell. Seed 7, draws and thousands of triangles, before to after:
+  the graves 27 to 20 and 51 to 56; the tree line 84 to 78 and 75 to 93; the road by
+  the lanterns 107 to 87 and 70 to 90; the ravine 29 and 29, 45 to 52; summer on the
+  field 93 to 87 and 79 to 105.
+- The crowns were too dark with the full shade (.68): theirs stops at .30.
+- A ringed cross needs arms longer than its ring, or it is a club.
+
 ## The two knights, from the source (22 December 2026)
 
 The Knight and the Sheet Knight went live and were called terrible, rightly, and

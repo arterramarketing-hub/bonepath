@@ -586,6 +586,16 @@ lantern pools are what light it; from outside the door is a dark mouth.
 It is the trick the consoles of that year used: no light is added, and
 nothing is worked out while you play.
 
+## The world's pieces
+
+Trees, the ravine's trunks, summer crowns, gravestones and lantern posts are
+modelled in Blender by a script (`tools/blender/world.py`) and kept in the page
+as 47 kB of text. Four dead trees with roots and forked limbs; three tall ravine
+trunks; three headstones, one of them broken; a ringed cross and a plain one; a
+cracked ledger; a veiled mourner, now and then, among the graves; and an iron
+post with a scroll and a caged lamp. They stand where the seed always stood them,
+break, fall and take a sword's mark as before.
+
 ## The worn world
 
 Three things age the ruins. Each can be put out by the address, to compare:

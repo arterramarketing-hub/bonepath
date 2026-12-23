@@ -1,5 +1,9 @@
 # tools/blender — models built in Blender, worn by the game's own rig
 
+**`world.py` is wired into the game**: trees, trunks, crowns, graves and the lantern.
+`python world.py` rebuilds the WORLD BLOCK in `index.html` in about four seconds
+(`--dry` only prints the counts). Everything below is the earlier knight trial, which is not.
+
 Blender is used here as an **offline geometry tool**. It never ships: what
 ships is a ten-kilobyte block of text that would be inlined in `index.html`,
 and a 48-line decoder. The game stays one file with no asset files, no
