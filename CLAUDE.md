@@ -84,8 +84,8 @@ is kept whole at the end of NOTES under "The long rules".)
   writes his `root.visible` while he sleeps.
 - **Host rigs are folded** by joint and material (`foldRig`, `RIGFOLD`),
   before any tint, skipping what the rig names in its own properties. The
-  hero's body is never folded. A pew is `PEW.geo`; a path bone pile is
-  folded where it is made.
+  hero's body is never folded. A path's graves fold with their hex (`fold:true`)
+  and are unbaked as they break. `m.userData.wide` (loose stone, bone): one fold for the whole field.
 - The ground paint uploads its dirty box (`flushPaint`, `GP.box`); a wipe
   sets `GP.full`.
 - LOD (`lodUpdate`) goes by APPARENT size. Never swap the boss, a mini,
@@ -178,6 +178,10 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - A `wood`'s uv goes once round and once up: `markTree` paints a blow there. The old
   branches' `rnd()` draws are still drawn: a seed is a promise.
 - Every lantern shares `lampIron()`; the lamp's middle is at (.42, 2.40).
+- `PROP_BLOCK` (rock, arch, column, statue, pew, bones, the Mire's house) is GENERATED:
+  `tools/blender/props.py`. What lies about is set down by `dress(w)` LAST, by `posHash`, never
+  `rnd()`; its obstacles are `dress:true` and `clearSpot` passes over them: drop that and every
+  seed's host moves. Plain stone wears `M.grave` through `blankV`/`blank(o)`, off the epitaph.
 
 ### The cathedral's stone and carving
 - `CARVED_BLOCK` is GENERATED: change `tools/blender/cathedral.py` and run it. `wp`

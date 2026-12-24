@@ -206,7 +206,7 @@ def wax():
 
 PIECES=[('kPier',pier,.35),('kCap0',lambda:capital(0),.5),('kCap1',lambda:capital(1),.5),('kJamb',jamb,.8),('kArch',archivolt,.5),('kTymp',tympanum,.6),('kFig0',lambda:figure(0,230),.4),('kFig1',lambda:figure(1,190),.4),
   ('kGarg',gargoyle,.4),('kAltar',altar,.5),('kNiche',niche,.6),('cloth',cloth,.3),('stand',stand,.15),('wax',wax,.15)]
-def pack(k,reach,cap=.66):
+def pack(k,reach,cap=.66,ground=False):                     # (`ground`: the piece stands on soil at 0, and what is under it is dark)
     F=[]
     for f in k.f:
         for i in range(1,len(f)-1):
@@ -228,6 +228,7 @@ def pack(k,reach,cap=.66):
         for _ in range(C):
             r=V((R.gauss(0,1),R.gauss(0,1),R.gauss(0,1))).normalized();r=r if r.dot(n)>=0 else -r;q=bvh.ray_cast(p+n*.008,r,reach)
             if q[0] is not None:h+=1-q[3]/reach*.7
+            elif ground and r.y<-.05 and p.y<reach:h+=.7*(1-max(0,p.y)/reach)
         A.append(d if d else min(cap,1.05*h/C))
     lo=[min(p[a] for p in vs) for a in range(3)];sz=[max(1e-4,max(p[a] for p in vs)-lo[a]) for a in range(3)]
     b=b''.join(struct.pack('<3H',*[round((p[a]-lo[a])/sz[a]*65535) for a in range(3)]) for p in vs)+bytes(round(a*255) for a in A)
