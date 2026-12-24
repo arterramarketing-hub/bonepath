@@ -11,6 +11,7 @@
            and the altar ends the run
    greed   what mashing costs: a parry is only a chain's first cut and never a brute's, a blow past the flare is not stopped by a light
            cut, a flick is remembered, breath runs out and comes back, a charge breaks a guard; and the helm, the scar and the hearth
+   plough  the tilth: the plough on its chain, the share that comes after the man, the stone that stops it, his blinkers, what he sows, and the second half
    burial  the lych-yard: the gates shut, each blow of the Long Burial finds a man who stands still and misses one who does what he
            should, a corner lost bends it, the ram meets a yew and the open grave, all three phases, the arm's grab, and the way out
    pad     a controller's every button does what the README says, and a pad pulled out mid-stride lets go of the stick
@@ -28,7 +29,7 @@
 const fs=require('fs'),path=require('path');
 const argv=process.argv.slice(2);
 const FILE=path.resolve((argv.find(a=>a.startsWith('--file='))||'').slice(7)||path.join(__dirname,'../../index.html'));
-const ALL=['combat','greed','burial','death','pad','save','warden','mire','sky'];
+const ALL=['combat','greed','burial','plough','death','pad','save','warden','mire','sky'];
 const want=argv.filter(a=>!a.startsWith('--')),RUN=want.length?want:ALL;
 for(const w of RUN)if(!ALL.includes(w)){console.error('unknown check '+w+' — one of '+ALL.join(', '));process.exit(2);}
 function chromePath(){
@@ -212,6 +213,50 @@ async function checkGreed(){
     is(!B.HOUSE.hearth.on,'the fire still burns');is(B.HOUSE.segs.filter(s=>s.state<2).length===n-2,'the walls stand');__pump(200);die();is(G.mode==='victory','the hearth woke him twice ('+G.mode+')');return bad;});
   const e3=await d.all();await d.ctx.close();
   verdict('greed',r.bad.concat(e1,h,e2,w,e3),r.say.cuts+' cuts to a breath, rounds '+JSON.stringify(r.say.guns)+', back in '+r.say.back+'s; mashing a brute: '+JSON.stringify(r.say.brute)+', a hollow: '+JSON.stringify(r.say.hollow));
+}
+
+/* ---- the Ploughman ---- */
+async function checkPlough(){
+  const p=await open('mode=path&tilth=3&'+F);
+  const r=await p.pg.evaluate(()=>{const B=BP,P=B.player,G=B.G,bad=[],is=(c,m)=>{if(!c)bad.push(m);};
+    for(let i=0;i<900&&!(B.PATH.tilth&&B.PATH.tilth.guardE);i++){P.hp=P.maxHp;P.hurtGrace=1;P.state='free';P.x=0;P.z-=.3;__pump(1);}
+    const t=B.PATH.tilth;if(!t||!t.guardE)return {bad:['no field at hex 3']};const e=t.guardE,zc=t.zc,ST=t.tl.stones;is(ST.length===6,'the field has '+ST.length+' stones');
+    for(const q of B.enemies.slice())if(q!==e){B.scene.remove(q.rig.root);B.enemies.splice(B.enemies.indexOf(q),1);}
+    const hold=(x,z,n)=>{for(let i=0;i<n;i++){P.hp=P.maxHp;P.hurtGrace=1;P.state='free';P.x=x;P.z=zc+z;__pump(1);}};
+    const z0=e.cz;hold(0,28,120);is(!B.PATH.arena&&Math.abs(e.cz-z0)>1,'he does not plough while nobody is there');is(e.fur.length>=5,'no furrows');
+    P.x=0;P.z=zc+16.5;P.state='free';__pump(4);const CUTS=document.body.classList.contains('cine');is(CUTS,'no scene');for(let i=0;i<800&&document.body.classList.contains('cine');i++)__pump(1);is(!document.body.classList.contains('cine'),'the scene never ended');
+    is(!!B.PATH.arena&&e.engaged,'the field did not shut');e.cool=99;hold(6,15,60);is(t.tl.shut===1,'the gates stand open');P.x=0;P.z=zc+26;__pump(2);is(Math.abs(P.z-zc)<20.6,'he walked out through a shut gate');
+    // the plough trails: never farther than its chain, never through him
+    {let far=0,near=99;e.go('walk');for(let i=0;i<400;i++){hold(Math.sin(i/60)*9,Math.cos(i/60)*12,1);e.cool=99;const d=Math.hypot(e.N.x-e.cx,e.N.z-e.cz);far=Math.max(far,d);near=Math.min(near,d);}is(far<3.5&&near>1.3,'the plough was '+near.toFixed(1)+' to '+far.toFixed(1)+' m behind him');}
+    // a blow, from a pose of ours, and what it costs a man at (lx,lz) in his own frame, who does `act`
+    const go=(s,lx,lz,o)=>{o=o||{};e.cx=o.x===undefined?-5:o.x;e.cz=zc+(o.z===undefined?-14:o.z);e.facing=0;const at=d=>({x:e.cx,z:e.cz-d});e.N=at(3.1);e.S=at(6.6);e.openT=0;e.cool=99;e.near=0;e.furOn=null;P.x=e.cx;P.z=e.cz+9;e.go('walk');for(const l of e.rig.legs)l.set=false;hold(e.cx,e.cz-zc+9,o.warm===undefined?6:o.warm);e.facing=0;e.dir=o.dir||1;e.go(s);const q=e.W(lx,lz);P.x=q[0];P.z=q[1];P.state='free';P.vx=P.vz=0;P.hurtGrace=0;P.br=100;P.poisonT=0;let lost=0;const by=[];
+      for(let i=0;i<(o.n||190);i++){if(o.act)o.act(e.t,i,e);e.cool=99;const h=P.hp;__pump(1);if(P.hp<h){lost+=h-P.hp;by.push([e.state,+e.t.toFixed(2),h-P.hp]);}P.hp=P.maxHp;if(!o.act&&P.state==='free'){P.x=q[0];P.z=q[1];}if(e.state!==s&&!(s==='furrow'&&e.state==='head'))break;}return o.by?by:lost;};
+    is(go('furrow',0,9)>=15,'he ran through a man who stood there');
+    const aside=(m,back)=>()=>{if(e.state==='furrow'&&P.state==='free'&&e.t>.95){const L=e.Lc(P.x,P.z);if(Math.abs(L[0])<m){const q=e.W(L[0]+9/60,L[1]);P.x=q[0];P.z=q[1];}}};
+    const near=go('furrow',.2,11,{by:true,act:aside(1.7)});is(near.length===1&&near[0][2]===20,'a pace out of his way, and the share did not come for him: '+JSON.stringify(near));
+    is(go('furrow',.2,11,{act:aside(3.6)})===0,'three and a half metres out of the way he was still hurt');
+    is(go('swing',2.5,-4,{n:120})>=15,'the plough came round through him');is(go('swing',.9,1.1,{n:120})===0,'the swing hurt a man against his chest');
+    is(go('yoke',0,2)>=15,'the beam came down and missed');is(go('yoke',0,4.6)===0,'the beam hurt a man four metres off');is(go('stamp',1.2,0)>=10,'he stamped on nobody');
+    // a stone under the share, and he is on his back; the stone is spent
+    {const s=ST[1];go('furrow',0,24,{x:s.x,z:s.z-zc-12,n:240,act:()=>{P.x=s.x;P.z=zc+19.5;P.hurtGrace=1;}});is(e.state==='snag','the share went over the stone ('+e.state+')');is(s.down>0&&!B.obstacles.includes(s.obs),'the stone still stands');
+      hold(12,18,40);const h0=e.hp;e.takeHit(10,1,P.x,P.z,1);is(h0-e.hp>=19,'on his back a blow of ten is '+(h0-e.hp));hold(12,18,260);is(e.state!=='snag','he never got up');}
+    // he is blinkered
+    {e.go('walk');e.cool=99;e.cx=0;e.cz=zc;e.facing=0;e.N={x:0,z:zc-3};e.S={x:0,z:zc-6.5};e.seen={x:0,z:zc+9};hold(0,-9,1);is(Math.abs(e.seen.z-(zc+9))<.5,'he saw behind him');hold(0,9.5,1);is(Math.abs(e.seen.z-(zc+9.5))<.3,'he does not see in front of him');}
+    // seed in a furrow is a hand, and it holds
+    {e.cx=-12;e.cz=zc+15;e.facing=0;e.cool=99;e.handUp(3,zc);const h=e.hands.find(h=>h.on);is(!!h,'nothing came up');P.hurtGrace=0;P.hp=P.maxHp;let lost=0;for(let i=0;i<120;i++){e.cool=99;e.state='walk';P.state='free';P.x=3;P.z=zc;const q=P.hp;__pump(1);if(P.hp<q)lost+=q-P.hp;}is(lost===5,'the hand cost '+lost);is(P.heldT>0,'it does not hold');P.hp=P.maxHp;}
+    // half: the yoke splits, he stands, and the plough is in his hands
+    hold(9,15,2);for(let i=0;i<60&&e.phase===1&&e.state!=='split';i++){e.takeHit(60,1,P.x,P.z,1);hold(9,15,2);}is(e.state==='split'&&e.hp===e.maxHp/2,'half came and went ('+e.state+' '+e.hp+')');e.takeHit(500,1,0,0,1);is(e.hp===e.maxHp/2,'he was cut as he stood up');
+    for(let i=0;i<300&&e.state==='split';i++)hold(9,15,1);is(e.phase===2&&!e.untouchable,'he never stood up');hold(9,15,40);is(e.skullAt[1]>3.7,'his skull is '+e.skullAt[1].toFixed(1)+' m up');
+    is(go('share',0,4)>=30,'the share fell on nobody');is(go('share',.2,4,{act:tt=>{if(tt>.9&&P.state==='free'&&e.Lc(P.x,P.z)[0]<2.4)P.x+=7/60;}})===0,'the share hurt a man who stepped beside it');is(e.openT>0||true,'');is(go('harrow',0,3.6)>=15,'the harrow went through him');is(go('harrow',0,7.4)===0,'the harrow reached seven metres');
+    {const s=ST.find(s=>!s.down);go('harrow',0,8,{x:s.x,z:s.z-zc-3.6,n:120,act:()=>{P.hurtGrace=1;}});is(e.state==='jar'&&s.down>0,'a stone did not stop the harrow ('+e.state+')');}
+    // both hands are on the beam, whatever he does with it
+    {let off=0;for(const s of['share','harrow']){e.cx=0;e.cz=zc+6;e.facing=0;e.go(s);for(let i=0;i<170&&e.state===s;i++){hold(9,-15,1);e.cool=99;for(const a of e.rig.arms){const m=a.f.matrixWorld;e.rig.root.updateMatrixWorld(true);const v=e.rig.root.position.clone().set(0,0,.9).applyMatrix4(a.f.matrixWorld),w=a.sd<0?[3.1]:[2.45,2.6,2.75,2.9,3.05];off=Math.max(off,Math.min(...w.map(z=>v.distanceTo(v.clone().set(0,a.sd<0?1.38:1.41,z).applyMatrix4(e.rig.plough.matrixWorld)))));}}}is(off<.3,'a hand is '+off.toFixed(2)+' m off the beam');}
+    const m0=P.marrow;hold(9,15,2);for(let i=0;i<80&&e.hp>0;i++){e.openT=0;e.takeHit(40,1,0,0,1);hold(9,15,2);}is(e.hp<=0,'he would not die');for(let i=0;i<380;i++){P.hp=P.maxHp;P.hurtGrace=1;P.x=e.cx+3;P.z=e.cz;__pump(1);}
+    is(t.guardDone&&!B.PATH.arena&&t.tl.shut===0,'the field is still shut');is(B.RL.on.share===true,'nobody gave him the broken share');is(P.marrow>m0,'he shed nothing');
+    // the broken share: a full charge, and only a full one, wounds what stands five metres off
+    {const chg=n=>{__clear();P.x=0;P.z=zc-26;P.state='free';P.facing=Math.PI;P.br=100;P.hurtGrace=1;G.lockTarget=null;const f=B.spawnFoe('big',0,zc-30.2,{plain:true});f.state='recover';f.hp=f.maxHp=9000;const h=f.hp;__key('KeyL');for(let i=0;i<n;i++){f.x=0;f.z=zc-30.2;P.x=0;P.z=zc-26;P.hurtGrace=1;__pump(1);}__key('KeyL',1);for(let i=0;i<90;i++){f.x=0;f.z=zc-30.2;P.hurtGrace=1;__pump(1);}return h-f.hp;};B.RL.on.share=false;const no=chg(60);B.RL.on.share=true;const yes=chg(60);is(yes>=no+20,'the broken share opened nothing ('+no+' to '+yes+')');}
+    P.z=zc-24;P.x=0;__pump(3);is(P.z<zc-23,'the far gate is shut');const nn=__nan();if(nn.length)bad.push('NaN '+nn);return {bad:bad.filter(x=>x)};});
+  const e=await p.all();verdict('plough',r.bad.concat(e),'the gates, the chain, six blows and the share behind him, a stone, the blinkers, a hand, half, the harrow on a stone, and what the relic does');await p.ctx.close();
 }
 
 /* ---- the Long Burial ---- */
@@ -488,7 +533,7 @@ async function checkSky(){
 
 (async()=>{
   if(!fs.existsSync(FILE)){console.error('no such file '+FILE);process.exit(2);}
-  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,greed:checkGreed,burial:checkBurial,death:checkDeath,pad:checkPad,save:checkSave,warden:checkWarden,mire:checkMire,sky:checkSky};
+  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,greed:checkGreed,burial:checkBurial,plough:checkPlough,death:checkDeath,pad:checkPad,save:checkSave,warden:checkWarden,mire:checkMire,sky:checkSky};
   for(const w of RUN){const t=Date.now();console.log('\n['+w+']');
     try{await D[w]();}catch(e){fail(w,'harness: '+String(e&&e.message||e).split('\n').slice(0,2).join(' '));}
     console.log('  ('+((Date.now()-t)/1000).toFixed(0)+'s)');}

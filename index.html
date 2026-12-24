@@ -818,6 +818,7 @@ var THREE=(()=>{var Ka=Object.defineProperty;var wp=Object.getOwnPropertyDescrip
    the Frostbound ..................... "THE FROSTBOUND", ICE, icePatch, onIce, iceTick
    the Ossuary King ................... "THE OSSUARY KING", OssuaryKing, makeKingRig, cutKing
    the Long Burial, and its yard ...... "THE LONG BURIAL", LongBurial, Bearer, BU, LYCH, CHUNKS.lych, lychTick, cutBurial (tools/blender/burial.py)
+   the Ploughman, and his field ....... "THE PLOUGHMAN", Ploughman, PM, TILTH, CHUNKS.tilth, tilthTick, cutPloughman (tools/blender/plough.py)
    the Shade .......................... "THE SHADE", SHADE, makeShadeRig, shadeCall (Enemy.shade)
    the Bell-Called .................... "THE BELL-CALLED", BoneHand, GiantSkull
    the wand's bubbles ................. "THE BUBBLES", castBubble
@@ -3821,6 +3822,9 @@ const AudioSys=(()=>{
       tone(t+.05,{f:110,f2:90,type:'triangle',peak:.12,att:.01,dec:.5});},
     // an edge dragging through soil: a short low scuff with grit in it —
     // nothing like the quake, which is a second and a half of earthquake
+    /* a chain that was slack and is not: a run of links, each sooner than the last, and the weight on the end of it */
+    chainBang(){const t=now();for(let i=0;i<7;i++)metal(t+.13*(1-Math.pow(1-i/7,.6)),{peak:.05+i*.008,f:rr2(1300,2300),q:16,dec:.05,body:240,bodyAmt:.35});
+      metal(t+.15,{peak:.20,f:rr2(880,1050),q:12,dec:.16,body:110,bodyAmt:.8});tone(t+.15,{f:78,f2:36,type:'sine',peak:.22,att:.004,dec:.24});},
     soilDrag(){const t=now();
       noise(t,{peak:.13,att:.008,dec:.16,f0:rr2(280,420),f1:110,type:'bandpass',Q:1.1});
       noise(t+.01,{peak:.07,att:.004,dec:.09,f0:rr2(1800,2600),f1:700,type:'bandpass',Q:2.4});   // the grit
@@ -4465,6 +4469,7 @@ const ALTAR=[0,-19.5];                // the altar at the nave's north end
 const ALTAR_P={x:6.7,z:-17.5};        // the path's altar, in its cathedral's east aisle (you kneel a stride west of it)
 const GUARD={12:'warden',18:'king',24:'shade'};
 const LYCH={AX:16.5,AZ:20.5,HZ:18.9,GX:1.45,GZ:2.8,flat:27,YEW:[[-9.5,9.5],[10,-8.5],[-10.5,-9.5],[9.8,10.5]]};   // the lych-yard (see THE LONG BURIAL): the oval's two half-lengths, how far a sealed yard lets you go, the open grave, the level ground, the yews
+const TILTH={HX:17.4,HZ:22,LET:20.3,flat:28,ST:[[-9,6.6],[5.2,8],[11.2,-1.2],[-3.6,-1.6],[3.4,-8],[-11.4,-7.2]]};   // the tilth (see THE PLOUGHMAN): the strip field's two half-lengths, how far a shut one lets you go, the level ground, the six stones
 function guardAt(k){return PATH.only||PATH.codex?null:GUARD[k]||(k>PATH.castleK&&k%PATH.cathEvery===0?['warden','king','shade'][(k/PATH.cathEvery)%3]:null);}
 const START=[0,50];
 
@@ -4484,7 +4489,7 @@ const RUN={seed:0,time:'night',weather:'clear',wedges:[],terrain:[],landmarkWedg
    front, its host waiting inside. Ten thousand marrow wins; death ends
    it. Every tile is built in the ORIGIN'S frame (the same chunk code the
    field uses, as the north wedge) and then shifted into place. */
-const PATH={on:false,tiles:[],terrain:[],goal:6000,TILE:30,cathEvery:6,castleK:30,lychK:15,castle:null,lych:null,far:0,M:null,chunks:null,buildCath:null,helpers:null,job:null,spawnQ:[]};
+const PATH={on:false,tiles:[],terrain:[],goal:6000,TILE:30,cathEvery:6,castleK:30,lychK:15,tilthK:21,castle:null,lych:null,tilth:null,far:0,M:null,chunks:null,buildCath:null,helpers:null,job:null,spawnQ:[]};
 /* THE CASTLE'S MEASURE, in the tile's own frame (x across, zl along it,
    +zl the side you come in by). One table, read by the build, the ground,
    the edge, the camera and the Rider, so none of them can disagree. */
@@ -4547,7 +4552,7 @@ function seedRun(){
   RUN.lamp={night:1,dusk:.9,sunrise:.7,noon:.35}[RUN.time];      // how much a lantern shows, by the hour
   try{const m=new URLSearchParams(location.search).get('mode');if(m==='path')PATH.on=true;
     if(m==='ravine'){PATH.on=true;PATH.only='ravine';PATH.cathEvery=Infinity;PATH.castleK=-1;}
-    {const ck=parseInt(new URLSearchParams(location.search).get('castle'),10);if(ck>=3)PATH.castleK=ck;const lk=parseInt(new URLSearchParams(location.search).get('lych'),10);if(lk>=3)PATH.lychK=lk;}   // (testing: ?castle=4 raises it sooner)
+    {const ck=parseInt(new URLSearchParams(location.search).get('castle'),10);if(ck>=3)PATH.castleK=ck;const lk=parseInt(new URLSearchParams(location.search).get('lych'),10);if(lk>=3)PATH.lychK=lk;const tk=parseInt(new URLSearchParams(location.search).get('tilth'),10);if(tk>=3)PATH.tilthK=tk;}   // (testing: ?castle=4 raises it sooner)
     if(m==='codex'){PATH.on=true;PATH.codex=true;PATH.cathEvery=Infinity;PATH.castleK=-1;const q=new URLSearchParams(location.search);if(!q.get('time'))RUN.time='noon';if(!q.get('wx'))RUN.weather='clear';RUN.lamp=.35;}}catch(e){}   // THE RAVINE: the path with nothing but its cuts (see ravineStart)
   RUN.village=pick(['Ashmere','Gallowmoor','Hollowfen','Wrenhallow','Carrowdene','Blackwold','Sallow Cross','Marrowgate']);
   // the six wedges: a chunk each, no kind more than twice; the south
@@ -4631,7 +4636,7 @@ const cathDist=(x,z)=>rectSD(x,z-cathZ(z),HW+WALLT,HL+WALLT);   // from the oute
    It works on the path as well as the field, because `cathZ` answers with
    whichever cathedral that stretch of the corridor is carrying. */
 const STONE_APRON=4.5;
-const onStone=(x,z)=>!DEF.on&&cathDist(x,z)<STONE_APRON;
+const onStone=(x,z)=>(!DEF.on&&cathDist(x,z)<STONE_APRON)||(!!PATH.tilth&&onFurrow(x,z));
 const inStairsL=(x,zl)=>{const az=PATH.on?Math.abs(zl):zl;return Math.abs(x)<STAIR_W&&az>PL-.5&&az<PL+STAIR_L+.5;};   // (on the path the stair is at both ends)
 const inStairs=(x,z)=>inStairsL(x,z-cathZ(z));
 function pushOutOfCath(p,m){const cz=cathZ(p.z);if(cz>1e8)return;p.z-=cz;pushOutOf(p,HW+WALLT,HL+WALLT,m);p.z+=cz;}
@@ -4679,7 +4684,8 @@ function pathGround(x,z){
   let sw=(Math.sin(x*.11+1.7)*Math.cos(z*.09+.4)*.6+Math.sin(x*.045-z*.06+2.1)*.42+.5)*1.1;
   if(PATH.stairs&&PATH.stairs.length)sw*=stairFlat(x,z);                      // (the hillside under a stair is a clean slope: see THE STAIRS)
   let lvl=1;{const cs=PATH.castle;if(cs&&!cs.dead){const u=clamp((Math.abs(z-cs.zc)-CASTLE.flat)/12,0,1);lvl=u*u*(3-2*u);}
-    const ly=PATH.lych;if(ly&&!ly.dead){const u=clamp((Math.abs(z-ly.zc)-LYCH.flat)/8,0,1);lvl=Math.min(lvl,u*u*(3-2*u));}}   // (the castle stands on a levelled crag: under its walls nothing rolls, not even a neighbour's shapes)
+    const ly=PATH.lych;if(ly&&!ly.dead){const u=clamp((Math.abs(z-ly.zc)-LYCH.flat)/8,0,1);lvl=Math.min(lvl,u*u*(3-2*u));}
+    const tl=PATH.tilth;if(tl&&!tl.dead){const u=clamp((Math.abs(z-tl.zc)-TILTH.flat)/8,0,1);lvl=Math.min(lvl,u*u*(3-2*u));}}   // (the castle stands on a levelled crag: under its walls nothing rolls, not even a neighbour's shapes)
   const c=pathCath(z);let inFade=1;
   if(c){const pd=Math.max(0,rectSD(x,z-c.czc,PW,PL));inFade=Math.min(1,pd/6);}
   return inFade*lvl*(sw+terrainAt(x,z))+pathBase(z);
@@ -5892,7 +5898,7 @@ function sowTile(t){
   if(t.kind==='castle'||t.kind==='narrows'||t.kind==='lych'||(PATH.codex&&t.k<1))return;
   const f=t.rav&&t.rav.f,E=pathEdge(t,0);
   for(const m of sowPlants({x0:-E,x1:E,z0:t.z1+.3,z1:t.z0-.3,obs:t.obs,thick:t.rav?.85:1,
-    ok:(x,z)=>Math.abs(x)<pathEdge(t,z-t.zc)-1.1&&!(PATH.decks.length&&deckAt(x,z)!==null)&&(!t.cath||(rectSD(x,z-t.zc,PW,PL)>.5&&!inStairsL(x,z-t.zc))),
+    ok:(x,z)=>Math.abs(x)<pathEdge(t,z-t.zc)-1.1&&!(PATH.decks.length&&deckAt(x,z)!==null)&&(t.kind!=='tilth'||Math.abs(z-t.zc)>TILTH.HZ+1||Math.max(Math.abs(x)-TILTH.HX,Math.abs(z-t.zc)-TILTH.HZ)>-2.6&&Math.max(Math.abs(x)-TILTH.HX,Math.abs(z-t.zc)-TILTH.HZ)<-.9)&&(!t.cath||(rectSD(x,z-t.zc,PW,PL)>.5&&!inStairsL(x,z-t.zc))),
     water:(x,z)=>{if(f&&f.stream){if(streamNear(f,x,z,.25))return 2;if(streamNear(f,x,z,1.3))return 1;}const w=pathWaterAt(x,z);return w===null?0:2;}}))world.add(m);
 }
 function wornTick(dt){
@@ -7155,6 +7161,24 @@ function buildWorld(){
       for(let i=0,n=0;i<140&&n<30;i++){const a=rnd()*TAU,k=rr(.70,.90),x=LYCH.AX*k*Math.sin(a),zl=LYCH.AZ*k*Math.cos(a),kd=rnd();if(Math.abs(x)<4.4||LYCH.YEW.some(y=>Math.hypot(x-y[0],zl-y[1])<2.4)||!clearSpot(x,zc+zl,.55))continue;n++;stone(x,zc+zl,kd);}
       for(let i=0,n=0;i<24&&n<5;i++){const x=(rnd()<.5?1:-1)*rr(4,15),z=zc+(rnd()<.5?1:-1)*rr(24,31);if(!clearSpot(x,z,.9))continue;n++;stone(x,z,rnd());}
     },
+    /* THE TILTH (see THE PLOUGHMAN): one strip field in a dry stone wall, a field gate at either end that swings to when it is shut, six stones
+       too big to shift (built beside the fold: the share tears them out), dead trees at the wall where he cannot reach, and his cart. */
+    tilth(w){
+      const t=w.t,zc=t.zc-BUILD.offZ,G=new THREE.Group(),gy=heightAt(0,zc),X=TILTH.HX,Z=TILTH.HZ;world.add(G);
+      const add=m=>{G.add(m);return m;},wall=(x0,z0,x1,z1)=>{const n=Math.max(1,Math.round(Math.hypot(x1-x0,z1-z0)/3.6)),a=Math.atan2(x1-x0,z1-z0);
+        for(let i=0;i<n;i++){const u=(i+.5)/n,x=lerp(x0,x1,u),z=lerp(z0,z1,u),h=1.05+posHash(x,z,t.k+7)*.55,L=Math.hypot(x1-x0,z1-z0)/n;add(box(.8,h+.7,L+.06,M.wall,x,gy+(h-.7)/2,zc+z,a));
+          for(let j=0;j<4;j++){const v=((j+.5)/4-.5)*L,q=box(.62,.30+posHash(x,j,3)*.16,.34,M.grave,x+Math.sin(a)*v,gy+h+.12,zc+z+Math.cos(a)*v,a+(posHash(z,j,5)-.5)*.3);q.rotation.x=(posHash(j,x,6)-.5)*.5;add(q);}}   // (a cope of flat stones on edge)
+        addWall(x0,zc+z0,x1,zc+z1,.48,true,gy+1.3);};
+      for(const sd of[1,-1]){wall(sd*X,-Z,sd*X,Z);for(const e of[1,-1]){wall(sd*2.6,e*Z,sd*X,e*Z);add(box(.7,2.3,.7,M.grave,sd*2.3,gy+1.0,zc+e*Z));addObstacle(sd*2.3,zc+e*Z,.42,true,gy+2.1);}}
+      for(const e of[1,-1]){const H=new THREE.Group();H.position.set(1.95,gy,zc+e*Z);H.userData.sd=e;H.rotation.y=e*1.85;world.add(H);const g=new THREE.Group();H.add(g);
+        for(let i=0;i<5;i++)g.add(box(3.8,.13,.09,M.bark,-1.95,.35+i*.27,0));for(const x of[-.1,-1.3,-2.6,-3.8])g.add(box(.13,1.5,.13,M.bark,x,.85,.05));const d=box(4.0,.12,.08,M.bark,-1.95,.88,.08);d.rotation.z=.30;g.add(d);bakeStatic(g);t.tl.gates.push(H);}
+      TILTH.ST.forEach(([x,zl],i)=>{const z=zc+zl,g=new THREE.Group();g.position.set(x,gy,z);const q=new THREE.Mesh(wpPick('rock',x,zl,7),M.grave),b=q.geometry.boundingBox,k=2.05/Math.max(b.max.x-b.min.x,b.max.z-b.min.z);
+        q.scale.set(k,1.15/(b.max.y-b.min.y),k);q.position.y=-.30-b.min.y*q.scale.y;q.rotation.y=posHash(x,zl,4)*TAU;g.add(q);world.add(g);addObstacle(x,z,.92,true,gy+.85);t.tl.stones.push({g,x,z:t.zc+zl,lx:x,lz:z,y:gy,gy,obs:obstacles[obstacles.length-1],down:0,a:0});});
+      {const cx=-14,cz=zc+17,bed=box(1.7,.3,3.0,M.bark,cx,gy+.75,cz,.3);bed.rotation.z=.16;add(bed);for(const[x,z,f]of[[cx-1.0,cz+.3,0],[cx+1.3,cz-.5,1]]){const o=new THREE.Mesh(new THREE.TorusGeometry(.6,.08,4,10),M.bark);o.position.set(x,gy+(f?.09:.6),z);if(f)o.rotation.x=Math.PI/2;else o.rotation.y=.3+Math.PI/2;add(o);}addObstacle(cx,cz,1.6,false,gy+1.1);}
+      bakeStatic(G);
+      for(const[x,zl]of[[15.6,-19.5],[-15.8,1],[15.4,18.5]])tree(x,zc+zl,true);
+      for(let i=0,n=0;i<24&&n<5;i++){const x=(rnd()<.5?1:-1)*rr(4,15),z=zc+(rnd()<.5?1:-1)*rr(25,32);if(!clearSpot(x,z,.6))continue;n++;bonePile(x,z);}
+    },
     /* THE CASTLE (see CASTLE, and THE RIDER): the hex at `PATH.castleK`
        takes the place of that stretch's cathedral. A curtain wall straight
        across the path with a gatehouse in its middle — two round-fronted
@@ -7727,7 +7751,7 @@ function startTile(k){
   const prev=PATH.tiles[k-1],cath=k%PATH.cathEvery===0&&k!==PATH.castleK,special=cath||PATH.rav?null:specialAt(k,prev);
   const len=cath?2*(PL+STAIR_L)+8:special?SPECIAL[special].len:PATH.TILE;
   const z0=prev.z1,z1=z0-len,zc=(z0+z1)/2;
-  const t={k,cath,special,z0,z1,zc,czc:zc,len,b0:prev.b1||0,b1:prev.b1||0,kind:cath?'cathedral':special,disp:[],objsW:[],objsS:[],hazes:[],obs:[],brk:[],lamps:[],wisps:[],foes:[],terrain:[],ground:null,dead:false,step:0,guard:cath?guardAt(k):special==='lych'?'burial':null};
+  const t={k,cath,special,z0,z1,zc,czc:zc,len,b0:prev.b1||0,b1:prev.b1||0,kind:cath?'cathedral':special,disp:[],objsW:[],objsS:[],hazes:[],obs:[],brk:[],lamps:[],wisps:[],foes:[],terrain:[],ground:null,dead:false,step:0,guard:cath?guardAt(k):special==='lych'?'burial':special==='tilth'?'plough':null};
   PATH.tiles[k]=t;PATH.far=k;
   if(k>=10&&!cath&&!PATH.codex&&posHash(k,RUN.seed%991,73)<.045)PATH.spawnQ.push({kind:'hollow',x:0,z:zc,o:{shade:true,plain:true},roam:false,tile:k});   // THE SHADE (see its section): its own hash, no draw moves
   tileSeed(k,0);
@@ -7781,7 +7805,7 @@ const RAV_CHANCE=.075,RAV_VIA=.6,RAV_CROSS=.45,RAV_STREAM=.6,RAV_WYRM=.34;
 /* the codex's path: tile 0 is the cathedral as always, then one of every
    chunk, then the three ravines — the maple long enough to carry the
    underpass in its middle tile. Nobody is sown on any of it. */
-const CODEX_TILES=[null,'graves','wood','ruins','hollow','causeway','chapel',{v:'maple',n:3,via:1,stream:true},'r','r',{v:'shale',n:3,via:1,cross:true},'r','r',{v:'birch',n:2,via:-1},'r','fork','narrows','river','pond','stairs','barrow','castle','lych'];
+const CODEX_TILES=[null,'graves','wood','ruins','hollow','causeway','chapel',{v:'maple',n:3,via:1,stream:true},'r','r',{v:'shale',n:3,via:1,cross:true},'r','r',{v:'birch',n:2,via:-1},'r','fork','narrows','river','pond','stairs','barrow','castle','lych','tilth'];
 /* THE RAVINE'S TRAIL wanders by the world's own z (layRoad's `wig`), so
    the stream's footbridge — which has to sit ON it — asks the same. */
 /* ======= THE TRAIL IS IN THE GROUND =======
@@ -7919,6 +7943,7 @@ function specialTerrain(t){   // (world frame; called from startTile, on the til
     PATH.spawnQ.push({kind:'bride',x:bx,z:bz,o:{},roam:false,tile:t.k});}
   if(t.special==='castle'){PATH.castle=t;t.cs={turns:0,open:0,lift:0,rearLift:0,rider:null};}   // (level: see THE CASTLE)
   if(t.special==='lych'){PATH.lych=t;t.ly={gates:[],yews:[],shut:0};}
+  if(t.special==='tilth'){PATH.tilth=t;t.tl={gates:[],stones:[],shut:0};}
   if(t.special==='stairs'){
     /* THE STAIRS: flights of two steps, a landing between each, climbing
        (or, when the land is already high, going down) five to seven metres
@@ -7994,14 +8019,15 @@ function waterMats(){if(RIVER_MAT)return;
    that knocks a horror sideways is a kill. Rolled on a hashed stream of
    their own (the ravine's lesson), never two running, never inside a
    ravine, and never on the ravine-only path. */
-const SPECIAL={fork:{len:54,p:.08},narrows:{len:42,p:.06},river:{len:60,p:.05},pond:{len:48,p:.05},stairs:{len:66,p:.07},barrow:{len:54,p:.06},castle:{len:100,p:0},lych:{len:66,p:0}};
+const SPECIAL={fork:{len:54,p:.08},narrows:{len:42,p:.06},river:{len:60,p:.05},pond:{len:48,p:.05},stairs:{len:66,p:.07},barrow:{len:54,p:.06},castle:{len:100,p:0},lych:{len:66,p:0},tilth:{len:68,p:0}};
 // the lych-yard's hex, and again every thirtieth after it (never where the castle or a cathedral stands)
 const isLych=k=>!PATH.only&&!PATH.codex&&k>0&&k%30===PATH.lychK%30&&k>=PATH.lychK&&k%PATH.cathEvery!==0&&k!==PATH.castleK;
+const isTilth=k=>!PATH.only&&!PATH.codex&&k>0&&k%30===PATH.tilthK%30&&k>=PATH.tilthK&&k%PATH.cathEvery!==0&&k!==PATH.castleK&&!isLych(k);
    // (the castle is never rolled: it stands at PATH.castleK — see THE CASTLE)
 function specialAt(k,prev){
   if(PATH.codex){const c=CODEX_TILES[k];return typeof c==='string'&&SPECIAL[c]?c:null;}
   if(k===PATH.castleK&&!PATH.only)return 'castle';
-  if(isLych(k))return 'lych';
+  if(isLych(k))return 'lych';if(isTilth(k))return 'tilth';
   if(PATH.only||k<3||(prev&&(prev.special||prev.rav)))return null;          // (never beside a ravine: a narrows or a river against its walls opens them onto the sky)
   srand(hash32(RUN.seed^hash32(Math.imul(k+1,0x85ebca6b)^0x5f0b)));let r=rnd();
   for(const key in SPECIAL){r-=SPECIAL[key].p;if(r<0)return key;}
@@ -8012,7 +8038,7 @@ function ravineStart(k,z0,force){   // (`force` is the codex's: {v,n,via} named 
   if(!force&&(PATH.only?k<1:(k<2||rnd()>=RAV_CHANCE)))return null;
   if(!force&&PATH.tiles[k-1]&&PATH.tiles[k-1].special)return null;          // (nor straight after a special hex: see specialAt)
   let n=force?force.n:PATH.only?3+((rnd()*3)|0):2+((rnd()*4)|0),room=0;
-  for(let j=k;j<k+n&&j%PATH.cathEvery!==0&&j!==PATH.castleK&&!isLych(j);j++)room++;   // (stop short of the next cathedral, of the castle and of the lych-yard)
+  for(let j=k;j<k+n&&j%PATH.cathEvery!==0&&j!==PATH.castleK&&!isLych(j)&&!isTilth(j);j++)room++;   // (stop short of the next cathedral, of the castle and of the lych-yard)
   n=Math.min(n,room);if(n<2)return null;
   let v=force?force.v:['maple','shale','birch'][(rnd()*3)|0];
   if(!force&&PATH.only&&v===PATH.ravLast)v=['maple','shale','birch'].filter(x=>x!==v)[(rnd()*2)|0];   // (the ravine-only path never runs one kind into the same kind)
@@ -8063,7 +8089,7 @@ function stepTile(){
       if(rnd()<.5&&!t.rav){const p=PATH.helpers.inWedge(w,26,48,.4,2.4);if(p&&clearSpot(p[0],p[1],2.4))PATH.helpers.tree(p[0],p[1],true);}}}   // (a ravine has its own wood; a fork and the narrows build their own ground)
     PATH.helpers.dress(w);
     for(const s of plan){const i=roads.indexOf(s);if(i>=0)roads.splice(i,1);}BUILD.plan=false;
-    if(t.kind!=='castle'&&t.kind!=='lych'&&!t.rav)bakeHex(c.W);
+    if(t.kind!=='castle'&&t.kind!=='lych'&&t.kind!=='tilth'&&!t.rav)bakeHex(c.W);
     BUILD.offZ=0;tileCommit(t,c,offZ,cath?(t.b0||0):0);
   }else if(t.step===1){
     // the host, sown into the queue (still in the origin's frame)...
@@ -8079,10 +8105,11 @@ function stepTile(){
       else if(t.kind==='river'){const d=t.terrain[0].deck;layRoad(0,z0,0,d.za-.2,1.5);layRoad(0,d.zb+.2,0,z1,1.5);}   // (the deck is the road over the water)
       else if(t.kind==='stairs'){const S=t.stairsF;layRoad(0,z0,0,S.za+.1,1.5);layRoad(0,S.zb-.1,0,z1,1.5);}           // (the flights are the road up the hill)
       else if(t.kind==='lych'){layRoad(0,z0,0,zc+7,1.5);layRoad(0,zc-7,0,z1,1.5);for(const sd of[1,-1])layPath([[0,zc+8.4],[0,zc+7],[sd*3.7,zc+4.6],[sd*3.7,zc-4.6],[0,zc-7],[0,zc-8.4]],1.1,null,null,sd>0?.065:.072);}   // (it parts round the open grave)
+      else if(t.kind==='tilth'){layRoad(0,z0,0,zc+TILTH.HZ-1.5,1.5);layRoad(0,zc-TILTH.HZ+1.5,0,z1,1.5);}                    // (he has ploughed it up between the gates)
       else layRoad(0,z0,0,z1,1.5);
       if(t.kind==='castle')for(const sd of[1,-1]){makeLantern(sd*2.6,zc+CASTLE.FZ+CASTLE.GD+3.6);makeLantern(sd*3.3,zc+CASTLE.KZ0+3);}   // (at the gate, and at the keep's)
-      if(t.kind==='lych')for(const sd of[1,-1])for(const ez of[1,-1])makeLantern(sd*3.4,zc+ez*(LYCH.AZ+3.4));   // (two outside either gate: the yard's middle is kept clear)
-      const n=t.kind==='stairs'||t.kind==='castle'||t.kind==='lych'?0:1+(rnd()<.5?1:0);for(let i=0;i<n;i++){const lx=(rnd()<.5?1:-1)*2.3;let lz=z0-rr(5,len-5);if(t.kind==='fork'&&Math.abs(lz-zc)<24)lz=zc+(lz>zc?1:-1)*25.5;if(!streamNear(f,lx,lz,.4)&&pathWaterAt(lx,lz)===null&&!(PATH.decks.length&&deckAt(0,lz)!==null))makeLantern(lx,lz);}   // (never in the water, nor on a bridge) — and a fork's goes on its trunk, since at x 2.3 it stood on a branch
+      if(t.kind==='lych'||t.kind==='tilth')for(const sd of[1,-1])for(const ez of[1,-1])makeLantern(sd*3.4,zc+ez*((t.ly?LYCH.AZ:TILTH.HZ)+3.4));   // (two outside either gate: the yard's middle is kept clear)
+      const n=t.kind==='stairs'||t.kind==='castle'||t.kind==='lych'||t.kind==='tilth'?0:1+(rnd()<.5?1:0);for(let i=0;i<n;i++){const lx=(rnd()<.5?1:-1)*2.3;let lz=z0-rr(5,len-5);if(t.kind==='fork'&&Math.abs(lz-zc)<24)lz=zc+(lz>zc?1:-1)*25.5;if(!streamNear(f,lx,lz,.4)&&pathWaterAt(lx,lz)===null&&!(PATH.decks.length&&deckAt(0,lz)!==null))makeLantern(lx,lz);}   // (never in the water, nor on a bridge) — and a fork's goes on its trunk, since at x 2.3 it stood on a branch
       if(f&&f.stream)buildStream(t,f);
       milepost(t);}
     bakeHex(c.W);
@@ -8217,7 +8244,7 @@ function teardownTile(t){
   for(const d of t.disp||[])d.dispose();                                          // (a milepost's carved face)
   if(t.decks)PATH.decks=PATH.decks.filter(d=>!t.decks.includes(d));
   if(t.stairsF)PATH.stairs=PATH.stairs.filter(S=>S!==t.stairsF);
-  if(PATH.castle===t)PATH.castle=null;if(PATH.lych===t)PATH.lych=null;
+  if(PATH.castle===t)PATH.castle=null;if(PATH.lych===t)PATH.lych=null;if(PATH.tilth===t)PATH.tilth=null;
   {const gone=new Set(t.objsW);for(const [o,r] of BAKED){let p=r.mesh;while(p&&p.parent&&p.parent!==world)p=p.parent;if(gone.has(p))BAKED.delete(o);}}   // (a ravine's folded bushes)
   for(let i=MARKABLE.length-1;i>=0;i--){let o=MARKABLE[i];while(o.parent)o=o.parent;if(o!==scene){if(MARKABLE[i].markTex)MARKABLE[i].markTex.dispose();MARKABLE.splice(i,1);}}
   /* AND LET GO OF IT. A torn-down tile used to keep every list it was
@@ -13681,7 +13708,30 @@ const BURIAL_BLOCK={pal:['#857960','#9c9075','#5d523f','#0b0908','#6f6753','#524
   buPalm:{b:[-0.2362,-0.2247,-0.04603,0.5756,0.3124,0.8749],n:94,t:164,d:'hJUYuMQBR3+E6QAAzVKE6QAAkDwYuMQBzVKrhogDR3+rhogDp7R7yEo82I4O80o8PEMO80o8bR17yEo8PEPnnUo82I7nnUo8jL0YuEFlS5O63jlnyT663jlniBQYuEFlyT51kUhjS5N1kUhjCDqauY1kUibt2zpfnRKVthpgUiZClG1lWyZx4lCgmBTn/xWg7wSu3yKdshY4wl2d8R3akFDS7gz3oUHYAABljcrPBBFIfNnJYBNPBBPoWA4xB1bqkQpaA1PnmQ94ABDlymZ6uPxizVIw3KRf0D62t6xhzVL/kwNlIF5q4QOp+Uz//82pWzy14Bmog00gwk6nIVqgj2rjeEqCo9np6Dugjr3ikUu9ek7cdk/6A4P92EqpB///kkavA1D9MEsAANT6RJOwt6dhR38k3JBfSmuAuAFjR38LlBhluZWw4PqlIIX8/7yn9HNw4eumjYQjwimlLJabjtzeo4c4oxjm9Hekj5HffYYIe1XYgouuA6j4PoeSB1z7noL7A9344oYXACn2bL9etvZfwqvG2wJfF5jRubJkwqtplKVlHc1+38uYor3b//Sbwqui4jqcPbtFwhCZDNJIje3HYMU1ob/QK7T4kLrK18AKfejBgMdVA/rdzcP9Bg7ht75UBNDeasKtALzbJZW0p1I03KLVgrsqlLC0pyQh3KKUzLsqQ+BdqYpf1+tKietXr/wMpo9THPEexi5bo/fOZy2JfPr9XkCH//+CZI+HJv1SbXuJDx0WICgLiwkXExIsuCI+uBoNuDwNH04bDiMwDR0aGxQfF7i4uB1DB0YTKRMbPBgVDwe4uLgdRQ9EJiwYMi8PGTAmTzG4GxMZRiYYGiMiJyMbJLgnIk0/Hh8RHRUODQAAAQAHAAAABwAGAAEAAgAIAAEACAAHAAIAAwAJAAIACQAIAAMABAAKAAMACgAJAAQABQALAAQACwAKAAUAAAAGAAUABgALAAYABwANAAYADQAMAAcACAAOAAcADgANAAgACQAPAAgADwAOAAkACgAQAAkAEAAPAAoACwARAAoAEQAQAAsABgAMAAsADAARAAUABAADAAUAAwACAAUAAgABAAUAAQAAAAwADQAOAAwADgAPAAwADwAQAAwAEAARABIAEwAXABIAFwAWABMAFAAYABMAGAAXABQAFQAZABQAGQAYABUAEgAWABUAFgAZABYAFwAbABYAGwAaABcAGAAcABcAHAAbABgAGQAdABgAHQAcABkAFgAaABkAGgAdABoAGwAfABoAHwAeABsAHAAgABsAIAAfABwAHQAhABwAIQAgAB0AGgAeAB0AHgAhABUAFAATABUAEwASAB4AHwAgAB4AIAAhACIAIwAnACIAJwAmACMAJAAoACMAKAAnACQAJQApACQAKQAoACUAIgAmACUAJgApACYAJwArACYAKwAqACcAKAAsACcALAArACgAKQAtACgALQAsACkAJgAqACkAKgAtACoAKwAvACoALwAuACsALAAwACsAMAAvACwALQAxACwAMQAwAC0AKgAuAC0ALgAxACUAJAAjACUAIwAiAC4ALwAwAC4AMAAxADIAMwA3ADIANwA2ADMANAA4ADMAOAA3ADQANQA5ADQAOQA4ADUAMgA2ADUANgA5ADYANwA7ADYAOwA6ADcAOAA8ADcAPAA7ADgAOQA9ADgAPQA8ADkANgA6ADkAOgA9ADoAOwA/ADoAPwA+ADsAPABAADsAQAA/ADwAPQBBADwAQQBAAD0AOgA+AD0APgBBADUANAAzADUAMwAyAD4APwBAAD4AQABBAEIAQwBHAEIARwBGAEMARABIAEMASABHAEQARQBJAEQASQBIAEUAQgBGAEUARgBJAEYARwBLAEYASwBKAEcASABMAEcATABLAEgASQBNAEgATQBMAEkARgBKAEkASgBNAEoASwBPAEoATwBOAEsATABQAEsAUABPAEwATQBRAEwAUQBQAE0ASgBOAE0ATgBRAEUARABDAEUAQwBCAE4ATwBQAE4AUABRAFIAUwBXAFIAVwBWAFMAVABYAFMAWABXAFQAVQBZAFQAWQBYAFUAUgBWAFUAVgBZAFYAVwBbAFYAWwBaAFcAWABcAFcAXABbAFgAWQBdAFgAXQBcAFkAVgBaAFkAWgBdAFUAVABTAFUAUwBSAFoAWwBcAFoAXABdAAICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAA'},
 }};
 /* ==== end of the BURIAL BLOCK ==== */
-for(const W of[HORSE_BLOCK,BURIAL_BLOCK]){for(const k in W.parts){W.parts[k].p=BONE_BLOCK.pal.length;BONE_BLOCK.parts[k]=W.parts[k];}BONE_BLOCK.pal.push(...W.pal);}   // (their own colours, on the end of the host's: `p` is where they start)
+/* ==== PLOUGH BLOCK: GENERATED by tools/blender/plough.py. Never edit it: change the script and run it. ==== */
+const PLOUGH_BLOCK={pal:['#857960','#a89b7d','#5d523f','#0b0908','#a89b7d','#40261f','#59503f','#3b352b','#6a5647','#483a30','#35261b','#6f6753','#5a3f2d','#4c4d50','#2b2c2f','#5b452e','#39291c','#76603f'],parts:{
+  plHip:{b:[-0.5863,-0.8672,-0.41,1.489,1.214,0.88],n:167,t:306,d:'5CbitnQxnB23UhcdbBfYJnQR1UXitnQxMUG3UqMLGT4qCAAAxmTitnQxxmS3UhcdxmSfGXQRt4PitnQxW4i3UqMLc4svAgAAqKLitnQx8Ku3UhcdILIAAHQRiKnitkY3TrX3aosuArzcSbooZKritl1Um8D3agBQZsfzUxdNQKvitnRxSLf3anRxKL63PXRxHKzitouOlcL3auiSjMkEUNGV+KzitqKrQrn3aly0TsC7Vi66lBzitqKrSRCIYly0PQkdHS66cB3itouO9gaIYuiSAAAWE9GVTB7itnRxRBKIYnRxYwuVDnRxKB/itl1U8AiIYgBQJgIpAhdNBCDitkY3PhSIYosuiQ0/E7ooN5/itujC/KeCdSDP1K2SNBvW/4HitujCYYaCdZnZTYmzMpTgxmTitujCxmSCdSDPxmS6SBvWjUfitujCK0OCdZnZP0BVV5TgVCritujCkCGCdSDPuBtoaBvW+KyUnUV3FJyUnbI3T3GUnd4VrUCUnZ0h7iCUnXFV7iCUnRmZrUCUne3MT3GUna3YFJyUndm2ALkau0V3TKX/wTIrZnOqxbgCqTpkxMcQoBXFvstOoBVvt8CfqTrQscTdZnOKsNPrTKU1tFjDkLUx0P9/qaLF31s4zXIQ6D0SYTwv5Xof2xh72OFZ2xjmxx6mYTwzu4XgzXJSuMLtqaKcwKTHBVcauxb9BVdzrqLrBVcauy7aBVfBx6LrhnIauxb9hnJzrqLrhnIauy7ahnLBx6LrWc9/6RbdSrsJ56nMVbZu5r6nN8Qi6COKetrd6iOKXOiR7L6naOP166nMydJSvy76NrG8vcze66hYvUWhJ8Bxvu5va+UzwO5vpvxMwUWhXPTnwMzeydLWe///h66efWzik6UOfvmfqr7TfLBq6ObZerBq//+eefmfC/cPemziWc/gVUXX/L0+WAjJsrnUWAmptsUxV2GP/NiQVGGPAOXtUgmptuCCUwjJWc9H5YveLeRH5ZHNUulH5Wun6NpH5dSIycNH5dSIX7VH5WunhLpH5ZHNWc/T71zUed/T7zjHdePT76+pTNjT7wCSZsbT7wCSPbvT76+pOL/T7zjHJsdb6Walg8sn6E+Y4sL86k+YxMuM/rSf7sw6/jecoMr7/jecRsA86GC0HcV45UOoasDJ7kOoRt1A/hbFkN6D/dvBT93//9vBptc06Zyrpduy64ieXdOX54ieotCC/smms9Es/0yjfs8U/kyjJMUr5IihuckQ7Huay8BD7HuagsUq/ZTLu8ZF/7LJWcRT/7LJj9lM7jHH+d0M56u+CtUl56u+r9ne/yKh3drv/dyee9j1/dyeuHgMh5Ehq3Zsn3QvuBYLuFUIuHFWbGIPuItGXLhLg10EqVkzuFpZiWscGR8heYMJdSgQuCElriQnKRQlqngndFdpcDNeiRQiBxMSGy58OxoTFAocGXlRB1exEglNkBIIFAsyDgkJFxBoSwURIhkuMpcjFh0nDBe4FwYOuIF+fJUmfCAWGxYZDC24uLhFSxi4brgbQCe4uLhhPT1MuCEtMhW4uLgsMVUAAAEABAAAAAQAAwABAAIABQABAAUABAADAAQABwADAAcABgAEAAUACAAEAAgABwAGAAcACgAGAAoACQAHAAgACwAHAAsACgAJAAoADQAJAA0ADAAKAAsADgAKAA4ADQADAAQAAQADAAEAAAAEAAUAAgAEAAIAAQAGAAcABAAGAAQAAwAHAAgABQAHAAUABAAJAAoABwAJAAcABgAKAAsACAAKAAgABwAMAA0ACgAMAAoACQANAA4ACwANAAsACgAPABAAEwAPABMAEgAQABEAFAAQABQAEwASABMAFgASABYAFQATABQAFwATABcAFgAVABYAGQAVABkAGAAWABcAGgAWABoAGQAYABkAHAAYABwAGwAZABoAHQAZAB0AHAASABMAEAASABAADwATABQAEQATABEAEAAVABYAEwAVABMAEgAWABcAFAAWABQAEwAYABkAFgAYABYAFQAZABoAFwAZABcAFgAbABwAGQAbABkAGAAcAB0AGgAcABoAGQAeAB8AIgAeACIAIQAfACAAIwAfACMAIgAhACIAJQAhACUAJAAiACMAJgAiACYAJQAkACUAKAAkACgAJwAlACYAKQAlACkAKAAnACgAKwAnACsAKgAoACkALAAoACwAKwAhACIAHwAhAB8AHgAiACMAIAAiACAAHwAkACUAIgAkACIAIQAlACYAIwAlACMAIgAnACgAJQAnACUAJAAoACkAJgAoACYAJQAqACsAKAAqACgAJwArACwAKQArACkAKAAtAC4AMQAtADEAMAAuAC8AMgAuADIAMQAwADEANAAwADQAMwAxADIANQAxADUANAAzADQANwAzADcANgA0ADUAOAA0ADgANwA2ADcAOgA2ADoAOQA3ADgAOwA3ADsAOgAwADEALgAwAC4ALQAxADIALwAxAC8ALgAzADQAMQAzADEAMAA0ADUAMgA0ADIAMQA2ADcANAA2ADQAMwA3ADgANQA3ADUANAA5ADoANwA5ADcANgA6ADsAOAA6ADgANwA8AD0ARgA8AEYARQA9AD4ARwA9AEcARgA+AD8ASAA+AEgARwA/AEAASQA/AEkASABAAEEASgBAAEoASQBBAEIASwBBAEsASgBCAEMATABCAEwASwBDAEQATQBDAE0ATABEADwARQBEAEUATQBFAEYATwBFAE8ATgBGAEcAUABGAFAATwBHAEgAUQBHAFEAUABIAEkAUgBIAFIAUQBJAEoAUwBJAFMAUgBKAEsAVABKAFQAUwBLAEwAVQBLAFUAVABMAE0AVgBMAFYAVQBNAEUATgBNAE4AVgBEAEMAQgBEAEIAQQBEAEEAQABEAEAAPwBEAD8APgBEAD4APQBEAD0APABOAE8AUABOAFAAUQBOAFEAUgBOAFIAUwBOAFMAVABOAFQAVQBOAFUAVgBXAFgAXABXAFwAWwBY'
+    +'AFkAXQBYAF0AXABZAFoAXgBZAF4AXQBaAFcAWwBaAFsAXgBaAFkAWABaAFgAVwBbAFwAXQBbAF0AXgBfAGAAZwBfAGcAZgBgAGEAaABgAGgAZwBhAGIAaQBhAGkAaABiAGMAagBiAGoAaQBjAGQAawBjAGsAagBkAGUAbABkAGwAawBlAF8AZgBlAGYAbABmAGcAbgBmAG4AbQBnAGgAbwBnAG8AbgBoAGkAcABoAHAAbwBpAGoAcQBpAHEAcABqAGsAcgBqAHIAcQBrAGwAcwBrAHMAcgBsAGYAbQBsAG0AcwBtAG4AdQBtAHUAdABuAG8AdgBuAHYAdQBvAHAAdwBvAHcAdgBwAHEAeABwAHgAdwBxAHIAeQBxAHkAeAByAHMAegByAHoAeQBzAG0AdABzAHQAegBlAGQAYwBlAGMAYgBlAGIAYQBlAGEAYABlAGAAXwB0AHUAdgB0AHYAdwB0AHcAeAB0AHgAeQB0AHkAegB7AHwAgwB7AIMAggB8AH0AhAB8AIQAgwB9AH4AhQB9AIUAhAB+AH8AhgB+AIYAhQB/AIAAhwB/AIcAhgCAAIEAiACAAIgAhwCBAHsAggCBAIIAiACBAIAAfwCBAH8AfgCBAH4AfQCBAH0AfACBAHwAewCCAIMAhACCAIQAhQCCAIUAhgCCAIYAhwCCAIcAiACJAIoAjQCJAI0AjACKAIsAjgCKAI4AjQCLAIkAjACLAIwAjgCLAIoAiQCMAI0AjgCPAJAAkwCPAJMAkgCQAJEAlACQAJQAkwCRAI8AkgCRAJIAlACRAJAAjwCSAJMAlACVAJYAmQCVAJkAmACWAJcAmgCWAJoAmQCXAJUAmACXAJgAmgCXAJYAlQCYAJkAmgCbAJwAnwCbAJ8AngCcAJ0AoACcAKAAnwCdAJsAngCdAJ4AoACdAJwAmwCeAJ8AoAChAKIApQChAKUApACiAKMApgCiAKYApQCjAKEApACjAKQApgCjAKIAoQCkAKUApgAHBwcHBgYGBgcHBwcGBgYGBwcHBwYGBgYHBwcHBgYGBgcHBwcGBgYGBwcHBwYGBgYHBwcHBgYGBgcHBwcGBgYGBwcHBwYGBgYHBwcHBgYGBgcHBwcGBgYGBwcHBwYGBgYHBwcHBgYGBgcHBwcGBgYGBwcHBwYGBgYHBwcHBgYGBgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKDQ0NDQ0NDQ0NDQ0NCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwsLCwMDAwMDAwMDAwMDAwMDAwMDAwMDAwMDAwEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE='},
+  plTrunk:{b:[-0.8537,-0.08866,-0.6246,1.707,1.883,1.121],n:327,t:570,d:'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jidtyRRqFDDZwKiMwCWCw8awP85cCDjcwdO+Cj3TrM1OCkPKK8jsBz3T7KxxeP//vrESeyP4CK0heZfvNqh/dnP3JVEf3GPx91b53Yrq5VQs2cjiE09R16HpMUE55I58AjwZ54R13UBA7ClzDEZg6TN6W4y+i/IwL4sbi4EloJGajmwjzJI9j90ucsrDEhl+e8pUEDVzetHvEp9xcNFdFYJ8FQNAERgYExsKGHFFCBIXRR1JmEhYVquOGBu4Vw4mC0+4HQEllQYqHDmsDAMUNpkVjCErGQxieV82DA0ZH1ZeREIRCgkcf1lVKx0LExeNfWwsEAgRFGeOrBkXBxUjPFKdUBESCQm4uBBup0gPO6uIFTE+WzQ4G2kKdaBWDz6ojyUteXRSXh1zFJOmWgZBlKQeLJS4uLgpUR5quEcDQbOkJh5luHoNHpsTuLhLCVpqrh8QPiZYDrguAwh1FCQerx2sDhoRJI5CuBUKELgzIWO4RQxDuCkrdUoXCFItNhJztEIbWbgvEn08IQ9nP2IgfadpCE+lKheVmSsgenW4BKG4RxVSriEzqWEbIEU9Ri2fpE0Xhn0OIaqIDWQeuCEaZSUZ'
+    +'TBUQFyKqJaEiCwobuEOjFBMTIRIquF8XOWBuf7i4g6stDGtbPhIJAAABAAoAAAAKAAkAAQACAAsAAQALAAoAAgADAAwAAgAMAAsAAwAEAA0AAwANAAwABAAFAA4ABAAOAA0ABQAGAA8ABQAPAA4ABgAHABAABgAQAA8ABwAIABEABwARABAACAAAAAkACAAJABEACQAKABMACQATABIACgALABQACgAUABMACwAMABUACwAVABQADAANABYADAAWABUADQAOABcADQAXABYADgAPABgADgAYABcADwAQABkADwAZABgAEAARABoAEAAaABkAEQAJABIAEQASABoAEgATABwAEgAcABsAEwAUAB0AEwAdABwAFAAVAB4AFAAeAB0AFQAWAB8AFQAfAB4AFgAXACAAFgAgAB8AFwAYACEAFwAhACAAGAAZACIAGAAiACEAGQAaACMAGQAjACIAGgASABsAGgAbACMAGwAcACUAGwAlACQAHAAdACYAHAAmACUAHQAeACcAHQAnACYAHgAfACgAHgAoACcAHwAgACkAHwApACgAIAAhACoAIAAqACkAIQAiACsAIQArACoAIgAjACwAIgAsACsAIwAbACQAIwAkACwACAAHAAYACAAGAAUACAAFAAQACAAEAAMACAADAAIACAACAAEACAABAAAAJAAlACYAJAAmACcAJAAnACgAJAAoACkAJAApACoAJAAqACsAJAArACwALQAuADIALQAyADEALgAvADMALgAzADIALwAwADQALwA0ADMAMAAtADEAMAAxADQAMAAvAC4AMAAuAC0AMQAyADMAMQAzADQANQA2ADoANQA6ADkANgA3ADsANgA7ADoANwA4ADwANwA8ADsAOAA1ADkAOAA5ADwAOAA3ADYAOAA2ADUAOQA6ADsAOQA7ADwAPQA+AEIAPQBCAEEAPgA/AEMAPgBDAEIAPwBAAEQAPwBEAEMAQAA9AEEAQABBAEQAQAA/AD4AQAA+AD0AQQBCAEMAQQBDAEQARQBGAEoARQBKAEkARgBHAEsARgBLAEoARwBIAEwARwBMAEsASABFAEkASABJAEwASABHAEYASABGAEUASQBKAEsASQBLAEwATQBOAFIATQBSAFEATgBPAFMATgBTAFIATwBQAFQATwBUAFMAUABNAFEAUABRAFQAUABPAE4AUABOAE0AUQBSAFMAUQBTAFQAVQBWAFoAVQBaAFkAVgBXAFsAVgBbAFoAVwBYAFwAVwBcAFsAWABVAFkAWABZAFwAWABXAFYAWABWAFUAWQBaAFsAWQBbAFwAXQBeAGIAXQBiAGEAXgBfAGMAXgBjAGIAXwBgAGQAXwBkAGMAYABdAGEAYABhAGQAYABfAF4AYABeAF0AYQBiAGMAYQBjAGQAZQBmAGoAZQBqAGkAZgBnAGsAZgBrAGoAZwBoAGwAZwBsAGsAaABlAGkAaABpAGwAaQBqAG4AaQBuAG0AagBrAG8AagBvAG4AawBsAHAAawBwAG8AbABpAG0AbABtAHAAbQBuAHIAbQByAHEAbgBvAHMAbgBzAHIAbwBwAHQAbwB0AHMAcABtAHEAcABxAHQAaABnAGYAaABmAGUAcQByAHMAcQBzAHQAdQB2AHoAdQB6AHkAdgB3AHsAdgB7AHoAdwB4AHwAdwB8AHsAeAB1AHkAeAB5AHwAeQB6AH4AeQB+AH0AegB7AH8AegB/AH4AewB8AIAAewCAAH8AfAB5AH0AfAB9AIAAfQB+AIIAfQCCAIEAfgB/AIMAfgCDAIIAfwCAAIQAfwCEAIMAgAB9AIEAgACBAIQAeAB3AHYAeAB2AHUAgQCCAIMAgQCDAIQAhQCGAIoAhQCKAIkAhgCHAIsAhgCLAIoAhwCIAIwAhwCMAIsAiACFAIkAiACJAIwAiQCKAI4AiQCOAI0AigCLAI8AigCPAI4AiwCMAJAAiwCQAI8AjACJAI0AjACNAJAAjQCOAJIAjQCSAJEAjgCPAJMAjgCTAJIAjwCQAJQAjwCUAJMAkACNAJEAkACRAJQAiACHAIYAiACGAIUAkQCSAJMAkQCTAJQAlQCWAJoAlQCaAJkAlgCXAJsAlgCbAJoAlwCYAJwAlwCcAJsAmACVAJkAmACZAJwAmQCaAJ4AmQCeAJ0AmgCbAJ8AmgCfAJ4AmwCcAKAAmwCgAJ8AnACZAJ0AnACdAKAAnQCeAKIAnQCiAKEAngCfAKMAngCjAKIAnwCgAKQAnwCkAKMAoACdAKEAoAChAKQAmACXAJYAmACWAJUAoQCiAKMAoQCjAKQApQCmAKoApQCqAKkApgCnAKsApgCrAKoApwCoAKwApwCsAKsAqAClAKkAqACpAKwAqQCqAK4AqQCuAK0AqgCrAK8AqgCvAK4AqwCsALAAqwCwAK8ArACpAK0ArACtALAArQCuALIArQCyALEArgCvALMArgCzALIArwCwALQArwC0ALMAsACtALEAsACxALQAqACnAKYAqACmAKUAsQCyALMAsQCzALQAtQC2AL0AtQC9ALwAtgC3AL4AtgC+AL0AtwC4AL8AtwC/AL4AuAC5AMAAuADAAL8AuQC6AMEAuQDBAMAAugC7AMIAugDCAMEAuwC1ALwAuwC8AMIAvAC9AMQAvADEAMMAvQC+AMUAvQDFAMQAvgC/AMYAvgDGAMUAvwDAAMcAvwDHAMYAwADBAMgAwADIAMcAwQDCAMkAwQDJAMgAwgC8AMMAwgDDAMkAuwC6ALkAuwC5ALgAuwC4ALcAuwC3ALYAuwC2ALUAwwDEAMUAwwDFAMYAwwDGAMcAwwDHAMgAwwDIAMkAygDLAM8AygDPAM4AywDMANAAywDQAM8AzADNANEAzADRANAAzQDKAM4AzQDOANEAzgDPANMAzgDTANIAzwDQANQAzwDUANMA0ADRANUA0ADVANQA0QDOANIA0QDSANUA0gDTANcA0gDXANYA0wDUANgA0wDYANcA1ADV'
+    +'ANkA1ADZANgA1QDSANYA1QDWANkAzQDMAMsAzQDLAMoA1gDXANgA1gDYANkA2gDbAN8A2gDfAN4A2wDcAOAA2wDgAN8A3ADdAOEA3ADhAOAA3QDaAN4A3QDeAOEA3gDfAOMA3gDjAOIA3wDgAOQA3wDkAOMA4ADhAOUA4ADlAOQA4QDeAOIA4QDiAOUA4gDjAOcA4gDnAOYA4wDkAOgA4wDoAOcA5ADlAOkA5ADpAOgA5QDiAOYA5QDmAOkA3QDcANsA3QDbANoA5gDnAOgA5gDoAOkA6gDrAO8A6gDvAO4A6wDsAPAA6wDwAO8A7ADtAPEA7ADxAPAA7QDqAO4A7QDuAPEA7gDvAPMA7gDzAPIA7wDwAPQA7wD0APMA8ADxAPUA8AD1APQA8QDuAPIA8QDyAPUA8gDzAPcA8gD3APYA8wD0APgA8wD4APcA9AD1APkA9AD5APgA9QDyAPYA9QD2APkA7QDsAOsA7QDrAOoA9gD3APgA9gD4APkA+gD7AP8A+gD/AP4A+wD8AAAB+wAAAf8A/AD9AAEB/AABAQAB/QD6AP4A/QD+AAEB/gD/AAMB/gADAQIB/wAAAQQB/wAEAQMBAAEBAQUBAAEFAQQBAQH+AAIBAQECAQUBAgEDAQcBAgEHAQYBAwEEAQgBAwEIAQcBBAEFAQkBBAEJAQgBBQECAQYBBQEGAQkB/QD8APsA/QD7APoABgEHAQgBBgEIAQkBCgELAQ8BCgEPAQ4BCwEMARABCwEQAQ8BDAENAREBDAERARABDQEKAQ4BDQEOAREBDgEPARMBDgETARIBDwEQARQBDwEUARMBEAERARUBEAEVARQBEQEOARIBEQESARUBEgETARcBEgEXARYBEwEUARgBEwEYARcBFAEVARkBFAEZARgBFQESARYBFQEWARkBDQEMAQsBDQELAQoBFgEXARgBFgEYARkBGgEbASIBGgEiASEBGwEcASMBGwEjASIBHAEdASQBHAEkASMBHQEeASUBHQElASQBHgEfASYBHgEmASUBHwEgAScBHwEnASYBIAEaASEBIAEhAScBIQEiASkBIQEpASgBIgEjASoBIgEqASkBIwEkASsBIwErASoBJAElASwBJAEsASsBJQEmAS0BJQEtASwBJgEnAS4BJgEuAS0BJwEhASgBJwEoAS4BIAEfAR4BIAEeAR0BIAEdARwBIAEcARsBIAEbARoBKAEpASoBKAEqASsBKAErASwBKAEsAS0BKAEtAS4BLwEwATQBLwE0ATMBMAExATUBMAE1ATQBMQEyATYBMQE2ATUBMgEvATMBMgEzATYBMwE0ATgBMwE4ATcBNAE1ATkBNAE5ATgBNQE2AToBNQE6ATkBNgEzATcBNgE3AToBNwE4ATwBNwE8ATsBOAE5AT0BOAE9ATwBOQE6AT4BOQE+AT0BOgE3ATsBOgE7AT4BOwE8AUABOwFAAT8BPAE9AUEBPAFBAUABPQE+AUIBPQFCAUEBPgE7AT8BPgE/AUIBPwFAAUQBPwFEAUMBQAFBAUUBQAFFAUQBQQFCAUYBQQFGAUUBQgE/AUMBQgFDAUYBMgExATABMgEwAS8BQwFEAUUBQwFFAUYBBwcGBgYGBwcGBgYGBwcGBgYGBwcGBgYGBwcGBgYGBwcGBgYGBwcGBgYGBwcGBgYGBwcGBgYGBwcGBgYGBwcGBgYGBwcGBgYGBwcHBwcHBwYGBgYGBgYBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoK'},
+  plThigh:{b:[-0.2632,-1.009,-0.2428,0.5265,1.075,0.5123],n:21,t:38,d:'AID/////WhmM/kvNAABK+11bCUet+AAA9rit+AAA//9K+11bpeaM/kvNAIAYhb/zQy4YhU3LExoYhWpwo1IYhYgnXK0YhYgn7OUYhWpwvNEYhU3LAIAAAKfLRUHOAKisxzGeAgNnMF0RBCkvz6IRBCkvOM6eAgNnur7OAKisGhQHEw4JCxQhCQ4IEgkaDw8dChAJAAABAAgAAAAIAAcAAQACAAkAAQAJAAgAAgADAAoAAgAKAAkAAwAEAAsAAwALAAoABAAFAAwABAAMAAsABQAGAA0ABQANAAwABgAAAAcABgAHAA0ABwAIAA8ABwAPAA4ACAAJABAACAAQAA8ACQAKABEACQARABAACgALABIACgASABEACwAMABMACwATABIADAANABQADAAUABMADQAHAA4ADQAOABQABgAFAAQABgAEAAMABgADAAIABgACAAEABgABAAAADgAPABAADgAQABEADgARABIADgASABMADgATABQACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg='},
+  plShin:{b:[-0.1677,-0.9885,-0.1892,0.3354,1.029,0.7415],n:77,t:130,d:'AIBS9Sx8Whlw9wJmAAAw/DQ0CUf//0QM9rj//0QM//8w/DQ0peZw9wJmAIBWpgFpgyBWpjVU7ghWpnolAktWpgAA/bRWpgAAEfdWpnolfN9WpjVUAIBzKfFgGEmyKAhViTv+JkM6h2GgJcwkeJ6gJcwkdsT+JkM657ayKAhVVMx8HZ0GKqbsMrEJ1VnsMrEJqzN8HZ0G1VkNCIkDKqYNCIkDDOcGFrtqhrMvKAlueUwvKAlu8xgGFrtqeUzcA21nhrPcA21nmNuVCTXZzK0pE0nbM1IpE0nbZySVCTXZM1IAACHXzK0AACHXAICCaAhueyZuZ5daXxACZekuUk4RY+ELrbERY+ELoO8CZekuhNluZ5daAIBWJ1VsZjVwJiFc+iJsJLs3mVbNIokaZqnNIokaBd1sJLs3mcpwJiFcRWUDDMnLkUqcFMXN3S8gDAPLkUqHAwfJ6E+WBFH/wEaIB///mD2gBA3/wEatAV/+t5oSDGbLAICcFMXNSGUSDGbLAICHAwfJKImbBC//AICIB///13abBC//AICtAV/+ItAgDAPLbrWcFMXNupoDDMnLbrWHAwfJZ8KgBA3/P7mIB///F7CWBFH/P7mtAV/+JhoVDwcLCRUJJAsjKAe4uLi4uLi4G0Q3CB4OEkQ/CBYKBB4FDQQMBwcbKhwOOKY+M7i4Gzm4JrhlHyQTDbi4uLgWGCgNuCO4uBEGHSUAAAEACAAAAAgABwABAAIACQABAAkACAACAAMACgACAAoACQADAAQACwADAAsACgAEAAUADAAEAAwACwAFAAYADQAFAA0ADAAGAAAABwAGAAcADQAHAAgADwAHAA8ADgAIAAkAEAAIABAADwAJAAoAEQAJABEAEAAKAAsAEgAKABIAEQALAAwAEwALABMAEgAMAA0AFAAMABQAEwANAAcADgANAA4AFAAGAAUABAAGAAQAAwAGAAMAAgAGAAIAAQAGAAEAAAAOAA8AEAAOABAAEQAOABEAEgAOABIAEwAOABMAFAAVABYAHAAVABwAGwAWABcAHQAWAB0AHAAXABgAHgAXAB4AHQAYABkAHwAYAB8AHgAZABoAIAAZACAAHwAaABUAGwAaABsAIAAbABwAIgAbACIAIQAcAB0AIwAcACMAIgAdAB4AJAAdACQAIwAeAB8AJQAeACUAJAAfACAAJgAfACYAJQAgABsAIQAgACEAJgAaABkAGAAaABgAFwAaABcAFgAaABYAFQAhACIAIwAhACMAJAAhACQAJQAhACUAJgAnACgALwAnAC8ALgAoACkAMAAoADAALwApACoAMQApADEAMAAqACsAMgAqADIAMQArACwAMwArADMAMgAsAC0ANAAsADQAMwAtACcALgAtAC4ANAAtACwAKwAtACsAKgAtACoAKQAtACkAKAAtACgAJwAuAC8AMAAuADAAMQAuADEAMgAuADIAMwAuADMANAA1ADYAOgA1ADoAOQA2ADcAOwA2ADsAOgA3ADgAPAA3ADwAOwA4ADUAOQA4ADkAPAA4ADcANgA4ADYANQA5ADoAOwA5ADsAPAA9AD4AQgA9AEIAQQA+AD8AQwA+AEMAQgA/AEAARAA/AEQAQwBAAD0AQQBAAEEARABAAD8APgBAAD4APQBBAEIAQwBBAEMARABFAEYASgBFAEoASQBGAEcASwBGAEsASgBHAEgATABHAEwASwBIAEUASQBIAEkATABIAEcARgBIAEYARQBJAEoASwBJAEsATAAJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIBwcHBwcHBwcHBwcHBwcHBwcHBwcHBwcHAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEB'},
+  plNeck:{b:[-0.2535,-0.2338,-0.1366,0.507,0.5378,1.137],n:60,t:100,d:'AIDG6gAAWhlGvGgBAADKU48ECUcAABcH9rgAABcH///KU48EpeZGvGgBAIB3zpht4jwAsJhtTyyMa5htwVqmNJhtPqWmNJhtsNOMa5htHcMAsJhtAIC0qj/Upk5UlMLTdkIMYqnSnGS5OcfRY5u5OcfRib0MYqnSWbFUlMLTAIBjqP//n1Dikv//7ESQYv//tWXQO///SprQO///E7uQYv//YK/ikv//AID9s6JBTJ5jqEg1AIDKnO8os2FjqEg1AID//1IlDIUQ/kMjAIAh/DUh83oQ/kMjAID3q1l3TJ7enldrAIDFkVVfs2HenldrAIDU6lJbDIWl6FJZAIB25lJX83ql6FJZAIBRpOisTJ5ZlWWhAIBihuOVs2FZlWWhAIC41UyRDIU602GPAIC70HaN83o602GPAIAjnTTiTJ7Ui3TXAICGerTMs2HUi3TXAICxwDrHDIXPvW/FAIDsuqXD83rPvW/FDxkLChkeDh8PIQkFBxa4Bh4aFCMUHxgPDA0VBnhULUoKG0I4mXFDhiocQlGikVigFyNiQLihdrgjGFxyAAABAAgAAAAIAAcAAQACAAkAAQAJAAgAAgADAAoAAgAKAAkAAwAEAAsAAwALAAoABAAFAAwABAAMAAsABQAGAA0ABQANAAwABgAAAAcABgAHAA0ABwAIAA8ABwAPAA4ACAAJABAACAAQAA8ACQAKABEACQARABAACgALABIACgASABEACwAMABMACwATABIADAANABQADAAUABMADQAHAA4ADQAOABQADgAPABYADgAWABUADwAQABcADwAXABYAEAARABgAEAAYABcAEQASABkAEQAZABgAEgATABoAEgAaABkAEwAUABsAEwAbABoAFAAOABUAFAAVABsABgAFAAQABgAEAAMABgADAAIABgACAAEABgABAAAAFQAWABcAFQAXABgAFQAYABkAFQAZABoAFQAaABsAHAAdACEAHAAhACAAHQAeACIAHQAiACEAHgAfACMAHgAjACIAHwAcACAAHwAgACMAHwAeAB0AHwAdABwAIAAhACIAIAAiACMAJAAlACkAJAApACgAJQAmACoAJQAqACkAJgAnACsAJgArACoAJwAkACgAJwAoACsAJwAmACUAJwAlACQAKAApACoAKAAqACsALAAtADEALAAxADAALQAuADIALQAyADEALgAvADMALgAzADIALwAsADAALwAwADMALwAuAC0ALwAtACwAMAAxADIAMAAyADMANAA1ADkANAA5ADgANQA2ADoANQA6ADkANgA3ADsANgA7ADoANwA0ADgANwA4ADsANwA2ADUANwA1ADQAOAA5ADoAOAA6ADsACQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQ=='},
+  plSkull:{b:[-0.2611,-0.468,-0.4273,0.5213,0.9101,0.722],n:286,t:510,d:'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HBsXBw4pGRETNEAeFBcDFwcQIR0VCJAVQjQJBRsIDAhKEyyJGFc0fZhoV7gzJR44tD1ANB45uBC4VCILGgMNaSUbFSEtMGAOISYYHhkGuLhxcSART3YSAxtZHwcvgAQRM3IbIkxoDQwmWBocMFy4uG5JVLhXWri4PGy4uE+JqrhLd6a4OXuyuERtuLhDdbi4R1hLuEpPuLi4VLixmriKjkdcgKk7VaaISju4uLhhuLiDuHK4uLgoHXKcLwZVqJS4uKcUmbE2F2uvQQQAAQACAAQAAwABAAMABAAAAAcAFwAAAAUAFwAHAAUABAACABgABgAJABwAGAAJAAoAHAAJAAkABgAMAAwADQAJAAoACQALAAsACQANAA4AGQAQABEADgAQAAMAEgBDABIADwAUAA8AXAAUAAAAGQAOABUAEAAZABoAFgAVABsAYgAaABwAGgAYABwACgAeABsAHAAeAB8AGwAeAB0AGwAfACcAAgAkACYAAwBDACkAJwAkACQAKgArAEYAJQAoACwAAgAtADIALgAvAC8AKQAyADIAMQA0ADEATwAzADQAMQAzACwALgA2AA0ADAAgADsAOABEADoA'
+    +'QAA5ADgAOwA6ADkAPQA8ADwAKAA4AD0AQABCAD4APwBBAEEAPwB1ADgAKABEABMAQwASABQARAATACkARwBFAEUARwBJAEYASABHAEgAPAA+AEoARwBLAH8ASwBNADQATgAwAE8ARQBJAFAATgA0AE8ASQBSAFAAMwBRAEkASgBSAE8AUgBTADMAUwBRAFIASgBTAEoAggBTAFUANQBOAFUATgBWAFAAjwBOAFAAiwCPADcAWAAgAFUAVwBYAA8AWQBcAFsAXABZABQAWwBdAHwAXQBeABYAXwAQAF8AEQAQAF8AWQARAF8AYQBZAGAAYQBfAGUAZgBkACMAIgAfACIAcgBlAGcAcgAiAGoAXgBpAF4AWgBrAG0AaQBrAG8AbgBhAG4AawBaAGwAawBwAHAAbgBvAGUAcgBmAHEAbwBmADsAdAA6AHYAQAB3ADoAdwBAAHkAdgB3ADoAegB3AHkAdwB6AHUAdgB4AIAAQQB1AHwAdABdAIYAdAB7AHwAewB0AEsAfwCBAIIASwCBAIAAfwBNAIEAfwCAAIIAhQCEAIMAeQB6AIMAegCGAIcAhQCGAH4AhACHAFQAUwCIAFAAUQCLAIoAggCEAFEAiQCLAIoAhACMAIkAjQCfAIsAnwCOAI4AmQCQAFYAjwCQAJEAVgCQAFcAVgCRAJEAoAChAJIAIwBYAHwAagB7AJQAewBqAHwAXgBqAG0AbACTAJYAlQBqAG0AlgBpAIcAhgCXAIYAlACXAIcAlwCWAJ0AfQCYAGwAmACTAJoAmABsAJoAbABwAI0AfQCdAI0AnQCeAJ8AjQCeAI4AnwCeAKEAoACcAGgAcwBnAAUABgAXAAYAGAAXAAYABQAIACwACAAFAAQABQAHAAcAAAAEAAwABgAIAA8AEgAOAA8ADgARAAAAEgADABIAAAAOABMAEgAUABUAFgAQAAAAFwAZABkAFwAVABUAFwAYABoAFQAYABwAGwAaAAsAHgAKACAAIQALAAsAIQAeACEAHwAeACEAIwAfACIAHQAfACQAAQAmACQAJgAqACQAAgABACoAJgAlAAMAJgABACUAJgAoACYAQwAoACsAKgAlACsAJQBGAEcAKQAkAEcAJAArACwABQACAC4ALAAtAC8AAgAnAC0AAgAvAC4ALQAvADAALgAyAC8AJwApADQAMAAyACwADAAIADYADAAsADUANgAuADcADAA2ADcAIAAMADcANgA1ADUALgAwACAACwANADoAOQA4AD4APQA/AD4APAA9ADwAOAA5ADkAQAA9AD4AQQBIAD8APQBCAHUAPwBCACgAEwBEAEMAEwAoABQAOwBEAEcAKwBGADwARgAoAEgARgA8AEoASQBHAEsARwBIAEgAQQBMAEsASABMAIIASgBLAEwAQQCAAEsATABNAE8AMQAyAE8AMgApAE8AKQBFAFAANAAzADMATwBTAFEAUwBUAFUANwA1ADAATgA1AFYAVwBVADcAVQBYACEAIABYABEAWQAPAFkAWgBbABQAXABbAF0AWwBeAF4AWwBaABYAYABfAGEAWgBZABoAYwAWABoAYgBjAGMAYAAWAB0AZABiAGQAYwBiAGQAZgBjAGYAYABjAB0AYgAbAB0AIgBkACIAZQBkACMAZwAiACMAaABnAF4AawBpAGsAbABtAFoAYQBuAGAAbwBhAHAAawBuAHEAcABvAGAAZgBvAHIAcQBmAHIAnABxAHIAcwCcAHIAZwBzAHoAOgB0AHYAQgBAAHUAQgB2AHgAgAB1AHgAdgB5AF0AOwAUADsAXQB0AE0ATACAAIIAgQCFAIMAgAB4AIEAgACDAIYAegB0AIMAeAB5AIEAgwCFAIUAgwCGAIQAhQCHAH4AjACEAIgAUwCCAIkAiACCAIkAVACIAIoAiQCCAFEAVACJAI0AiQCKAI0AigCMAI0AjAB+AIsAiQCfAH0AjQB+AI8AVgBOAI8AiwCQAI4AkACLAJAAmQCgAJAAoACRAFgAIwAhAFcAkgBYAJEAkgBXAJIAaAAjAJIAkQChAKEAaACSAJQAhgB7AH0AlgCTAJUAlABqAGkAlgBqAJMAlgBtAJYAfQB+AJYAfgCHAJUAlwCUAJYAlwCVAJgAfQCTAJgAmwCdAJkAnQCbAJoAmwCYAJsAmgBwAJwAcABxAJwAmwBwAI4AngCZAJkAngCdAGgAoQBzAKAAmQCbAJwAoACbAKEAnABzAKIAowCnAKIApwCmAKMApACoAKMAqACnAKQApQCpAKQAqQCoAKUAogCmAKUApgCpAKYApwCrAKYAqwCqAKcAqACsAKcArACrAKgAqQCtAKgArQCsAKkApgCqAKkAqgCtAKoAqwCvAKoArwCuAKsArACwAKsAsACvAKwArQCxAKwAsQCwAK0AqgCuAK0ArgCxAK4ArwCzAK4AswCyAK8AsAC0AK8AtACzALAAsQC1ALAAtQC0ALEArgCyALEAsgC1ALIAswC3ALIAtwC2ALMAtAC4ALMAuAC3ALQAtQC5ALQAuQC4ALUAsgC2ALUAtgC5ALYAtwC7ALYAuwC6ALcAuAC8ALcAvAC7ALgAuQC9ALgAvQC8ALkAtgC6ALkAugC9ALoAuwC/ALoAvwC+ALsAvADAALsAwAC/ALwAvQDBALwAwQDAAL0AugC+AL0AvgDBAL4AvwDDAL4AwwDCAL8AwADEAL8AxADDAMAAwQDFAMAAxQDEAMEAvgDCAMEAwgDFAKUApACjAKUAowCiAMIAwwDEAMIAxADFAMYAxwDLAMYAywDKAMcAyADMAMcAzADLAMgAyQDNAMgAzQDMAMkAxgDKAMkAygDNAMoAywDPAMoAzwDOAMsAzADQAMsA0ADPAMwAzQDRAMwA0QDQAM0AygDOAM0AzgDRAM4AzwDTAM4A0wDSAM8A0ADUAM8A1ADTANAA0QDVANAA1QDUANEAzgDSANEA0gDVANIA0wDXANIA1wDWANMA1ADYANMA2ADXANQA'
+    +'1QDZANQA2QDYANUA0gDWANUA1gDZANYA1wDbANYA2wDaANcA2ADcANcA3ADbANgA2QDdANgA3QDcANkA1gDaANkA2gDdANoA2wDfANoA3wDeANsA3ADgANsA4ADfANwA3QDhANwA4QDgAN0A2gDeAN0A3gDhAN4A3wDjAN4A4wDiAN8A4ADkAN8A5ADjAOAA4QDlAOAA5QDkAOEA3gDiAOEA4gDlAOIA4wDnAOIA5wDmAOMA5ADoAOMA6ADnAOQA5QDpAOQA6QDoAOUA4gDmAOUA5gDpAMkAyADHAMkAxwDGAOYA5wDoAOYA6ADpAOoA6wDsAOoA7ADtAO4A7wDwAO4A8ADxAPIA8wD0APIA9AD1APYA9wD4APYA+AD5APoA+wD8APoA/AD9AP4A/wAAAf4AAAEBAQIBAwEEAQIBBAEFAQYBBwELAQYBCwEKAQcBCAEMAQcBDAELAQgBCQENAQgBDQEMAQkBBgEKAQkBCgENAQoBCwEPAQoBDwEOAQsBDAEQAQsBEAEPAQwBDQERAQwBEQEQAQ0BCgEOAQ0BDgERAQkBCAEHAQkBBwEGAQ4BDwEQAQ4BEAERARIBEwEXARIBFwEWARMBFAEYARMBGAEXARQBFQEZARQBGQEYARUBEgEWARUBFgEZARYBFwEbARYBGwEaARcBGAEcARcBHAEbARgBGQEdARgBHQEcARkBFgEaARkBGgEdARUBFAETARUBEwESARoBGwEcARoBHAEdAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMDAAADAwADAAMAAwMAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAwMDAwAAAAMAAAMAAwMAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAwAAAAAAAwADAwADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMAAAAAAAAAAwMAAAADAAMDAwADAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAMDAwMDAwMDAwMDAwMDBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBA=='},
+  plBlind:{b:[-0.4302,-0.2654,-0.07325,0.8604,0.6257,0.4951],n:70,t:116,d:'////0Hn6WvyuSXn6t9WxTskvg8v/0MkvZeeXjiGV2vee0P//NfRMSf//ks1PTk41XcOe0E41P982jqea2sg50hUZncFh0IsM8MhlzwAALtA90YsMfs3tSDkxB8acRZklDM0HQIgag9RYQykm67foDz2T0q+GC6GJbbXEADWDhb0mBdCMfDT/0MkvSCqxTskvpQOuSXn6AAD/0Hn6mhiXjiGVojye0E41bTJPTk41ygtMSf//JQie0P//wCA2jqeaJTc50hUZ0S890YsMDzdlzwAAYj5h0IsMgTLtSDkxfCtYQykm8zIHQIga+DmcRZklFEjoDz2TekImBdCMkkrEADWDLVCGC6GJqysC0bAxSzbFyuEl3zai2hEaPyzf4OEl/FGX75Z6q1bJ5x9niVYx+IRc2lH///xvqa367dd5C6l86Bxl0KnO+UNdbq5M//9xn9L/zS0xSsinzG8i1cql3ZQaKtX93lIpGjdZDfWJGjcAALN9GjcZBd9pGjeYFd9pGjexGrN95chZDfWJ5cgAALN95cgZBd9p5ciYFd9p5cixGrN9Bg4RuBIEEDAhEVUlHzw9Fi4YC1oyUbgQDAsLRkYKEh9YCRUeSQ0YGxAtIZhSaQkOESgVDwwZGwUqYRsVDxoSZychDRFYLgAAAQAEAAEAAgAEAAIAAwAEAAMAAAAEAAYABQAJAAcABgAJAAgABwAJAAUACAAJAAAABQAGAAAABgABAAEABgAHAAEABwACAAIABwAIAAIACAADAAMACAAFAAMABQAAAAoACwAPAAoADwAOAAsADAAQAAsAEAAPAAwADQARAAwAEQAQAA0ACgAOAA0ADgARAA4ADwATAA4AEwASAA8AEAAUAA8AFAATABAAEQAVABAAFQAUABEADgASABEAEgAVAA0ADAALAA0ACwAKABIAEwAUABIAFAAVABYAFwAaABcAGAAaABgAGQAaABkAFgAaABwAGwAfAB0AHAAfAB4AHQAfABsAHgAfABYAGwAcABYAHAAXABcAHAAdABcAHQAYABgAHQAeABgAHgAZABkAHgAbABkAGwAWACAAIQAlACAAJQAkACEAIgAmACEAJgAlACIAIwAnACIAJwAmACMAIAAkACMAJAAnACQAJQApACQAKQAoACUAJgAqACUAKgApACYAJwArACYAKwAqACcAJAAoACcAKAArACMAIgAhACMAIQAgACgAKQAqACgAKgArACwALQAxACwAMQAwAC0ALgAyAC0AMgAxAC4ALwAzAC4AMwAyAC8ALAAwAC8AMAAzADAAMQA1ADAANQA0ADEAMgA2ADEANgA1ADIAMwA3ADIANwA2ADMAMAA0ADMANAA3ADQANQA5ADQAOQA4ADUANgA6ADUAOgA5ADYANwA7ADYAOwA6ADcANAA4ADcAOAA7AC8ALgAtAC8ALQAsADgAOQA6ADgAOgA7ADwAPQBCADwAQgBBAD0APgBDAD0AQwBCAD4APwBEAD4ARABDAD8AQABFAD8ARQBEAEAAPABBAEAAQQBFAEAAPwA+AEAAPgA9AEAAPQA8AEEAQgBDAEEAQwBEAEEARABFAAoKCgoKCgoKCgoKCgoKCgoODg4ODg4ODg4ODg4ODg4ODg4ODgoKCgoKCgoKCgoKCgoKCgoODg4ODg4ODg4ODg4ODg4ODg4ODgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoMDAwMDAwMDAwMDAwMDAwM'},
+  plYoke:{b:[-0.02201,-1.089,-0.225,2.009,1.511,0.5797],n:148,t:272,d:'AAD41ZVsfQHbzDGmvwPZttS9dAXYoKWlnAW7l85rHwTYoDIy3QHZtpAaKADbzL8yKT4W3thjwD+F1Vea+ELxwKGw70VorKiZ50bxo+JiUUWCrGMsGUIWwRgWIj+g1REtP4Yz9tJj9Ybx7TWXpohB2jqsVYqrxpCWBYuovuhiUIrpxoQvnoia2oAa74Yw7ikwGcxE7qRiwcv45p6RbMlZ1YGleMa5w6SSn8RtvBZk+MS5wxs1TcdY1TkhQcr35hU0//+azOdLw/+Px9ts8fy1u1F7Lvn8r89usfZDq6pO7PZOsLUtv/kpvD8fgf3hx8Erf2ez/yaW1WBn/12FYGOE/zZqnWvi/zZqKG7//12F/2rIdCaWXGT4c12F5WZHdDZqGm9IdTZqo3GXdV2F8nQHPSaWsG76OV2FFHEkOzZq0XjpPjZqNXsUQF2F1IPDGiaW+H6xFF2F04ADFzZq1YaCHjZqsIjUIF2FYZUgDyaWYZVEBl2FYZWmCTZqYZWaFDZqYZX9F12F7qbDGiaWyquxFF2F76kDFzZq7aOCHjZqEqLUIF2Fz7UHPSaWErz6OV2FrrkkOzZq8bHpPjZqja8UQF2Fwr/IdCaWZsb4c12F3cNHdDZqqLtIdTZqH7mXdV2FQ8Oz/yaW7cln/12FYceE/zZqJb/i/zZqmbz//12FhwI2CPTTCwUAAC/DdwRUAw2omAGYDQ2oZgCdEC/DyxedEkTXQBzlC9TGMBvrDqKrEhaBF0Or+hPKGTrG3Sl/McDgOjABLhHRmi4+MLG1OiceNXW0TSTkNRLPCTZrZBjvBz2xYxrgJDusZGzE/DIBZk/C1C/ZZa/cUjr06v//WkHV6hrxcj90617VPTf16x/TEjSm63jtB95J5pxwNNpJ5l1jB95J5h1W2uFJ5l1jB96+m5xwNNq+m11jB96+mx1W2uG+m11jNNrR3V1jNNoP0WqoNNpktHi5NNpnna+JNNpnnQo9NNpktEENNNoP0U8e8+bR3V1j8+YP0Wqo8+ZktHi58+Znna+J8+ZnnQo98+ZktEEN8+YP0U8e6WZ37l1j82ij45+p3m18ybrGyXJWr5+p03SBpF1jyXJWrxod3m18yQAA82ij4xodNXaN811jPni46J+pKX2RzrrGFYJrtJ+pHoSWqV1jFYJrtBodKX2RzgAAPni46BodDRsWHxohEhIOITAXDgsMEg4fDUApJyAXJSkkLYQlDQwDDSYpKh0WFSAXHy4RCBkuDRwOGRcVFhUUEAwqFhwHGSANDAgLExoSIxoPECIMCgUTHBgzLhYQHxsPEBMODRoLERAJIh0NFBQRIRgkFQhPnDggeCZgeKUwJBUOBEo2Dh4NDDsWcSIRJzwTEzxBDxgiHycWFgAAAQAJAAAACQAIAAEAAgAKAAEACgAJAAIAAwALAAIACwAKAAMABAAMAAMADAALAAQABQANAAQADQAMAAUABgAOAAUADgANAAYABwAPAAYADwAOAAcAAAAIAAcACAAPAAgACQARAAgAEQAQAAkACgASAAkAEgARAAoACwATAAoAEwASAAsADAAUAAsAFAATAAwADQAVAAwAFQAUAA0ADgAWAA0AFgAVAA4ADwAXAA4AFwAWAA8ACAAQAA8AEAAXABAAEQAZABAAGQAYABEAEgAaABEAGgAZABIAEwAbABIAGwAaABMAFAAcABMAHAAbABQAFQAdABQAHQAcABUAFgAeABUAHgAdABYAFwAfABYAHwAeABcAEAAYABcAGAAfABgAGQAhABgAIQAgABkAGgAiABkAIgAhABoAGwAjABoAIwAiABsAHAAkABsAJAAjABwAHQAlABwAJQAkAB0AHgAmAB0AJgAlAB4AHwAnAB4AJwAmAB8AGAAgAB8AIAAnAAcABgAFAAcABQAEAAcABAADAAcAAwACAAcAAgABAAcAAQAAACAAIQAiACAAIgAjACAAIwAkACAAJAAlACAAJQAmACAAJgAnACgAKQAuACgALgAtACkAKgAvACkALwAuACoAKwAwACoAMAAvACsALAAxACsAMQAwACwAKAAtACwALQAxAC0ALgAzAC0AMwAyAC4ALwA0AC4ANAAzAC8AMAA1AC8ANQA0ADAAMQA2ADAANgA1ADEALQAyADEAMgA2ADIAMwA4ADIAOAA3ADMANAA5ADMAOQA4ADQANQA6ADQAOgA5ADUANgA7ADUAOwA6ADYAMgA3ADYANwA7ADcAOAA9ADcAPQA8ADgAOQA+ADgAPgA9ADkAOgA/ADkAPwA+ADoAOwBAADoAQAA/ADsANwA8ADsAPABAADwAPQBCADwAQgBBAD0APgBDAD0AQwBCAD4APwBEAD4ARABDAD8AQABFAD8ARQBEAEAAPABBAEAAQQBFAEEAQgBHAEEARwBGAEIAQwBIAEIASABHAEMARABJAEMASQBIAEQARQBKAEQASgBJAEUAQQBGAEUARgBKAEYARwBMAEYATABLAEcASABNAEcATQBMAEgASQBOAEgATgBNAEkASgBPAEkATwBOAEoARgBLAEoASwBPAEsATABRAEsAUQBQAEwATQBSAEwAUgBRAE0ATgBTAE0AUwBSAE4ATwBUAE4AVABTAE8ASwBQAE8AUABUACwAKwAqACwAKgApACwAKQAoAFAAUQBSAFAAUgBTAFAAUwBUAFUAVgBbAFUAWwBaAFYAVwBcAFYAXABbAFcAWABdAFcAXQBcAFgAWQBeAFgAXgBdAFkAVQBaAFkAWgBeAFoAWwBgAFoAYABfAFsAXABhAFsAYQBgAFwAXQBiAFwAYgBhAF0AXgBjAF0AYwBiAF4AWgBfAF4AXwBjAF8AYABlAF8AZQBkAGAAYQBmAGAAZgBlAGEAYgBnAGEAZwBmAGIAYwBoAGIAaABnAGMAXwBkAGMAZABoAGQAZQBqAGQAagBpAGUAZgBrAGUAawBqAGYAZwBsAGYAbABrAGcAaABtAGcAbQBsAGgAZABpAGgAaQBtAFkA'
+    +'WABXAFkAVwBWAFkAVgBVAGkAagBrAGkAawBsAGkAbABtAG4AbwBzAG4AcwByAG8AcAB0AG8AdABzAHAAcQB1AHAAdQB0AHEAbgByAHEAcgB1AHEAcABvAHEAbwBuAHIAcwB0AHIAdAB1AHYAdwB+AHYAfgB9AHcAeAB/AHcAfwB+AHgAeQCAAHgAgAB/AHkAegCBAHkAgQCAAHoAewCCAHoAggCBAHsAfACDAHsAgwCCAHwAdgB9AHwAfQCDAHwAewB6AHwAegB5AHwAeQB4AHwAeAB3AHwAdwB2AH0AfgB/AH0AfwCAAH0AgACBAH0AgQCCAH0AggCDAIQAhQCNAIQAjQCMAIUAhgCOAIUAjgCNAIYAhwCPAIYAjwCOAIcAiACQAIcAkACPAIgAiQCRAIgAkQCQAIkAigCSAIkAkgCRAIoAiwCTAIoAkwCSAIsAhACMAIsAjACTAIsAigCJAIsAiQCIAIsAiACHAIsAhwCGAIsAhgCFAIsAhQCEAIwAjQCOAIwAjgCPAIwAjwCQAIwAkACRAIwAkQCSAIwAkgCTABAQDw8PDxAQDw8PDxAQDw8QEA8PDw8QEA8PDw8QEA8PEBAPDw8PEBAPDw8PEBAPDxAQDw8PDxAQDw8PDxAQDw8QEBAQEBAPDw8PDw8REREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREMDAwMDAwMDAwMDAwODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4KCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoK'},
+  plArmU:{b:[-0.2252,-0.2436,-0.06937,0.4752,0.4871,0.9953],n:21,t:38,d:'//8AgGkCS82l5noAXVv//wAAAAD2uFYBAAAJR3sDXVsAANIES81aGVcE/NyCiiiIdreG1iiIKGNM6SiIjB+ytCiIjB9TYCiIKGO4KyiIdrd/PiiIvsQAgHn+Wah4ubL/jWiqx///YzXknyb/YzUbYMv9jWhVOPL8WaiHRkD9FAQaCRkUEw0HGRUIFRkNCgYaCgsMAAABAAgAAAAIAAcAAQACAAkAAQAJAAgAAgADAAoAAgAKAAkAAwAEAAsAAwALAAoABAAFAAwABAAMAAsABQAGAA0ABQANAAwABgAAAAcABgAHAA0ABwAIAA8ABwAPAA4ACAAJABAACAAQAA8ACQAKABEACQARABAACgALABIACgASABEACwAMABMACwATABIADAANABQADAAUABMADQAHAA4ADQAOABQABgAFAAQABgAEAAMABgADAAIABgACAAEABgABAAAADgAPABAADgAQABEADgARABIADgASABMADgATABQACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAg='},
+  plArmF:{b:[-0.165,-0.1953,-0.0238,0.33,0.3395,1.201],n:129,t:226,d:'z/I/k88Alcd16nUBc2b//54BjxilwysBjxjZYnMAc2Z/JgAAlccJPCkAuei1i9ZRS8FJ29ZRsmjw7tZRpSHet9ZRpSGLX9ZRsmh5KNZRS8EhPNZR0cU/kxyqh6tIyMCpdnBi1ampGEGusOmpGEHQdVCqdnAcUZCqh6s2Xnmq9+A/k7uDdbzu3LuDbGoh77uDoigjvLuDoihbaruDbGpdN7uDdbyQSbuDNdk/k5men7cJ15meJmzH55meny/euJmeny+gbZmeJmy3Ppmen7d1T5mek80/k0amyaZ0zfyjNll0zfyjbDI/k0amNlkKWY+oyaYKWY+oXPRTovrELrqf4/rE0UWf4/rEowtTovrE0UUIYfrELroIYfrE2OQ/kyvYbLKdzMbbk02dzMbbJxs/kyvYk03hWZDUbLLhWZDU0UUGyKfM6SLm6S/NAAAGyKfM6SImph/MfUN8wAnz6SIg2kr4VAJ8wAnz6SLXpsftY0DuVsr46SLTSf//bgXuVsr46SIIZJbx+jMnIgHc6SJtEyre2BEnIgHc6SLhMNnZ4IMGyKfM+GDm6S/NDz4GyKfM+GAmph/MjYF8wAnz+GAg2kr4Y0B8wAnz+GDXpsftcn7uVsr4+GDTSf//fUPuVsr4+GAIZJbxCXInIgHc+GBtEyre508nIgHc+GDhMNnZ8MEGyKfMB5/m6S/NH3wGyKfMB58mph/MnL98wAnzB58g2kr4cn58wAnzB5/XpsftgrzuVsr4B5/TSf//jYHuVsr4B58IZJbxGLAnIgHcB59tEyre9o0nIgHcB5/hMNnZ//8GyKfMFt3m6S/NLroGyKfMFt0mph/Mq/18wAnzFt0g2kr4grx8wAnzFt3XpsftkfruVsr4Ft3TSf//nL/uVsr4Ft0IZJbxJ+4nIgHcFt1tEyreBcwnIgHcFt3hMNnZJ9u+mkjITbpZgSTBBt+Xbf+54P/8hiTB6uMwPYDdK8qfLmDWxuUyFtXShv/DJPbZlKcRF2vm1pxYE0Th/qUAAPHgvLC5AxjmCgoZFgUQHB0HGBQQEAK4uC1VPiQaFCNOLikoUFwFICoUEhEZY2FDJUwjDwoeFE1RuLhRXoi4Dxq0uBoVXYILBmJPHBMyuBm4tLgQuJSmHnJ1SCQdRbgYuKS4Kbh0shOlgH1gJmMOFbi4FhW4hhcJoGW4Iri4uJwoNI1JHAhbhBYLAAABAAgAAAAIAAcAAQACAAkAAQAJAAgAAgADAAoAAgAKAAkAAwAEAAsAAwALAAoABAAFAAwABAAMAAsABQAGAA0ABQANAAwABgAAAAcABgAHAA0ABwAIAA8ABwAPAA4ACAAJABAACAAQAA8ACQAKABEACQARABAACgALABIACgASABEACwAMABMACwATABIADAANABQADAAUABMADQAHAA4ADQAOABQABgAFAAQABgAEAAMABgADAAIABgACAAEABgABAAAADgAPABAADgAQABEADgARABIADgASABMADgATABQAFQAWAB0AFQAdABwAFgAXAB4AFgAeAB0AFwAYAB8AFwAfAB4AGAAZACAAGAAgAB8AGQAaACEAGQAhACAAGgAbACIAGgAiACEAGwAVABwAGwAcACIAGwAaABkAGwAZABgAGwAYABcAGwAXABYAGwAWABUAHAAdAB4AHAAeAB8AHAAfACAAHAAgACEAHAAhACIAIwAkACoAIwAqACkAJAAlACsAJAArACoAJQAmACwAJQAsACsAJgAnAC0AJgAtACwAJwAoAC4AJwAuAC0AKAAjACkAKAApAC4AKQAqADAAKQAwAC8AKgArADEAKgAxADAAKwAsADIAKwAyADEALAAtADMALAAzADIALQAuADQALQA0ADMALgApAC8ALgAvADQAKAAnACYAKAAmACUAKAAlACQAKAAkACMALwAwADEALwAxADIALwAyADMALwAzADQANQA2ADoANQA6ADkANgA3ADsANgA7ADoANwA4ADwANwA8ADsAOAA1ADkAOAA5ADwAOQA6AD4AOQA+AD0AOgA7AD8AOgA/AD4AOwA8AEAAOwBAAD8APAA5AD0APAA9AEAAPQA+AEIAPQBCAEEAPgA/AEMAPgBDAEIAPwBAAEQAPwBEAEMAQAA9AEEAQABBAEQAOAA3ADYAOAA2ADUAQQBCAEMAQQBDAEQARQBGAEoARQBKAEkARgBHAEsARgBLAEoARwBIAEwARwBMAEsASABFAEkASABJAEwASQBKAE4ASQBOAE0ASgBLAE8ASgBPAE4ASwBMAFAASwBQAE8ATABJAE0ATABNAFAATQBOAFIATQBSAFEATgBPAFMATgBTAFIATwBQAFQATwBUAFMAUABNAFEAUABRAFQASABHAEYASABGAEUAUQBSAFMAUQBTAFQAVQBWAFoAVQBaAFkAVgBXAFsAVgBbAFoAVwBYAFwAVwBcAFsAWABVAFkAWABZAFwAWQBaAF4AWQBeAF0AWgBbAF8AWgBfAF4AWwBcAGAAWwBgAF8AXABZAF0AXABdAGAAXQBeAGIAXQBiAGEAXgBfAGMAXgBjAGIAXwBgAGQAXwBkAGMAYABdAGEAYABhAGQAWABXAFYAWABWAFUAYQBiAGMAYQBjAGQAZQBmAGoAZQBqAGkAZgBnAGsAZgBrAGoAZwBoAGwAZwBsAGsAaABlAGkAaABpAGwAaQBqAG4AaQBuAG0AagBrAG8AagBvAG4AawBsAHAAawBwAG8AbABpAG0AbABtAHAAbQBuAHIAbQByAHEAbgBvAHMAbgBzAHIAbwBwAHQAbwB0AHMAcABtAHEAcABxAHQAaABnAGYAaABmAGUAcQByAHMAcQBzAHQAdQB2AHoAdQB6AHkAdgB3AHsAdgB7AHoAdwB4AHwAdwB8AHsAeAB1AHkAeAB5AHwAeQB6AH4AeQB+AH0AegB7AH8AegB/AH4AewB8AIAAewCAAH8AfAB5AH0AfAB9AIAAeAB3AHYAeAB2AHUAfQB+'
+    +'AH8AfQB/AIAACQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkJCQkKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoCAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=='},
+  plPlough:{b:[-1.481,-0.2002,-3.006,2.371,3.073,6.492],n:196,t:344,d:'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LQAsACgAKQAuACgALgAtACkAKgAvACkALwAuACoAJgArACoAKwAvACoAKQAoACoAKAAnACoAJwAmACsALAAtACsALQAuACsALgAvADAAMQA4ADAAOAA3ADEAMgA5ADEAOQA4ADIAMwA6ADIAOgA5ADMANAA7ADMAOwA6ADQANQA8ADQAPAA7ADUANgA9ADUAPQA8ADYAMAA3ADYANwA9ADYANQA0ADYANAAzADYAMwAyADYAMgAxADYAMQAwADcAOAA5ADcAOQA6ADcAOgA7ADcAOwA8ADcAPAA9AD4APwBGAD4ARgBFAD8AQABHAD8ARwBGAEAAQQBIAEAASABHAEEAQgBJAEEASQBIAEIAQwBKAEIASgBJAEMARABLAEMASwBKAEQAPgBFAEQARQBLAEQAQwBCAEQAQgBBAEQAQQBAAEQAQAA/AEQAPwA+AEUARgBHAEUARwBIAEUASABJAEUASQBKAEUASgBLAEwATQBRAEwAUQBQAE0ATgBSAE0AUgBRAE4ATwBTAE4AUwBSAE8ATABQAE8AUABTAFAAUQBVAFAAVQBUAFEAUgBWAFEAVgBVAFIAUwBXAFIAVwBWAFMA'
+    +'UABUAFMAVABXAE8ATgBNAE8ATQBMAFQAVQBWAFQAVgBXAFgAWQBaAFgAWgBbAFgAWwBZAFkAWwBaAFwAXwBgAFwAYABdAF0AYABhAF0AYQBeAF8AYgBjAF8AYwBgAGAAYwBkAGAAZABhAGIAZQBmAGIAZgBjAGMAZgBnAGMAZwBkAGUAaABpAGUAaQBmAGYAaQBqAGYAagBnAGgAawBsAGgAbABpAGkAbABtAGkAbQBqAF0AYABfAF0AXwBcAF4AYQBgAF4AYABdAGAAYwBiAGAAYgBfAGEAZABjAGEAYwBgAGMAZgBlAGMAZQBiAGQAZwBmAGQAZgBjAGYAaQBoAGYAaABlAGcAagBpAGcAaQBmAGkAbABrAGkAawBoAGoAbQBsAGoAbABpAG4AbwB0AG4AdABzAG8AcAB1AG8AdQB0AHAAcQB2AHAAdgB1AHEAcgB3AHEAdwB2AHIAbgBzAHIAcwB3AHMAdAB5AHMAeQB4AHQAdQB6AHQAegB5AHUAdgB7AHUAewB6AHYAdwB8AHYAfAB7AHcAcwB4AHcAeAB8AHgAeQB+AHgAfgB9AHkAegB/AHkAfwB+AHoAewCAAHoAgAB/AHsAfACBAHsAgQCAAHwAeAB9AHwAfQCBAHIAcQBwAHIAcABvAHIAbwBuAH0AfgB/AH0AfwCAAH0AgACBAIIAgwCIAIIAiACHAIMAhACJAIMAiQCIAIQAhQCKAIQAigCJAIUAhgCLAIUAiwCKAIYAggCHAIYAhwCLAIcAiACNAIcAjQCMAIgAiQCOAIgAjgCNAIkAigCPAIkAjwCOAIoAiwCQAIoAkACPAIsAhwCMAIsAjACQAIwAjQCSAIwAkgCRAI0AjgCTAI0AkwCSAI4AjwCUAI4AlACTAI8AkACVAI8AlQCUAJAAjACRAJAAkQCVAIYAhQCEAIYAhACDAIYAgwCCAJEAkgCTAJEAkwCUAJEAlACVAJYAlwCcAJYAnACbAJcAmACdAJcAnQCcAJgAmQCeAJgAngCdAJkAmgCfAJkAnwCeAJoAlgCbAJoAmwCfAJoAmQCYAJoAmACXAJoAlwCWAJsAnACdAJsAnQCeAJsAngCfAKAAoQClAKAApQCkAKEAogCmAKEApgClAKIAowCnAKIApwCmAKMAoACkAKMApACnAKQApQCpAKQAqQCoAKUApgCqAKUAqgCpAKYApwCrAKYAqwCqAKcApACoAKcAqACrAKMAogChAKMAoQCgAKgAqQCqAKgAqgCrAKwArQCxAKwAsQCwAK0ArgCyAK0AsgCxAK4ArwCzAK4AswCyAK8ArACwAK8AsACzALAAsQC1ALAAtQC0ALEAsgC2ALEAtgC1ALIAswC3ALIAtwC2ALMAsAC0ALMAtAC3AK8ArgCtAK8ArQCsALQAtQC2ALQAtgC3ALgAuQC9ALgAvQC8ALkAugC+ALkAvgC9ALoAuwC/ALoAvwC+ALsAuAC8ALsAvAC/ALwAvQDBALwAwQDAAL0AvgDCAL0AwgDBAL4AvwDDAL4AwwDCAL8AvADAAL8AwADDALsAugC5ALsAuQC4AMAAwQDCAMAAwgDDABAQDw8PDxAQDw8PDxAQDw8QEA8PDw8QEA8PDw8PDw8PEBAPDw8PEBAPDxAQEBAQDw8PDw8QEBAQEBAQEBAQEBAQEBAQDAwMDAwMDAwMDAwMDAwMDA4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg4ODg0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ0NDQ4NDQ0NDQ0NDQwMDQ0NDQ0NDQ0MDA0NDQ0NDQ0NDAwNDQ0NDQ0NDQwMDQ0REREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREREQEBAQEBAQEBAQEBAQEBAQAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA'},
+}};
+/* ==== end of the PLOUGH BLOCK ==== */
+for(const W of[HORSE_BLOCK,BURIAL_BLOCK,PLOUGH_BLOCK]){for(const k in W.parts){W.parts[k].p=BONE_BLOCK.pal.length;BONE_BLOCK.parts[k]=W.parts[k];}BONE_BLOCK.pal.push(...W.pal);}   // (their own colours, on the end of the host's: `p` is where they start)
 const BONE_KEEP=new Map(),BONE_RAW=new Map();
 const BONE_MAKE={
   bare:   {torso:['torso'],body:['body','loin'],head:['head']},
@@ -16518,7 +16568,7 @@ const player={
       // second) — and it only drops back to a walk below two-thirds, so a
       // thumb hovering on the line doesn't flicker between the two
       const run=adsWalk()?false:(this.sprinting?mAmt>.66:mAmt>.78);   // the sights hold the sprint off (see updateGun)
-      const wade=wading(this.x,this.z)?.6:1;              // the bog holds the legs
+      const wade=wading(this.x,this.z)||this.heldT>G.time?.6:1;              // the bog holds the legs
       this.sprinting=run;
       this.sprintT=run?this.sprintT+dt:0;
       // the move, in the hero's own frame: ahead (+) or back, and to its left (+)
@@ -20776,6 +20826,348 @@ function cutBurial(e){
   ],'THE LONG BURIAL','nobody told them to set it down',()=>AudioSys.bossMusic(1),e.men);
 }
 /* ---- end of THE LONG BURIAL ---- */
+
+/* ======================= THE PLOUGHMAN =======================
+   What the tilth keeps: the twenty-first hex, and every thirtieth after
+   (`isTilth`, CHUNKS.tilth). The oxen were eaten the first winter, so he put
+   himself in the yoke. He has been ploughing the field where the battle was,
+   and it keeps coming up bones, so he sows them.
+
+   The danger is BEHIND him. Dodge the man and the plough arrives a second
+   later, on five metres of chain. It really trails: `N` is its nose, `S` the
+   foot of its share, and each frame the nose is pulled in to the chain's
+   length and the share follows the nose (`trail`). Nothing poses it.
+     THE FURROW  he leans, the chain goes taut with a bang, and he runs.
+                 Get a STONE between the share and the way it is going:
+                 the share stops, he does not, and he lies on his back.
+     THE SWING   for whoever lives behind bosses: he hauls, and the plough
+                 comes round behind him, six metres out. Stand against him.
+     THE SOWING  a hand comes off the beam and into the bag. Teeth hurt
+                 nobody, but where one falls in a FURROW a hand comes up.
+     THE YOKE    he straightens, and brings the beam down in front of him.
+     THE STAMP   for whoever stands on his toes.
+   He is BLINKERED (`sees`): sixty degrees either side of his nose. Beyond it
+   he goes for where you WERE, and then casts about.
+   AT HALF the yoke splits. He stands up straight, four and a half metres of
+   him, the blinkers fall, and he takes the plough up by the beam: THE SHARE
+   (overhead, and it buries itself) and THE HARROW (flat; a stone stops it).
+
+   HOW HE MOVES is measured, not drawn: men dragging a sled heavier than
+   themselves (Keogh et al. 2010, by way of Hindle 2019): the trunk sixty
+   degrees off upright, strides of .85 m at one and a half a second, a foot
+   down for three fifths of each, the knee landing at 125 degrees and never
+   past 148. Lengths go by his size and times by its root. The feet are
+   places in the world, as the Burial's are, and stay where they are put. */
+const PM={LIFE:840,TH:1,SH:1,UA:.92,FA:.90,HAUL:1.9,RUN:10.5,WALK:3.1,L:3.48,SLACK:3.1,TAUT:4.9,FN:12,FS:32,SOW:9,HANDS:8,R:1.5};
+const PM_GRIP=new THREE.Vector3(0,1.38,3.1),PM_HOLD=new THREE.Vector3(0,1.41,2.45);
+const _pmM=new THREE.Matrix4(),_pmX=new THREE.Vector3(),_pmY=new THREE.Vector3(),_pmZ=new THREE.Vector3(),_pmA=new THREE.Vector3(),_pmB=new THREE.Vector3(),_pmD=new THREE.Vector3();
+class Ploughman{
+  constructor(x,z,tile){
+    this.kind='ploughman';this.mini=true;this.name='THE PLOUGHMAN';this.big=true;this.boss=false;this.caster=false;this.crow=false;this.heavyHitter=true;
+    this.cx=x;this.cz=z;this.x=x;this.z=z;this.homeX=tile?0:x;this.homeZ=tile?tile.zc:z;this.tile=tile;this.facing=0;this.radius=.95;this.marrow=900;this.markUp=3.0;
+    this.maxHp=PM.LIFE;this.hp=PM.LIFE;this.dmg=20;this.poise=0;this.poiseMax=99;this.chillT=0;this.leadK=.5;
+    this.phase=1;this.state='toil';this.t=0;this.cool=1.2;this.openT=0;this.openK=1.3;this.engaged=false;this.untouchable=true;this.metOnce=false;this.crumbled=false;this.flashUntil=0;this.hitDone=false;this.way=0;
+    this.seen={x,z:z+6};this.lost=0;this.v=0;this.C=PM.SLACK;this.N={x,z:z-PM.SLACK};this.S={x,z:z-PM.SLACK-PM.L};this.sv=0;this.dig=0;this.foot=0;this.stepT=0;
+    this.Q={hip:1.72,px:.95,tw:0,rl:0,hx:0,hy:-.30,hz:.52,sp:.15,sy:0,yk:.18,yr:0,az:-.1,el:2.33,gx:-.45,gy:2.7,gz:.85};this.rate=6;
+    const m=lam({map:boneGrit(),vertexColors:true}),wm=lam({map:boneGrit(),vertexColors:true}),r=this.rig={root:new THREE.Group(),mats:[m]};this.mats=r.mats;
+    r.root.position.set(this.homeX,0,this.homeZ);r.root.userData.lodKeep=true;const man=r.man=new THREE.Group();r.root.add(man);const P=(k,mt)=>{const o=buMesh(k,mt||m);man.add(o);return o;};
+    r.hipM=P('plHip');r.trunk=P('plTrunk');r.trunk.rotation.order='YXZ';r.neck=P('plNeck');r.skull=P('plSkull');r.skull.rotation.order='YXZ';r.blind=buMesh('plBlind',wm);r.skull.add(r.blind);
+    {const g=new THREE.BufferGeometry(),V=[];for(const sd of[1,-1])for(const[a,b]of[[-1,0],[0,-1],[1,0],[1,0],[0,1],[-1,0]])V.push(sd*.105+a*.055,.03+b*.05,.235);g.setAttribute('position',new THREE.Float32BufferAttribute(V,3));const e=r.eyes=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xff7a28,fog:false,side:THREE.DoubleSide}));e.visible=false;r.skull.add(e);}
+    r.yoke=new THREE.Group();r.yoke.rotation.order='YXZ';r.yL=buMesh('plYoke',wm);r.yR=buMesh('-plYoke',wm);r.yoke.add(r.yL,r.yR);man.add(r.yoke);
+    r.arms=[1,-1].map(sd=>({sd,u:P(sd>0?'plArmU':'-plArmU'),f:P(sd>0?'plArmF':'-plArmF'),p:[sd,2.6,1.4]}));
+    r.legs=[1,-1].map(sd=>({sd,th:P(sd>0?'plThigh':'-plThigh'),sh:P(sd>0?'plShin':'-plShin'),x:0,z:0,y:0,ax:0,az:0,ay:0,by:0,u:1,set:false}));
+    r.plough=new THREE.Group();r.plough.rotation.order='YXZ';r.plough.add(buMesh('plPlough',wm));r.root.add(r.plough);
+    const sh=(rx,rz)=>{const o=new THREE.Mesh(GDisc(1,12),shadowMat());o.rotation.x=-Math.PI/2;o.scale.set(rx,rz,1);o.userData.lodKeep=true;return o;};r.shade=sh(1.15,1.5);man.add(r.shade);r.shade2=sh(.9,2.6);r.plough.add(r.shade2);
+    this.chainMake();this.furMake();this.seedMake();scene.add(r.root);
+    if(tile){for(const[a,b,c,d]of[[-13.2,-12,-13.0,10],[12.9,12,13.1,-13],[-10.2,13,-10.4,-6],[7.2,14,7.2,-9],[-6.4,-13,-6.4,12]])this.furOld(a,b,c,d);this.cx=this.x=7.2;this.cz=this.z=this.homeZ+3;this.facing=Math.PI;this.N={x:7.2,z:this.cz+3};this.S={x:7.2,z:this.cz+3+PM.L};}
+    this.body(0);this.place();
+  }
+  /* ---- the chain: two runs of flat links from the yoke's rings to the plough's nose, one mesh, laid again every frame */
+  chainMake(){const n=20*2,g=new THREE.BufferGeometry(),P=new Float32Array(n*4*3),C=new Float32Array(n*4*3),N=new Float32Array(n*4*3),I=[],a=new THREE.Color(0x4a3a30).convertSRGBToLinear(),b=new THREE.Color(0x2b2c2f).convertSRGBToLinear();
+    for(let i=0;i<n;i++){const c=(i>>1)&1?a:b;for(let k=0;k<4;k++){const o=(i*4+k)*3;C[o]=c.r;C[o+1]=c.g;C[o+2]=c.b;N[o+1]=1;}I.push(i*4,i*4+1,i*4+2,i*4,i*4+2,i*4+3);}
+    g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setIndex(I);
+    const o=this.rig.chain=new THREE.Mesh(g,lam({vertexColors:true,side:THREE.DoubleSide}));o.frustumCulled=false;o.userData.lodKeep=true;this.rig.root.add(o);}
+  chainLay(){const r=this.rig,o=r.chain;o.visible=this.phase===1;if(!o.visible)return;const P=o.geometry.attributes.position.array;let k=0;
+    r.man.updateMatrix();r.yoke.updateMatrix();_pmM.multiplyMatrices(r.man.matrix,r.yoke.matrix);r.plough.updateMatrix();
+    for(const sd of[1,-1]){_pmA.set(sd*1.74,0,0).applyMatrix4(_pmM);_pmB.set(sd*.18,1.42,3.44).applyMatrix4(r.plough.matrix);const L=_pmA.distanceTo(_pmB),sag=clamp((this.C+1.35-L)*.42,.05,1.1)*(this.bang>0?.4:1);
+      const at=(u,v)=>{v.lerpVectors(_pmA,_pmB,u);v.y=Math.max(v.y-sag*4*u*(1-u),heightAt(v.x+this.homeX,v.z+this.homeZ)+.05);return v;};
+      for(let i=0;i<10;i++){at(i/10,_pmX);at((i+.86)/10,_pmY);_pmZ.subVectors(_pmY,_pmX).normalize();const fx=_pmZ.z*.075,fz=-_pmZ.x*.075;
+        for(const q of i&1?[[fx,0,fz,.03]]:[[0,.075,0,.03]]){for(const[p,s]of[[_pmX,1],[_pmY,1],[_pmY,-1],[_pmX,-1]]){P[k++]=p.x+q[0]*s;P[k++]=p.y+q[1]*s;P[k++]=p.z+q[2]*s;}
+          for(const[p,s]of[[_pmX,1],[_pmY,1],[_pmY,-1],[_pmX,-1]]){P[k++]=p.x+(q[0]?0:_pmZ.z*q[3])*s;P[k++]=p.y+(q[0]?q[3]:0)*s;P[k++]=p.z-(q[0]?0:_pmZ.x*q[3])*s;}}}}
+    o.geometry.attributes.position.needsUpdate=true;}
+  /* ---- the furrows: twelve strips in one mesh, a black cut and the soil thrown up beside it; the eldest is ploughed under */
+  furMake(){const n=PM.FN*PM.FS,g=new THREE.BufferGeometry(),P=new Float32Array(n*5*3),C=new Float32Array(n*5*3),N=new Float32Array(n*5*3),I=[],K=[0x1c1711,0x060504,0x0c0906,0x3a2d20,0x1f1811].map(h=>new THREE.Color(h).convertSRGBToLinear());
+    for(let s=0;s<PM.FN;s++)for(let i=0;i<PM.FS;i++)for(let k=0;k<5;k++){const o=((s*PM.FS+i)*5+k)*3,v=.62+posHash(s,i*5+k,9)*.85;C[o]=K[k].r*v;C[o+1]=K[k].g*v;C[o+2]=K[k].b*v;N[o+1]=1;P[o+1]=-9;if(i<PM.FS-1&&k<4){const a=(s*PM.FS+i)*5+k,b=a+5;I.push(a,a+1,b,b,a+1,b+1);}}
+    g.setAttribute('position',new THREE.BufferAttribute(P,3));g.setAttribute('color',new THREE.BufferAttribute(C,3));g.setAttribute('normal',new THREE.BufferAttribute(N,3));g.setIndex(I);
+    const o=this.rig.fur=new THREE.Mesh(g,lam({vertexColors:true,side:THREE.DoubleSide}));o.frustumCulled=false;o.userData.lodKeep=true;this.rig.root.add(o);this.fur=[];this.furN=0;this.furOn=null;}
+  furStart(){const f={s:this.furN%PM.FN,pts:[]};this.furN++;this.fur=this.fur.filter(o=>o.s!==f.s);this.fur.push(f);this.furOn=f;this.furLay(f);}
+  furAdd(x,z){const f=this.furOn;if(!f)return;const p=f.pts,l=p[p.length-1];if(l&&Math.hypot(x-l[0],z-l[1])<.80)return;if(p.length>=PM.FS){this.furStart();this.furOn.pts.push([l[0],l[1]]);return this.furAdd(x,z);}p.push([x,z]);this.furLay(f);}
+  furOld(ax,az,bx,bz){this.furStart();for(let i=0;i<PM.FS;i++){const u=i/(PM.FS-1);this.furOn.pts.push([lerp(ax,bx,u)+(posHash(i,ax,3)-.5)*.3,this.homeZ+lerp(az,bz,u)]);}this.furLay(this.furOn);this.furOn=null;}
+  furLay(f){const A=this.rig.fur.geometry.attributes.position,P=A.array,p=f.pts,n=p.length;
+    for(let i=0;i<PM.FS;i++){const q=Math.min(i,n-1);for(let k=0;k<5;k++){const o=((f.s*PM.FS+i)*5+k)*3;if(n<2){P[o]=P[o+2]=0;P[o+1]=-9;continue;}
+      const a=p[Math.max(0,q-1)],b=p[Math.min(n-1,q+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,rx=(b[1]-a[1])/l,rz=-(b[0]-a[0])/l,e=q===0||q===n-1?.35:1,j=posHash(f.s*7+i,k,5),w=([-.66,-.36,.04,.42,.98][k]+(j-.5)*(k===4?.55:k===3?.34:.16))*e,h=[.03,.07,.07,.10+j*j*.30,.03][k]*(k===3?e:1);   // (the soil goes over to his right, off the mouldboard)
+      const x=p[q][0]-rx*w,z=p[q][1]-rz*w;P[o]=x-this.homeX;P[o+1]=heightAt(x,z)+h;P[o+2]=z-this.homeZ;}}
+    A.needsUpdate=true;}
+  inFur(x,z){for(const f of this.fur)for(let i=1;i<f.pts.length;i++){const a=f.pts[i-1],b=f.pts[i],dx=b[0]-a[0],dz=b[1]-a[1],u=clamp(((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1),0,1);if(Math.hypot(x-a[0]-dx*u,z-a[1]-dz*u)<1.0)return [a[0]+dx*u,a[1]+dz*u];}return null;}
+  /* ---- the seed and what comes of it */
+  seedMake(){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(PM.SOW*9),3));const o=this.rig.seed=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xcfc4a3,side:THREE.DoubleSide,fog:false}));o.frustumCulled=false;o.visible=false;o.userData.lodKeep=true;this.rig.root.add(o);this.seed=[];this.hands=[];}
+  sow(){const P=player,a0=Math.atan2(P.x-this.cx,P.z-this.cz),d0=clamp(Math.hypot(P.x-this.cx,P.z-this.cz),3.5,13),h=this.rig.arms[0].p,s=Math.sin(this.facing),c=Math.cos(this.facing),x=this.cx+h[0]*c+h[2]*s,z=this.cz-h[0]*s+h[2]*c,y=heightAt(x,z)+h[1];this.seed=[];
+    for(let i=0;i<PM.SOW;i++){const a=a0+(i/(PM.SOW-1)-.5)*1.15,d=d0+((i*5)%3-1)*1.9+rr3(-.5,.5);this.seed.push({x,y,z,tx:this.cx+Math.sin(a)*d,tz:this.cz+Math.cos(a)*d,t:0,D:.5+i%3*.05});}
+    AudioSys.boneScuttle&&AudioSys.boneScuttle();}
+  sowTick(dt){const P=player,o=this.rig.seed;if(this.seed.length){const A=o.geometry.attributes.position,V=A.array;o.visible=true;let k=0;
+      for(const s of this.seed){s.t+=dt;const u=clamp(s.t/s.D,0,1),x=lerp(s.x,s.tx,u),z=lerp(s.z,s.tz,u),y=lerp(s.y,heightAt(s.tx,s.tz),u)+Math.sin(Math.PI*u)*1.3,w=s.dn?0:.07,sp=s.t*19+k;
+        if(u>=1&&!s.dn){s.dn=true;boneBurst(x,y+.05,z,0xcfc4a3,2,1.2);const f=this.inFur(x,z);if(f&&this.phase<3)this.handUp(f[0],f[1]);}
+        for(let j=0;j<3;j++){V[k++]=x-this.homeX+Math.sin(sp+j*2.1)*w;V[k++]=y+Math.cos(sp*.7+j*2.1)*w;V[k++]=z-this.homeZ+Math.cos(sp+j*2.1)*w;}}
+      A.needsUpdate=true;if(this.seed.every(s=>s.dn)){this.seed=[];o.visible=false;}}
+    for(const h of this.hands){if(!h.on)continue;h.t+=dt;const q=h.t<1?0:Math.min(1,(h.t-1)/.28)*(1-clamp((h.t-5.6)/.5,0,1)),gy=heightAt(h.x,h.z);
+      if(h.t<1&&Math.random()<dt*9)boneBurst(h.x+rr3(-.25,.25),gy+.08,h.z+rr3(-.25,.25),0x4a3a2a,1,.9);if(h.t>=1&&!h.snd){h.snd=true;AudioSys.boneScuttle&&AudioSys.boneScuttle();boneBurst(h.x,gy+.1,h.z,0x4a3a2a,7,2);}
+      h.m.visible=q>0;h.m.position.set(h.x-this.homeX,gy-1.0+q*1.05,h.z-this.homeZ);h.m.rotation.set(-Math.PI/2+.25*Math.sin(h.t*3.1+h.a),0,h.a+.3*Math.sin(h.t*2.3));
+      if(q>.8&&this.live()&&P.state!=='floored'&&!P.iframes()&&Math.hypot(P.x-h.x,P.z-h.z)<.95){P.heldT=G.time+.2;if(!h.bit){h.bit=true;P.takeHit(5,h.x,h.z,false,'bone');}}
+      if(h.t>6.1){h.on=false;h.m.visible=false;}}}
+  handUp(x,z){if(this.hands.some(h=>h.on&&Math.hypot(h.x-x,h.z-z)<1.1))return;let h=this.hands.find(h=>!h.on);if(!h){if(this.hands.length>=PM.HANDS)return;h={m:buMesh('buPalm',this.mats[0])};h.m.scale.setScalar(1.5);h.m.userData.lodKeep=true;this.rig.root.add(h.m);this.hands.push(h);}
+    Object.assign(h,{x,z,t:0,on:true,bit:false,snd:false,a:posHash(x,z,2)*TAU});h.m.visible=false;}
+  /* ---- the usual things a horror answers */
+  spheres(){if(this.hp<=0||this.untouchable)return[];const gy=heightAt(this.cx,this.cz),s=Math.sin(this.facing),c=Math.cos(this.facing),w=(p,r,hd)=>({x:this.cx+p[0]*c+p[2]*s,y:gy+p[1],z:this.cz-p[0]*s+p[2]*c,r,head:hd}),q=this.Q;
+    return[w(this.skullAt||[0,2.2,2],.42,true),w([0,q.hip+Math.cos(q.px)*1.1,Math.sin(q.px)*1.1],.72,false),w([0,q.hip,0],.55,false),w([0,q.hip*.5,0],.42,false)];}
+  reset(){}
+  scatter(){}
+  flash(){this.flashUntil=G.time+.11;for(const m of this.mats)m.emissive.setHex(0xffffff);}
+  go(s){this.state=s;this.t=0;this.hitDone=false;this.sfx=0;this.manHit=false;}
+  open(t,k){this.openT=Math.max(this.openT,t);this.openK=k||1.3;}
+  live(){return G.mode==='play'&&player.state!=='dead'&&!cutSubject(this);}
+  wake(quiet){if(this.state!=='toil')return;this.engaged=true;this.untouchable=false;this.furOn=null;this.go('walk');this.cool=1.3;this.seen={x:player.x,z:player.z};if(!quiet&&!this.metOnce){this.metOnce=true;AudioSys.roar();
+    this.facing=Math.atan2(player.x-this.cx,player.z-this.cz);const s=Math.sin(this.facing),c=Math.cos(this.facing);this.N={x:this.cx-s*3,z:this.cz-c*3};this.S={x:this.cx-s*(3+PM.L),z:this.cz-c*(3+PM.L)};for(const f of this.rig.legs)f.set=false;this.body(0);this.place();   // (the cut to the scene is where he turns to you)
+    cutPloughman(this);}}
+  W(lx,lz){const s=Math.sin(this.facing),c=Math.cos(this.facing);return[this.cx+lx*c+lz*s,this.cz-lx*s+lz*c];}
+  Lc(x,z){const s=Math.sin(this.facing),c=Math.cos(this.facing),dx=x-this.cx,dz=z-this.cz;return[dx*c-dz*s,dx*s+dz*c];}
+  blow(dmg,x,z,down){const P=player;if(!this.live())return;if(down)P.floored(x,z,dmg);else P.takeHit(dmg,x,z,true,'heavy');}
+  stones(){return this.tile?this.tile.tl.stones:[];}
+  takeHit(dmg,poise,fx,fz,kb){
+    dmg=heroDmg(dmg);if(this.hp<=0||this.untouchable)return;
+    if(this.openT>0)dmg*=this.openK;const half=this.maxHp/2,was=this.hp;this.hp-=dmg;if(this.phase===1&&this.hp<=half)this.hp=half;this.flash();
+    const gy=heightAt(this.x,this.z);boneBurst(this.x,gy+this.Q.hip*.9,this.z,this.openT>0?0xcfc4a3:0x6f6753,this.openT>0?9:5,2.2);this.seen.x=player.x;this.seen.z=player.z;this.lost=0;                     // (struck from where he cannot see, he knows where from)
+    if(this.state==='walk')this.cool-=.35;
+    if(this.phase===1&&was>half&&this.hp<=half)this.split();else if(this.hp<=0)this.die();
+  }
+  // from half on
+  split(){this.go('split');this.untouchable=true;this.openT=0;this.furOn=null;AudioSys.sever&&AudioSys.sever();G.hitstop=Math.max(G.hitstop,.16);}
+  /* THE PLOUGH TRAILS. The nose is never farther than the chain, the share never farther than the beam, and neither goes through the wall. */
+  trail(dt){
+    const s=Math.sin(this.facing),c=Math.cos(this.facing),hx=this.cx-s*.1,hz=this.cz-c*.1,N=this.N,S=this.S,ox=S.x,oz=S.z;let dx=hx-N.x,dz=hz-N.z,d=Math.hypot(dx,dz)||.01;
+    if(d>this.C){N.x+=dx*(1-this.C/d);N.z+=dz*(1-this.C/d);}else if(d<1.7){N.x=hx-dx/d*1.7;N.z=hz-dz/d*1.7;}
+    if(this.slew){S.x+=c*this.slew*dt;S.z-=s*this.slew*dt;}                                         // (the mouldboard bites, and it runs out to one side)
+    dx=N.x-S.x;dz=N.z-S.z;d=Math.hypot(dx,dz)||.01;S.x=N.x-dx/d*PM.L;S.z=N.z-dz/d*PM.L;
+    if(this.tile){S.x=clamp(S.x,-TILTH.HX+1,TILTH.HX-1);S.z=clamp(S.z,this.homeZ-TILTH.HZ+1,this.homeZ+TILTH.HZ-1);}
+    if(dt>0)this.sv=lerp(this.sv,Math.hypot(S.x-ox,S.z-oz)/dt,Math.min(1,20*dt));
+  }
+  update(dt){
+    const P=player,r=this.rig;this.t+=dt;this.chillT=Math.max(0,this.chillT-dt);this.cool-=dt;this.openT=Math.max(0,this.openT-dt);this.bang=Math.max(0,(this.bang||0)-dt);
+    const sp=this.chillT>0?.6:1,live=this.live(),t=this.t,two=this.phase===2,[lx,lz]=this.Lc(P.x,P.z),dist=Math.hypot(lx,lz),off=Math.atan2(lx,lz);
+    const sees=two||Math.abs(off)<1.05||(dist<2.4&&Math.abs(off)<1.7);if(sees&&live){this.seen.x=P.x;this.seen.z=P.z;this.lost=0;}else this.lost+=dt;
+    this.behind=!sees&&dist>2.5&&dist<8.2?(this.behind||0)+dt:0;this.near=dist<2.5?(this.near||0)+dt:0;
+    let v=0,T;const turn=(x,z,w)=>{const d=wrapA(Math.atan2(x-this.cx,z-this.cz)-this.facing);this.facing=wrapA(this.facing+clamp(d,-w*dt,w*dt));return d;};
+    const HAUL={hip:1.70,px:1.0,tw:0,rl:0,hx:0,hy:-.30,hz:.52,sp:.15,sy:0,yk:.18,yr:0},STAND={hip:1.93,px:.20,tw:0,rl:0,hx:0,hy:.50,hz:.14,sp:.16,sy:0,az:-.1,el:2.33,gx:-.45,gy:2.75,gz:.85};
+    this.slew=0;T=two?STAND:HAUL;this.rate=6;this.bound=!two;this.lift=0;this.fly=0;this.fHot=false;
+    switch(this.state){
+      case'toil':{                                                     // up the field and down it, since the war
+        if(!this.tile){this.wake(true);break;}
+        const WP=[[7.2,-13],[1.5,-18],[-6.4,-13],[-6.4,13],[0,18],[7.2,13]],w=WP[this.way%6];const d=turn(w[0],this.homeZ+w[1],.62);v=1.75*(1-Math.min(.35,Math.abs(d)*.3));if(Math.hypot(this.cx-w[0],this.cz-this.homeZ-w[1])<1.6)this.way++;
+        const lane=this.way%6===0||this.way%6===3;if(lane&&!this.furOn)this.furStart();if(!lane)this.furOn=null;if(lane)this.furAdd(this.S.x,this.S.z);this.dig=lane?.12:0;break;}
+      case'walk':{
+        if(cutSubject(this)){T=Object.assign({},T,{px:T.px-.12});break;}
+        const g=Math.hypot(this.seen.x-this.cx,this.seen.z-this.cz);let d;
+        if(!two&&this.lost>.4&&(g<3||this.lost>2.6)){this.cast=this.cast||(off>0?1:-1);this.facing=wrapA(this.facing+this.cast*.8*dt*sp);d=1;T.sy=Math.sin(t*2.2)*.5;v=PM.HAUL*.6*sp;}                      // (he has lost you: he comes about, looking)
+        else{this.cast=0;d=turn(this.seen.x,this.seen.z,(two?1.9:.95)*sp);T.sy=clamp(d,-.6,.6);
+          if(two)v=(dist>8?5.4:dist>3.4?PM.WALK:0)*sp*(Math.abs(d)<1.2?1:.25);else v=(g>2.6?PM.HAUL:.5)*sp*(1-Math.min(.5,Math.abs(d)*.35));}
+        this.C=PM.SLACK;this.dig=0;
+        if(live&&this.cool<=0){const R=Math.random(),ag=k=>this.last===k?.3:1,go=s=>{this.last=s;this.go(s);AudioSys.windup();};
+          if(this.near>1.5&&(two||lz<.4)&&R<.6*ag('stamp'))go('stamp');
+          else if(!two){
+            if(dist<5&&(this.last==='yoke'||this.last==='stamp')&&R<.8){this.last='away';const e=Math.sign(this.cz-P.z)||1,q=Math.abs(this.cz-this.homeZ-e*15.5)<7?-e:e;this.row=[this.homeX+clamp(this.cx-this.homeX,-8.5,8.5),this.homeZ+(this.tile?q*15.5:e*8)];this.go('away');}
+            else if(this.behind>.55&&R<ag('swing'))go('swing');
+            else if(sees&&dist<4.1&&Math.abs(lx)<2.4&&lz>0&&R<.95*ag('yoke'))go('yoke');
+            else if(sees&&dist>6.2&&Math.abs(off)<.42&&this.clear()&&R<(this.last==='furrow'?.62:.85))go('furrow');
+            else if(sees&&dist>3.4&&dist<13&&this.fur.length&&R<.9*ag('sow'))go('sow');
+            else if(sees&&dist>4.6&&Math.abs(off)<.42&&this.clear())go('furrow');
+            else{this.cool=.45;this.last=null;}}
+          else if(dist<6.6&&Math.abs(off)<.7&&R<.52*ag('share')+(dist>5?.3:0))go('share');
+          else if(dist<6.0&&R<.95){this.dir=this.dir>0?-1:1;this.twice=this.hp<this.maxHp*.25;go('harrow');}
+          else if(dist>7.5&&this.fur.length&&R<.5*ag('sow'))go('sow');
+          else{this.cool=.3;this.last=null;}}
+        break;}
+      case'away':{                                                     // he leaves you standing, and goes to the end of the row to turn
+        const d=turn(this.row[0],this.row[1],1.5*sp);v=(this.tile?5.2:3.6)*sp*(1-Math.min(.45,Math.abs(d)*.3));T=Object.assign({},HAUL,{px:1.06,hip:1.64});this.C=PM.SLACK+.5;
+        if(t>2.6||Math.hypot(this.row[0]-this.cx,this.row[1]-this.cz)<1.5){this.go('walk');this.cool=.25;this.seen.x=P.x;this.seen.z=P.z;this.lost=0;}break;}
+      case'furrow':{                                                   // the lean; the chain; and then all of it
+        const TL=.95;if(t<TL){this.C=lerp(PM.SLACK,PM.TAUT,sstep(clamp((t-.12)/.6,0,1)));v=t<.72?1.7:0;if(t<.80)turn(P.x,P.z,1.25*sp);T=Object.assign({},HAUL,{hip:1.52,px:1.16,hy:-.12,hz:.60,sp:-.12,yk:.10});this.rate=9;this.fHot=t>.6;
+          if(this.sfx<1&&t>.62){this.sfx=1;this.bang=.4;AudioSys.chainBang();G.camShake=Math.max(G.camShake,.32);G.vibr(35);for(let i=0;i<3;i++)boneBurst(lerp(this.cx,this.N.x,i/2),heightAt(this.cx,this.cz)+1.2,lerp(this.cz,this.N.z,i/2),0x7a6a50,3,1.6);}
+          break;}
+        if(this.sfx<2){this.sfx=2;this.run=0;AudioSys.roar();this.furStart();}
+        const u=t-TL;v=PM.RUN*sp*Math.min(1,.25+u/.32);turn(P.x,P.z,.20);this.run+=v*dt;this.dig=Math.min(.16,u*.5);T=Object.assign({},HAUL,{hip:1.60,px:1.10,hy:-.08,hz:.62,sp:-.18,yk:.06,yr:Math.sin(u*13)*.05});this.rate=10;
+        G.camShake=Math.max(G.camShake,.10);if(this.sv>2){this.furAdd(this.S.x,this.S.z);if(Math.random()<dt*34)boneBurst(this.S.x+rr3(-.5,.5),heightAt(this.S.x,this.S.z)+.25,this.S.z+rr3(-.5,.5),0x4a3a2a,2,2.6);}
+        if((this.rum=(this.rum||0)-dt)<=0){this.rum=.13;AudioSys.soilDrag();}
+        // out of his way is not out of its way: past you, the share slews to the side you went (two and a half metres of it; a third is clear)
+        if(live&&Math.abs(lx)<4.6&&lz<4)this.slew=Math.sign(lx)*5.2*clamp((4-lz)/4,0,1);
+        if(!this.manHit&&Math.abs(lx)<1.25&&lz>-.5&&lz<2.1){this.manHit=true;if(!P.iframes()){this.hitDone=true;this.blow(15,this.cx,this.cz,true);}}                                                                          // his shoulder: and thrown by it, you are out of the share's way
+        if(!this.hitDone&&this.sv>3.5){const a=Math.atan2(this.N.x-this.S.x,this.N.z-this.S.z),px=P.x-this.S.x,pz=P.z-this.S.z,al=px*Math.sin(a)+pz*Math.cos(a),ac=px*Math.cos(a)-pz*Math.sin(a);if(al>-1.4&&al<2.3&&Math.abs(ac)<1.0&&!P.iframes()){this.hitDone=true;this.blow(20,this.S.x,this.S.z,true);}}
+        if(this.caught())break;
+        const[fx,fz]=this.W(0,3.4);if(this.run>30||this.out(fx,fz)){this.go('head');this.open(1.35);}
+        break;}
+      case'head':if(t<.6&&this.caught())break;v=PM.RUN*Math.max(0,1-t/.34)*.7;if(t>.75)v=1.2;this.C=lerp(PM.TAUT,PM.SLACK,clamp(t/1.3,0,1));this.dig=Math.max(0,.16-t*.3);this.furOn=null;T=Object.assign({},HAUL,{px:1.12+Math.sin(t*5.2)*.05,hip:1.62,hy:-.48,hz:.42,sp:.5});   // blown, at the headland, side on
+        if(!this.hitDone&&t<.6&&this.sv>4&&Math.hypot(P.x-this.S.x,P.z-this.S.z)<1.2){this.hitDone=true;this.blow(20,this.S.x,this.S.z,true);}
+        if(t>=1.35){this.go('walk');this.cool=.5;}break;
+      case'snag':{                                                     // the share has stopped, and he has not
+        const q=clamp(t/.32,0,1);this.C=PM.TAUT;T=t<3.35?{hip:lerp(1.5,.60,q*q),px:lerp(.2,-1.42,q),tw:0,rl:.06,hx:0,hy:.12,hz:-.50,sp:-1.15,sy:0,yk:-1.25,yr:.05}:Object.assign({},HAUL,{hip:lerp(.8,1.6,sstep(clamp((t-3.35)/.9,0,1))),px:lerp(.2,1.05,clamp((t-3.35)/.7,0,1))});this.rate=t<3.35?16:7;this.fly=t<3.2?Math.min(1,t/.3):0;
+        if(t<.30)v=-5.2*(1-t/.30);if(!this.hitDone&&t>=.30){this.hitDone=true;AudioSys.slam();AudioSys.bodyfall();G.camShake=Math.max(G.camShake,.8);G.vibr([80,30,120]);const[bx,bz]=this.W(0,-1.2);boneBurst(bx,heightAt(bx,bz)+.2,bz,0x4a3a2a,22,3);paintScar(bx,bz,this.facing,1.6,2.8,true);}
+        if(t>=4.4){this.go('walk');this.cool=.5;}break;}
+      case'swing':{                                                    // a step, a look over the shoulder, and it comes round behind him
+        const WD=.85,SW=.62;if(t<WD){if(this.sfx<1){this.sfx=1;this.dir=lx>=0?-1:1;this.pa=null;}v=t<.4?2.4:0;T=Object.assign({},HAUL,{hip:1.55,px:.86,tw:-this.dir*.5,sy:-this.dir*.95,yr:this.dir*.10});this.rate=8;this.fHot=t>.52;this.C=3.4;break;}
+        if(!this.pa){const a=Math.atan2(this.S.x-this.cx,this.S.z-this.cz);this.pa={a,f:this.facing,w:0};AudioSys.heavySwing(null,'bone');AudioSys.chainBang();}
+        const p=this.pa,q=clamp((t-WD)/SW,0,1),e=q<.5?2*q*q:1-2*(1-q)*(1-q),old=p.a+p.w;p.w=this.dir*e*4.3;const now=p.a+p.w;this.facing=wrapA(p.f+this.dir*e*1.5);T=Object.assign({},HAUL,{hip:1.6,px:.74,tw:this.dir*(.65*q),sy:this.dir*.3,yr:-this.dir*.16});this.rate=12;
+        this.N.x=this.cx+Math.sin(now-this.dir*.10)*3.0;this.N.z=this.cz+Math.cos(now-this.dir*.10)*3.0;this.S.x=this.N.x+Math.sin(now-this.dir*.35)*PM.L;this.S.z=this.N.z+Math.cos(now-this.dir*.35)*PM.L;this.swung=true;if(this.tile)for(const q of[this.N,this.S]){q.x=clamp(q.x,-TILTH.HX+1,TILTH.HX-1);q.z=clamp(q.z,this.homeZ-TILTH.HZ+1,this.homeZ+TILTH.HZ-1);}
+        {const b=wrapA(Math.atan2(P.x-this.cx,P.z-this.cz)-old+this.dir*.2),sw=wrapA(now-old);if(!this.hitDone&&dist>2.7&&dist<7.3&&Math.abs(sw)>1e-4&&(this.dir>0?b>-.06&&b<sw+.16:b<.06&&b>sw-.16)){this.hitDone=true;this.blow(20,this.S.x,this.S.z,true);}}
+        if(Math.random()<dt*40)boneBurst(this.S.x,heightAt(this.S.x,this.S.z)+.15,this.S.z,0x4a3a2a,2,2);
+        if(q>=1){this.go('after');this.after=1.15;this.open(1.15);}break;}
+      case'yoke':{const U=.70;T=t<.46?{hip:1.95,px:-.05,tw:0,rl:0,hx:0,hy:.42,hz:.22,sp:.25,sy:0,yk:-.25,yr:0}:t<1.35?{hip:1.02,px:1.62,tw:0,rl:0,hx:0,hy:.18,hz:.55,sp:.2,sy:0,yk:1.25,yr:0}:HAUL;this.rate=t<.46?9:t<.8?22:5;this.fHot=t>.36&&t<U;if(t<.40)turn(P.x,P.z,1.5*sp);else if(t<U)v=2.2;
+        if(this.sfx<1&&t>.5){this.sfx=1;AudioSys.heavySwing(null,'bone');}
+        if(!this.hitDone&&t>=U){this.hitDone=true;const[x,z]=this.W(0,1.9);AudioSys.slam();AudioSys.woodKnock();G.camShake=Math.max(G.camShake,.6);G.vibr([50,20,70]);shockRing(x,z,0x8a7a5a,2.4,.35);for(let i=-2;i<3;i++){const[a,b]=this.W(i*.8,1.9);boneBurst(a,heightAt(a,b)+.15,b,0x4a3a2a,3,2);}
+          if(Math.abs(lx)<2.2&&lz>.1&&lz<3.5)this.blow(15,this.cx,this.cz,true);this.open(1.05);}
+        if(t>=1.95){this.go('walk');this.cool=.35;}break;}
+      case'stamp':{const U=.74;T=Object.assign({},T,{hip:T.hip-.12,rl:t<U?-.14:.10});this.lift=t<U?sstep(clamp(t/.4,0,1)):0;this.fHot=t>.40&&t<U;this.rate=10;
+        if(!this.hitDone&&t>=U){this.hitDone=true;AudioSys.slam();G.camShake=Math.max(G.camShake,.5);G.vibr(50);shockRing(this.cx,this.cz,0x8a7a5a,2.9,.35);boneBurst(this.cx,heightAt(this.cx,this.cz)+.1,this.cz,0x4a3a2a,12,2.4);if(dist<2.6)this.blow(10,this.cx,this.cz,true);}
+        if(t>=1.5){this.go('walk');this.cool=.4;this.near=0;}break;}
+      case'sow':{const U=.70;if(t<.6)turn(P.x,P.z,.8*sp);v=two?0:.5;T=Object.assign({},T,{px:T.px-(t<U?.10:-.06),tw:t<U?.35:-.45,sy:0});this.rate=8;this.sowA=t<.42?1:t<U?2:t<1.05?3:0;
+        if(!this.hitDone&&t>=U){this.hitDone=true;this.sow();this.open(.9);}if(t>=1.6){this.sowA=0;this.go('walk');this.cool=.5;}break;}
+      case'split':this.splitting(dt,t);T=t<.7?Object.assign({},HAUL,{px:1.25,hip:1.5}):Object.assign({},STAND,{px:lerp(1.1,.05,sstep(clamp((t-.7)/1.5,0,1))),hy:lerp(-.3,.5,sstep(clamp((t-.9)/1.2,0,1))),hz:.2,sp:.3});this.rate=5;this.bound=t<.55;break;
+      case'share':{                                                    // over the top, and into the ground to the mouldboard
+        const U=1.25,q=clamp((t-.95)/.30,0,1),out=t>2.95;this.rate=t<U+.05?14:9;if(t<.86)turn(P.x,P.z,1.7*sp);this.fHot=t>.92&&t<U;
+        if(t<.95)T={hip:1.88,px:-.20,tw:-.15,rl:0,hx:0,hy:.46,hz:.22,sp:.35,sy:0,az:0,el:2.80,gx:-.12,gy:3.75,gz:.10};
+        else if(!out){const k=t>U?Math.max(0,Math.sin((t-U)*7.4))*.10:0;T={hip:1.46,px:.86-k,tw:.05,rl:0,hx:0,hy:.12,hz:.55,sp:.55,sy:0,az:0,el:-.03+k*.35,gx:-.05,gy:1.24+k*.5,gz:1.55};}
+        this.arc=t>=.95&&t<U+.1?{az:0,el:lerp(2.80,-.03,Math.pow(q,2.1)),gx:-.05,gy:lerp(3.75,1.24,q*q),gz:lerp(.10,1.55,q)}:null;
+        if(this.sfx<1&&t>1.0){this.sfx=1;AudioSys.heavySwing(null,'bone');}
+        if(!this.hitDone&&t>=U){this.hitDone=true;const[x,z]=this.W(0,4.0);AudioSys.quake();AudioSys.slam();G.camShake=Math.max(G.camShake,1);G.hitstop=Math.max(G.hitstop,.08);G.vibr([90,30,140]);shockRing(x,z,0x8a7a5a,3.4,.4);for(let i=0;i<9;i++){const[a,b]=this.W(rr3(-.7,.7),1.9+i*.45);boneBurst(a,heightAt(a,b)+.2,b,0x4a3a2a,4,3.4);}
+          paintScar(x,z,this.facing,1.5,4.4,true);if(Math.abs(lx)<1.15&&lz>1.4&&lz<6.4)this.blow(30,this.cx,this.cz,true);this.open(1.8,1.5);}
+        if(this.sfx===1&&t>2.2){this.sfx=2;AudioSys.chainBang();AudioSys.soilDrag();}
+        if(out&&this.sfx<3){this.sfx=3;const[x,z]=this.W(0,3.2);boneBurst(x,heightAt(x,z)+.2,z,0x4a3a2a,14,3);AudioSys.soilDrag();}
+        if(t>=3.6){this.go('walk');this.cool=.35;}break;}
+      case'harrow':{const WD=this.sfx>=10?.42:.82,SW=.50,D=this.dir,B=2.15;if(t<WD-.12)turn(P.x,P.z,1.6*sp);const q=clamp((t-WD)/SW,0,1),e=q<.5?2*q*q:1-2*(1-q)*(1-q),az=D*lerp(B,-B*.92,e);this.rate=t<WD?9:12;this.fHot=t>WD-.33&&t<WD+.1;if(t>WD-.3&&t<WD+.3)v=1.6;
+        T={hip:1.72,px:.42,tw:az*.42,rl:-D*.06,hx:0,hy:.40,hz:.30,sp:.30,sy:-az*.2,az,el:-.02,gx:Math.sin(az)*.62-.05,gy:1.62,gz:.35+Math.cos(az)*.62};this.arc=t>=WD&&q<1?{az,el:-.02,gx:T.gx,gy:1.62,gz:T.gz}:null;
+        if((this.sfx%10)<1&&t>WD+.05){this.sfx++;AudioSys.heavySwing(null,'bone');}
+        if(q>0&&q<1){const old=this.oaz===undefined?az:this.oaz,b=wrapA(off-old),sw=wrapA(az-old);if(!this.hitDone&&dist>1.5&&dist<5.9&&Math.abs(sw)>1e-4&&(sw>0?b>-.05&&b<sw+.12:b<.05&&b>sw-.12)){this.hitDone=true;this.blow(15,this.cx,this.cz,false);}
+          for(const st of this.stones())if(!st.down){const[a,c]=this.Lc(st.x,st.z),R=Math.hypot(a,c),bs=wrapA(Math.atan2(a,c)-old);if(R>1.6&&R<5.4&&(sw>0?bs>0&&bs<sw:bs<0&&bs>sw)){this.stoneOut(st,this.facing+az-D*1.4);AudioSys.clang('metal');G.hitstop=Math.max(G.hitstop,.12);G.camShake=Math.max(G.camShake,.7);this.jar=az;this.oaz=undefined;this.go('jar');this.open(1.7,1.5);break;}}
+          if(this.state==='harrow')this.oaz=az;}
+        if(this.state==='harrow'&&q>=1){this.oaz=undefined;if(this.twice){this.twice=false;this.dir=-D;const s=10;this.go('harrow');this.sfx=s;}else{this.go('after');this.after=.95;this.open(.95);this.hold=T;}}
+        break;}
+      case'jar':T={hip:1.66,px:.35,tw:this.jar*.42+Math.sin(t*34)*.10*Math.max(0,1-t*1.4),rl:.08,hx:0,hy:.30,hz:.30,sp:.55,sy:0,az:this.jar+Math.sin(t*38)*.05*Math.max(0,1-t*1.4),el:-.02,gx:Math.sin(this.jar)*.62-.05,gy:1.55,gz:.35+Math.cos(this.jar)*.62};this.rate=12;if(t>=1.7){this.go('walk');this.cool=.4;}break;   // it rings right up both his arms
+      case'after':if(two&&this.hold&&t<.6)T=this.hold;else if(!two)T=Object.assign({},HAUL,{hip:1.62,px:1.08});this.C=PM.SLACK;if(t>=this.after){this.hold=null;this.go('walk');this.cool=.3+Math.random()*.4;}break;
+      case'dead':{const q=clamp(t/.55,0,1),k=clamp((t-.55)/.5,0,1);T={hip:lerp(1.1,.42,k),px:lerp(.4,1.50,k*k),tw:.1,rl:.05,hx:0,hy:-.02,hz:.52,sp:lerp(.3,1.1,k),sy:.3,az:-1.0,el:0,gx:-1.6,gy:1.25,gz:1.0};this.rate=q<1?7:12;
+        if(!this.hitDone&&t>1.0){this.hitDone=true;AudioSys.quake();AudioSys.bodyfall();AudioSys.slam();G.camShake=Math.max(G.camShake,.9);const[x,z]=this.W(0,1.4);boneBurst(x,heightAt(x,z)+.2,z,0x4a3a2a,30,3.2);paintScar(x,z,this.facing,2.2,3.6,true);}
+        break;}
+    }
+    // where that takes him, and never through the wall
+    this.v=v;const s=Math.sin(this.facing),c=Math.cos(this.facing);this.vx=s*v;this.vz=c*v;this.cx+=this.vx*dt;this.cz+=this.vz*dt;
+    if(this.tile){const mx=TILTH.HX-2.4,mz=TILTH.HZ-2.8;this.cx=clamp(this.cx,-mx,mx);this.cz=clamp(this.cz,this.homeZ-mz,this.homeZ+mz);}
+    if(this.phase===1){if(this.swung)this.swung=false;else this.trail(dt);}
+    const Q=this.Q,k=Math.min(1,this.rate*dt);for(const n in T)if(Q[n]!==undefined&&!(this.arc&&this.arc[n]!==undefined))Q[n]+=(T[n]-Q[n])*k;if(this.arc){Object.assign(Q,this.arc);this.arc=null;}
+    this.sowTick(dt);this.body(dt);this.place();
+    // he is a wall while he stands
+    if(this.state!=='furrow'&&this.state!=='dead'&&this.state!=='snag'&&P.state!=='roll'&&P.state!=='dead'&&P.state!=='falling'&&this.engaged&&!CUT.on){const dx=P.x-this.cx,dz=P.z-this.cz,d=Math.hypot(dx,dz)||.01;if(d<.85){P.x=this.cx+dx/d*.85;P.z=this.cz+dz/d*.85;}}
+    if(G.time>=this.flashUntil){const h=this.chillT>0?0x0d3542:this.openT>0?0x050301:0x000000;this.mats[0].emissive.setHex(h);}r.eyes.visible=this.fHot;
+  }
+  out(x,z){return this.tile?Math.abs(x)>TILTH.HX-1.2||Math.abs(z-this.homeZ)>TILTH.HZ-1.4:Math.hypot(x-this.homeX,z-this.homeZ)>13;}
+  caught(){if(this.sv>2.5)for(const st of this.stones())if(!st.down&&Math.hypot(this.S.x-st.x,this.S.z-st.z)<PM.R){this.snag(st);return true;}return false;}
+  // he will not start on a stone he can see: the next six metres are clear. What comes after is yours to arrange
+  clear(){for(const st of this.stones())if(!st.down){const[a,b]=this.Lc(st.x,st.z);if(b>0&&b<5&&Math.abs(a)<1.7)return false;}return true;}
+  snag(st){
+    this.go('snag');this.open(3.4,2);this.furOn=null;this.dig=0;this.stoneOut(st,this.facing);AudioSys.clang('stone');AudioSys.chainBang();AudioSys.quake();G.hitstop=Math.max(G.hitstop,.16);G.camShake=Math.max(G.camShake,1);sparkBurst(st.x,st.y+.6,st.z,16);
+    if(!this.told){this.told=true;bannerShow('THE SHARE CATCHES','');}
+  }
+  stoneOut(st,a){if(st.down)return;st.down=.001;st.a=a;const i=obstacles.indexOf(st.obs);if(i>=0)obstacles.splice(i,1);boneBurst(st.x,st.y+.4,st.z,0x6d6f68,14,3);boneBurst(st.x,st.y+.2,st.z,0x4a3a2a,16,3);}
+  /* AT HALF. The beam goes at the middle and falls either side of him; the blinkers drop as he looks up; and he draws the plough in by its chain */
+  splitting(dt,t){const r=this.rig;
+    if(this.sfx<1&&t>=.55){this.sfx=1;AudioSys.woodFall();AudioSys.clang('metal');G.camShake=Math.max(G.camShake,.8);G.vibr([60,30,100]);bannerShow('THE YOKE SPLITS','he stands up');AudioSys.bossMusic(2);
+      r.man.updateMatrix();r.yoke.updateMatrix();_pmM.multiplyMatrices(r.man.matrix,r.yoke.matrix);this.fall=[];
+      for(const[o,sd]of[[r.yL,1],[r.yR,-1]]){r.root.add(o);_pmM.decompose(o.position,o.quaternion,o.scale);o.userData.lodKeep=true;const s=Math.sin(this.facing),c=Math.cos(this.facing);this.fall.push({o,vx:c*sd*1.5,vz:-s*sd*1.5,vy:.8,w:-sd*2.4,sd});}
+      boneBurst(this.cx,heightAt(this.cx,this.cz)+2.7,this.cz,0x5b452e,18,3);}
+    if(this.sfx<2&&t>=1.35){this.sfx=2;r.blind.visible=false;AudioSys.woodKnock();const[x,z]=this.W(0,.8);boneBurst(x,heightAt(x,z)+3.6,z,0x35261b,6,1.4);AudioSys.roar();G.camShake=Math.max(G.camShake,.4);}
+    if(t>1.5&&this.phase===1){this.C=Math.max(1.3,this.C-dt*3.2);if(this.sfx<3){this.sfx=3;AudioSys.chainBang();}}
+    if(t>=2.35&&this.phase===1){this.phase=2;r.man.add(r.plough);r.shade2.visible=false;const Q=this.Q;Q.az=0;Q.el=.05;Q.gx=-.1;Q.gy=1.4;Q.gz=.9;AudioSys.heavySwing(null,'bone');
+      // (it comes up from behind him: he has turned to it with the chain in his hands)
+      Q.az=Math.PI*.92;}
+    if(t>=3.1){this.untouchable=false;this.go('walk');this.cool=.5;this.markUp=3.9;}}
+  // the pose the numbers make: trunk, neck, skull, yoke, arms, legs, and the plough
+  body(dt){
+    const r=this.rig,Q=this.Q,br=Math.sin(G.time*1.9)*.02,hy=Q.hip+(this.bob||0);
+    r.man.position.set(this.cx-this.homeX,heightAt(this.cx,this.cz),this.cz-this.homeZ);r.man.rotation.y=this.facing;
+    r.hipM.position.set(0,hy,0);r.hipM.rotation.set(Q.px*.28,Q.tw*.4,Q.rl);r.trunk.position.set(0,hy,0);r.trunk.rotation.set(Q.px+br,Q.tw,Q.rl);r.trunk.updateMatrix();const M=r.trunk.matrix;
+    _pmA.set(0,1.80,.16).applyMatrix4(M);const st=Math.sin(Q.tw),ct=Math.cos(Q.tw),sx=_pmA.x+Q.hx*ct+Q.hz*st,sy=_pmA.y+Q.hy,sz=_pmA.z-Q.hx*st+Q.hz*ct;this.skullAt=[sx,sy,sz];
+    _pmD.set(sx-_pmA.x,sy-_pmA.y-.10,sz-_pmA.z);const nl=_pmD.length()||.1;r.neck.position.copy(_pmA);r.neck.quaternion.setFromUnitVectors(_luZ,_pmD.multiplyScalar(1/nl));r.neck.scale.z=nl;
+    r.skull.position.set(sx,sy,sz);r.skull.rotation.set(Q.sp,Q.sy+Q.tw*.5,Q.rl);
+    r.yoke.visible=this.phase===1&&!this.fall;_pmB.set(0,1.70,-.07).applyMatrix4(M);r.yoke.position.copy(_pmB);r.yoke.rotation.set(Q.yk,Q.tw,Q.rl+Q.yr);r.yoke.updateMatrix();
+    if(this.fall)for(const f of this.fall){if(f.done)continue;f.vy-=11*dt;f.o.position.x+=f.vx*dt;f.o.position.z+=f.vz*dt;f.o.position.y+=f.vy*dt;f.o.rotateZ(f.w*dt);const g=heightAt(f.o.position.x+this.homeX,f.o.position.z+this.homeZ)+.18;if(f.o.position.y<g){f.o.position.y=g;f.done=true;f.o.rotation.set(1.45,f.o.rotation.y,0);AudioSys.woodFall();boneBurst(f.o.position.x+this.homeX,g,f.o.position.z+this.homeZ,0x4a3a2a,6,1.6);}}
+    // the plough in his hands, or behind him on the ground
+    if(this.phase>=2){const ce=Math.cos(Q.el),se=Math.sin(Q.el),sa=Math.sin(Q.az),ca=Math.cos(Q.az);_pmZ.set(-sa*ce,-se,-ca*ce);_pmY.set(-sa*se,ce,-ca*se);_pmX.crossVectors(_pmY,_pmZ);_pmM.makeBasis(_pmX,_pmY,_pmZ);r.plough.quaternion.setFromRotationMatrix(_pmM);
+      _pmA.copy(PM_GRIP).applyQuaternion(r.plough.quaternion);r.plough.position.set(Q.gx-_pmA.x,Q.gy-_pmA.y,Q.gz-_pmA.z);r.plough.updateMatrix();}
+    else{const N=this.N,S=this.S,a=Math.atan2(N.x-S.x,N.z-S.z),j=Math.min(1,this.sv/8);r.plough.position.set(S.x-this.homeX,heightAt(S.x,S.z)-this.dig+Math.abs(Math.sin(G.time*23))*.06*j,S.z-this.homeZ);r.plough.rotation.set(Math.sin(G.time*17)*.03*j-(this.state==='snag'?Math.max(0,.55-this.t*1.6):0),a,Math.sin(G.time*13)*.05*j);r.shade2.position.set(0,.09+this.dig,0);}
+    // the lens is let see: the plough is not drawn while the eye is on its beam
+    if(this.phase===1){const c=camera.position,N=this.N,S=this.S,ax=N.x-S.x,az=N.z-S.z,u=clamp(((c.x-S.x)*ax+(c.z-S.z)*az)/(ax*ax+az*az||1),-.8,1.1);r.plough.visible=CUT.on||Math.hypot(c.x-S.x-ax*u,c.z-S.z-az*u)>1.25||c.y-heightAt(S.x,S.z)>3.4;}else r.plough.visible=true;
+    this.arms(dt);this.legs(dt);this.chainLay();r.shade.position.set(0,.07,Math.sin(Q.px)*.6);
+  }
+  arms(dt){const r=this.rig,Q=this.Q,M=r.trunk.matrix;
+    for(const a of r.arms){const sd=a.sd;_pmA.set(sd*.62,1.52,.02).applyMatrix4(M);let rt=60;const free=this.state==='sow'&&this.sowA&&sd>0;
+      if(free){rt=15;const w=this.sowA;_pmB.set(w===1?.78:w===2?1.15:.35,w===1?Q.hip+.18:w===2?Q.hip+.95:Q.hip+.75,w===1?.30:w===2?-.35:1.75+Math.sin(Q.px)*.5);}
+      else if(this.bound){if(this.state==='sow'&&sd>0)rt=10;_pmB.set(sd*.92,-.02,.12).applyMatrix4(r.yoke.matrix);}
+      else if(this.phase>=2){rt=this.state==='sow'&&sd>0?12:60;_pmB.copy(sd<0?PM_GRIP:PM_HOLD).applyMatrix4(r.plough.matrix);
+        if(sd>0)for(let z=2.6;z<3.0&&_pmB.distanceTo(_pmA)>PM.UA+PM.FA-.06;z+=.15)_pmB.copy(PM_HOLD).setZ(z).applyMatrix4(r.plough.matrix);}                              // (the left hand slides along the beam when it is carried out of reach)
+      else{rt=5;_pmB.set(sd*.8,Q.hip+.2,.5);}                                                                       // (between the yoke and the plough: they hang, and learn it)
+      const p=a.p,k=dt>0?Math.min(1,rt*dt):1;p[0]+=(_pmB.x-p[0])*k;p[1]+=(_pmB.y-p[1])*k;p[2]+=(_pmB.z-p[2])*k;
+      const U=PM.UA,F=PM.FA,ax=_pmA.x,ay=_pmA.y,az=_pmA.z;let dx=p[0]-ax,dy=p[1]-ay,dz=p[2]-az;const d0=Math.hypot(dx,dy,dz)||.01,D=clamp(d0,.30,U+F-.02);dx/=d0;dy/=d0;dz/=d0;const m=(U*U-F*F+D*D)/(2*D),h=Math.sqrt(Math.max(0,U*U-m*m));
+      let vx=sd*.75,vy=-1,vz=this.bound?.35:-.25;const dt2=vx*dx+vy*dy+vz*dz;vx-=dx*dt2;vy-=dy*dt2;vz-=dz*dt2;const vl=Math.hypot(vx,vy,vz)||1;
+      const ex=ax+dx*m+vx/vl*h,ey=ay+dy*m+vy/vl*h,ez=az+dz*m+vz/vl*h;a.u.position.set(ax,ay,az);a.u.quaternion.setFromUnitVectors(_luZ,_pmD.set(ex-ax,ey-ay,ez-az).normalize());
+      a.f.position.set(ex,ey,ez);a.f.quaternion.setFromUnitVectors(_luZ,_pmD.set(ax+dx*D-ex,ay+dy*D-ey,az+dz*D-ez).normalize());}}
+  /* THE LEGS. A foot is a place in the world. Step length and time go by his speed (see the figures above); a foot comes down a little ahead of
+     the hip and is left well behind it when he hauls, evenly when he stands. A stone in the way is stepped ON. */
+  legs(dt){
+    const Q=this.Q,s=Math.sin(this.facing),c=Math.cos(this.facing),v=Math.hypot(this.vx||0,this.vz||0),SL=clamp(.35+.24*v,.45,2.5),ST=clamp(SL/Math.max(v,.5),.2,.62),fl=ST*.84,share=this.phase>=2?.46:.24,gy=heightAt(this.cx,this.cz);
+    this.stepT+=dt;let go=-1;if(this.stepT>=ST){const o=this.rig.legs.map(f=>Math.hypot(f.x-this.cx-c*f.sd*.30,f.z-this.cz+s*f.sd*.30));if(v>.25||Math.max(o[0],o[1])>.62){this.stepT=0;this.foot^=1;go=this.foot;}else this.stepT=ST;}
+    let k=0;this.bob=0;
+    for(const f of this.rig.legs){const hx=this.cx+c*f.sd*.30,hz=this.cz-s*f.sd*.30;if(!f.set){f.set=true;f.x=hx+s*f.sd*.25;f.z=hz+c*f.sd*.25;f.u=1;f.y=0;}
+      if(go===k&&f.u>=1&&!this.lift&&!this.fly){f.u=0;f.ax=f.x;f.az=f.z;f.ay=f.y;}
+      if(f.u<1){const left=(1-f.u)*fl,tc=ST*1.2,ah=v*(left+tc*share)*Math.sign(this.v||1)+(v<.25?f.sd*.22:0),bx=hx+s*ah,bz=hz+c*ah;let by=0;for(const o of this.stones())if(!o.down&&Math.hypot(bx-o.x,bz-o.z)<.95)by=.78;
+        f.u=Math.min(1,f.u+dt/fl);const q=f.u*f.u*(3-2*f.u);f.x=lerp(f.ax,bx,q);f.z=lerp(f.az,bz,q);f.y=lerp(f.ay,by,q)+Math.sin(Math.PI*f.u)*(.16+Math.min(.42,v*.04)+(by||f.ay?.3:0));
+        if(f.u>=1){f.y=by;if(this.engaged||Math.hypot(player.x-f.x,player.z-f.z)<26){AudioSys.step(v>4?1:.8,'grass');if(v>4||this.phase>=2){G.camShake=Math.max(G.camShake,.09);}if(Math.random()<.7)boneBurst(f.x,heightAt(f.x,f.z)+.06+by,f.z,0x4a3a2a,v>4?4:2,v>4?2:1);}}}
+      let wx=f.x-this.cx,wz=f.z-this.cz,lx=wx*c-wz*s,lz=wx*s+wz*c,ly=f.y+heightAt(f.x,f.z)-gy;if(this.lift&&f.sd<0){ly+=this.lift*1.05;lz=lerp(lz,.55,this.lift);lx=lerp(lx,-.35,this.lift);}
+      if(this.fly){const g=this.fly;lx=lerp(lx,f.sd*.42,g);ly=lerp(ly,1.55+Math.sin(this.t*7+k*2.6)*.28*Math.max(.25,1-this.t*.3),g);lz=lerp(lz,.95+Math.cos(this.t*6+k*2.1)*.2,g);}
+      const px=f.sd*.27,py=Q.hip-.04,pz=0;let dx=lx-px,dy=ly+.02-py,dz=lz-pz,d=Math.hypot(dx,dy,dz)||1;const mx=PM.TH+PM.SH-.07;if(d>mx){const e=mx/d;dx*=e;dy*=e;dz*=e;d=mx;}
+      const a=clamp((PM.TH*PM.TH-PM.SH*PM.SH+d*d)/(2*d),-1,1),h=Math.sqrt(Math.max(0,PM.TH*PM.TH-a*a)),ux=dx/d,uy=dy/d,uz=dz/d;let kx=-uz*ux,ky=-uz*uy,kz=1-uz*uz;const kl=Math.hypot(kx,ky,kz)||1;kx/=kl;ky/=kl;kz/=kl;
+      const nx=px+ux*a+kx*h,ny=py+uy*a+ky*h,nz=pz+uz*a+kz*h;f.th.position.set(px,py,pz);f.th.quaternion.setFromUnitVectors(_luD,_pmD.set(nx-px,ny-py,nz-pz).normalize());f.sh.position.set(nx,ny,nz);f.sh.quaternion.setFromUnitVectors(_luD,_pmD.set(px+dx-nx,py+dy-ny,pz+dz-nz).normalize());f.kn=Math.acos(clamp(-(ux*0+((nx-px)*(px+dx-nx)+(ny-py)*(py+dy-ny)+(nz-pz)*(pz+dz-nz))),-1,1));k++;}
+  }
+  // the body the blade finds: over his feet, or where he lies
+  place(){const Q=this.Q,z=this.state==='snag'&&this.t>.15?-1.0:Math.sin(Q.px)*.45,[x,y]=this.W(0,z);this.x=x;this.z=y;this.radius=this.state==='snag'?1.25:.95;}
+  die(){
+    if(this.state==='dead')return;this.hp=0;this.go('dead');this.phase=3;this.untouchable=true;this.engaged=false;for(const h of this.hands)h.t=Math.max(h.t,5.6);
+    shedMarrow(this,this.marrow);G.kills=(G.kills||0)+1;AudioSys.bossMusic(0);AudioSys.roar();G.camShake=Math.max(G.camShake,.7);G.hitstop=Math.max(G.hitstop,.25);
+    const gift=!!this.tile&&!RL.on.share;setTimeout(()=>{if(G.mode==='play')bannerShow('THE FIELD LIES FALLOW','what he sowed stays down');},1300);
+    if(gift)setTimeout(()=>{if(G.mode==='play'&&!RL.on.share){relicTake('share');toast('you carry the broken share');}},4300);
+    const[a,b]=this.W(2.4,.5),[c,d]=this.W(-2.4,.5);spawnElemDrop(a,b,'health');spawnElemDrop(c,d,'health');
+  }
+}
+function onFurrow(x,z){const t=PATH.tilth,e=t.guardE;return !!e&&!!e.fur&&!t.dead&&Math.abs(z-t.zc)<TILTH.HZ&&!!e.inFur(x,z);}   // (asked by `onStone`: turned soil takes no print and no snow)
+/* the field's own clock: its two gates, and a stone torn out of the ground */
+function tilthTick(t,dt){
+  const Y=t.tl,shut=PATH.arena&&PATH.arena.t===t?1:0,was=Y.shut;Y.shut+=clamp(shut-Y.shut,-dt*.9,dt*2.2);if(shut&&was<1&&Y.shut>=1){AudioSys.woodFall();AudioSys.clang('metal');G.camShake=Math.max(G.camShake,.25);}
+  for(const g of Y.gates)g.rotation.y=g.userData.sd*(1-sstep(Y.shut))*1.85;
+  for(const s of Y.stones)if(s.down>0&&s.down<1){s.down=Math.min(1,s.down+dt*1.5);const q=s.down,x=Math.sin(s.a)*q*1.7,z=Math.cos(s.a)*q*1.7;s.g.position.set(s.lx+x,s.gy+Math.sin(Math.PI*q)*.7-.12*q,s.lz+z);s.g.quaternion.setFromAxisAngle(_luV.set(Math.cos(s.a),0,-Math.sin(s.a)),q*1.9);if(q>=1){AudioSys.bodyfall();boneBurst(s.x+x,s.gy+.2,s.z+z,0x4a3a2a,8,2);}}
+}
+function cutPloughman(e){
+  cutPlay(e,[
+    {d:1.8,at:cutOrbitOn(()=>({x:e.S.x,z:e.S.z}),{a0:1.35,a1:1.15,r0:4.6,r1:4.2,y0:.45,y1:.6,l0:.7,l1:.9,e:'out'}),fx:()=>AudioSys.soilDrag()},           // the share, and what it has turned up
+    {d:1.8,at:cutOrbit({a0:1.2,a1:.95,r0:9.5,r1:8.2,y0:1.0,y1:1.6,l0:1.3,l1:1.9}),fx:()=>AudioSys.chainBang()},                                           // along the chain to the man
+    {d:1.5,at:cutOrbit({a0:.30,a1:.12,r0:5.4,r1:4.0,y0:1.5,y1:1.7,l0:2.3,l1:2.35,e:'in'}),fx:()=>{G.camShake=Math.max(G.camShake,.25);}},                 // the skull between its blinkers
+    {d:2.7,epithet:1,title:1,at:cutOrbit({a0:.42,a1:.30,r0:11.5,r1:12.5,y0:1.5,y1:1.4,l0:1.9,l1:1.8,e:'out'})},
+  ],'THE PLOUGHMAN','he sows what the war left',()=>AudioSys.bossMusic(1));
+}
+/* ---- end of THE PLOUGHMAN ---- */
 
 /* ======================= THE SHADE =======================
    Now and then something walks the path behind you with your own shape
@@ -25858,6 +26250,7 @@ const RELICS=[
   {k:'tithe',name:"the reaper's tithe",t:'every twelfth kill calls his mark down on you',base:320,px:['..iiiii..','.iiiiiii.','.iddiddi.','.iddiddi.','.iiidiii.','..iiiii..','..idiid..','..iiiii..','.........']},
   {k:'vigil',name:'the long vigil',t:'five seconds without a blow given or taken, and the next strikes double',base:300,px:['.........','..iiiii..','.i.....i.','i..ooo..i','i.ooeoo.i','i..ooo..i','.i.....i.','..iiiii..','.........']},
   {k:'fifth',name:'the fifth man',t:'nothing throws you off your feet; your roll is a tenth shorter',base:0,given:true,px:['.........','.ddddddd.','.doooood.','.dodododd','.doooood.','.ddddddd.','.o.o.o.o.','.o.o.o.o.','.........']},   // (never sold: see THE LONG BURIAL)
+  {k:'share',name:'the broken share',t:'a full charge opens the ground five metres before you, and wounds what stands on it',base:0,given:true,px:['.......dd','......dd.','.ooo.dd..','ooooodd..','oooood...','.iooood..','..iiooo..','....iioo.','......ii.']},   // (never sold: see THE PLOUGHMAN)
   {k:'wick',name:'the lit wick',t:'an element stays on your weapon half as long again, and every kill feeds it a second',base:260,px:['......i..','.....ii..','....ii.i.','...i..ii.','..e..i...','.eg.e....','.egge....','..ee.....','.........']}];
 const RELIC_COL={o:'#cfc4a3',e:'#f0a648',g:'#c79a3a',r:'#a02a20',d:'#4a4034',i:'#a9c4d6'};
 const RL={on:{},n:0,open:null,fire:[],bursts:[],kills:0,struck:0,vigEnd:0,hud:''};
@@ -25893,6 +26286,8 @@ function relicSpare(P,kind){
   relicHud();shockRing(P.x,P.z,0xf0a648,3.2,.9);AudioSys.kindle();G.hitstop=.2;toast('the last candle goes out');return true;
 }
 function relicTick(dt){
+  // THE BROKEN SHARE: a charge held to the full arms it, and the blow that charge becomes opens the ground, once
+  if(RL.on.share){const P=player;if(P.state==='charge'){RL.chg=P.chargeT>=.6?1.8:0;}else if(RL.chg>0){RL.chg-=dt;if(P.hitDone&&P.state!=='free'&&!gunHeld()){RL.chg=0;const s=Math.sin(P.facing),c=Math.cos(P.facing);groundWave(P.x+s*.6,P.z+c*.6,P.facing,26,.04);AudioSys.soilDrag();}}}
   for(let i=RL.fire.length-1;i>=0;i--){const f=RL.fire[i];f.t-=dt;if(f.t<=0){RL.fire.splice(i,1);continue;}
     if(Math.random()<dt*22)elemFleck('fire',f.x+rr3(-.6,.6),heightAt(f.x,f.z)+.15+Math.random()*.6,f.z+rr3(-.6,.6));
     for(const e of enemies)if(e.hp>0&&!f.bit.has(e)&&Math.hypot(e.x-f.x,e.z-f.z)<1.3+(e.radius||.4)){f.bit.add(e);fireBite(e);}}
@@ -25949,24 +26344,25 @@ function guardMake(t){
   if(t.guard==='warden'){e=new Enemy('boss',0,z,{});e.mini=true;e.name='THE GRAVEWARDEN';}
   else if(t.guard==='king'){e=new OssuaryKing(0,z);e.facing=0;}
   else if(t.guard==='burial')e=new LongBurial(0,t.zc-9.5,t);
+  else if(t.guard==='plough')e=new Ploughman(0,t.zc,t);
   else{e=new Enemy('hollow',0,z,{shade:true,plain:true});e.name='YOUR OWN SHADE';e.maxHp=460;}
   for(const q of[e].concat(e.men||[])){q.maxHp=Math.round(q.maxHp*(1+.3*far));q.hp=q.maxHp;}t.guardE=e;e.guardOf=t;return e;
 }
 // how far from its middle a guarded place lets you go once it is shut
-function arenaHalf(t){return t.ly?LYCH.HZ:HL-.7;}
+function arenaHalf(t){return t.ly?LYCH.HZ:t.tl?TILTH.LET:HL-.7;}
 let VEIL=null;
 function arenaTick(dt){
-  const A=PATH.arena,P=player;if(PATH.lych&&!PATH.lych.dead)lychTick(PATH.lych,dt);
+  const A=PATH.arena,P=player;if(PATH.lych&&!PATH.lych.dead)lychTick(PATH.lych,dt);if(PATH.tilth&&!PATH.tilth.dead)tilthTick(PATH.tilth,dt);
   if(A){
     if(Math.abs(P.z-A.t.zc)>arenaHalf(A.t)+9.7){PATH.arena=null;A.e.engaged=false;for(const v of VEIL||[])v.visible=false;AudioSys.bossMusic(0);return;}   // (carried out of it somehow: a seal must never hold what is not in it)
-    if(A.t.ly){if(A.e.hp<=0){PATH.arena=null;A.t.guardDone=true;AudioSys.bossMusic(0);}return;}                       // (the yard: its stones are lychTick's, its ending the Burial's own)
+    if(A.t.ly||A.t.tl){if(A.e.hp<=0){PATH.arena=null;A.t.guardDone=true;AudioSys.bossMusic(0);}return;}                       // (the yard: its stones are lychTick's, its ending the Burial's own)
     for(const v of VEIL)v.material.opacity=Math.min(.34,v.material.opacity+dt*.5);
     if(A.e.hp<=0){PATH.arena=null;A.t.guardDone=true;for(const v of VEIL)v.visible=false;AudioSys.bossMusic(0);
       setTimeout(()=>{if(G.mode==='play'){bannerShow('THE NAVE IS YOURS','the altar owes you a relic');AudioSys.victory();}},1400);}
     return;}
-  const t=PATH.lych&&Math.abs(P.z-PATH.lych.zc)<36?PATH.lych:pathCath(P.z);if(!t||!t.guard||t.guardDone||!t.guardE)return;
+  const t=PATH.lych&&Math.abs(P.z-PATH.lych.zc)<36?PATH.lych:PATH.tilth&&Math.abs(P.z-PATH.tilth.zc)<37?PATH.tilth:pathCath(P.z);if(!t||!t.guard||t.guardDone||!t.guardE)return;
   const e=t.guardE;for(const q of[e].concat(e.men||[]))if(q.hp>0&&q.hp<q.maxHp)q.hp=q.maxHp;                                     // (no killing him from the porch)
-  if(t.ly){if(CUT.on||P.state==='dead'||Math.abs(P.z-t.zc)>LYCH.HZ-3.4||Math.abs(P.x)>LYCH.AX-1)return;PATH.arena={t,e};e.wake();AudioSys.bossMusic(1);return;}
+  if(t.ly||t.tl){if(CUT.on||P.state==='dead'||Math.abs(P.z-t.zc)>arenaHalf(t)-3.4||Math.abs(P.x)>(t.ly?LYCH.AX-1:TILTH.HX-.5))return;PATH.arena={t,e};e.wake();AudioSys.bossMusic(1);return;}
   if(CUT.on||P.state==='dead'||Math.abs(P.z-t.zc)>HL-3.2||Math.abs(P.x)>HW)return;
   if(!VEIL)VEIL=[1,-1].map(()=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(4.4,7),new THREE.MeshBasicMaterial({color:0xb8c4b2,transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}));scene.add(m);return m;});
   VEIL.forEach((v,i)=>{v.position.set(0,heightAt(0,t.zc)+3.4,t.zc+(i?-1:1)*(HL+.2));v.material.opacity=0;v.visible=true;});
@@ -26021,7 +26417,7 @@ const fmtT=secs=>String(Math.floor(secs/60)).padStart(2,'0')+':'+String(secs%60)
    own order). Once in this browser, ever. The kinds that make their
    entrance in a scene are named by it, and only marked. */
 const MEET={q:[],t:0,seen:new Set()},MEET_ASLEEP=new Set(['dormant','heap','perch','under','dead','rise','scatter']),
-  MEET_SCENE=new Set(['boss','zombie · mother','angel','ghoul','bell','arm','rider','rider · unhorsed','wyrm','king','burial']);
+  MEET_SCENE=new Set(['boss','zombie · mother','angel','ghoul','bell','arm','rider','rider · unhorsed','wyrm','king','burial','ploughman']);
 function meetTick(dt){
   if(CODEX.on)return;
   if(MEET.t>0){MEET.t-=dt;if(MEET.t<=0)$('meet').style.opacity=0;}
@@ -26314,6 +26710,8 @@ const CODEX_CATS=[
       t:'an arm the size of a tree, buried to the shoulder, with a hand at the end of it that wants you. The ground cracks in a ring under your feet and it comes up there. It SWEEPS the whole of its reach along the ground, it SLAMS down where you stand and lies there a moment (every blow nearly double), and it GRABS: caught, you are lifted in the fist, and every press you make is a fifth of the way out — fail, and it drags you into the earth for five hearts, or for good. Every third of its life it goes back under and comes up somewhere else. 460 life.'},
     {k:'burial',name:'the Long Burial',ep:'nobody told them to set it down',where:'the path: the lych-yard, hex fifteen',make:(x,z,px,pz)=>{const L=new LongBurial(x,z-3.5,null);L.metOnce=true;cxFoe(L,px,pz);L.wake(true);L.cool=2;for(const m of L.men)cxFoe(m,px,pz);return [L];},
       t:'four dead men and the stone coffin they were never told to put down. Nothing hurts the coffin. Each of the four can be cut down, and which one goes first changes how it moves: it drags toward the gap, and its charge curves that way. They heave it up and DROP it flat, and then all four are bent double (every blow half again); they take three steps back and RAM; one pair kneels and the far end comes ROUND; and something under the lid gropes down one flank. Get a yew, the wall or the open grave behind you for the ram. With two gone the others take an end each at the hip; with none, the lid comes off and the arm inside hauls the thing at you, and it grabs. A hundred and forty life a man.'},
+    {k:'ploughman',name:'the Ploughman',ep:'he sows what the war left',where:'the path: the tilth, hex twenty-one',make:(x,z,px,pz)=>{const L=new Ploughman(x,z-4,null);L.metOnce=true;cxFoe(L,px,pz);L.N={x:L.cx-Math.sin(L.facing)*3.1,z:L.cz-Math.cos(L.facing)*3.1};L.S={x:L.cx-Math.sin(L.facing)*6.6,z:L.cz-Math.cos(L.facing)*6.6};L.wake(true);L.cool=1.6;return [L];},
+      t:'a dead giant in a yoke that was cut for two oxen, and five metres of chain behind him, and a plough on the end of it. He RUNS at you, hardly steering, and the share comes through a second after he does. Get one of the field\'s stones between the plough and the way it is going: it stops, he does not, and on his back every blow is doubled. He wears a horse\'s blinkers and sees only what is in front of him. Live behind him and he hauls the plough round in a half circle; stand against him and that passes outside you. He SOWS teeth, and in a furrow a hand comes up where one falls, and holds. At half his life the yoke splits, and he stands up straight and takes the plough by the beam.'},
     {k:'rider',name:'the Rider',ep:'what the castle keeps',where:'the path: the castle, hex thirty',make:(x,z,px,pz)=>{const R=new RiderHorror(x,z-3,null);R.metOnce=true;R.go('idle');R.untouchable=false;R.engaged=true;R.cool=1.5;return [cxFoe(R,px,pz)];},
       t:'a dead knight on a dead horse, in the yard behind the castle\'s gate. It trots to the end of the yard away from you, turns, and the horse REARS and screams — the tell — and it comes down the yard at fourteen metres a second with its lance couched, hardly steering once it has gone: roll through the line or be thrown. At the far end it has to pull up and WHEEL round, side-on and slow, and every blow does half again — that is where it is fought. Stand close and the horse rears and STAMPS. Half its bar is the horse: bring that down and the rider is thrown clear and gets up.'},
     {k:'rider · unhorsed',name:'the Rider, unhorsed',ep:'the second half of the bar',where:'the castle, when the horse goes down',make:(x,z,px,pz)=>{const e=new Enemy('boss',x,z-1.5,{rider:true});e.state='rise';e.t=0;e.rig.root.position.y=heightAt(x,z-1.5);return [cxFoe(e,px,pz)];},
@@ -26380,6 +26778,8 @@ const CODEX_CATS=[
       t:'an old burial ground across the path: long low mounds grassed over, a ring of standing stones with gaps in it, slabs gone over, bones. Few horrors walk it, because something else is under it — see the Arm.'},
     {k:'lych',name:'the lych-yard',ep:'the fifteenth hex',where:'the path: hex fifteen, and every thirtieth after',tile:22,look:'wide',
       t:'an oval churchyard in a low ring wall, with a roofed gate at either end where bearers rested a coffin and waited for the priest. Four yews too thick to fell, the graves crowded to the wall, and in the middle one grave, open, that was dug and never filled. Step in with what walks there and a stone slides across both gates.'},
+    {k:'tilth',name:'the tilth',ep:'the twenty-first hex',where:'the path: hex twenty-one, and every thirtieth after',tile:23,look:'wide',
+      t:'one long strip field in a dry stone wall, with a gate at either end. Somebody is still ploughing it. Six stones stand in it that were always too big to shift, and he ploughs round them; the furrows are black, and there are bones in what he turns up. Step in with him and both gates swing to.'},
     {k:'castle',name:'the castle',ep:'the thirtieth hex',where:'the path, once: hex thirty',tile:21,look:'castle',
       t:'the thirtieth hex is not a cathedral but a castle, standing across the path on a levelled crag. A curtain wall with a gatehouse in its middle, round towers at the four corners, a yard between the walls, and a keep at the far end with the road running on through a passage in its foot. The portcullis is down: the winch beside the gate turns a third of the way with every blow, and three wind it up. The walls run on down the cliff at either end — the gate is the only way in, and the keep\'s portcullis lifts only when what waits in the yard is dead. See the Rider.'},
     {k:'stairs',name:'the stairs',ep:'a special hex',where:'the path, now and then',tile:19,look:'wide',
@@ -27201,7 +27601,7 @@ if(/[?&]go=1/.test(location.search)&&!CODEX.on){try{const u=new URL(location.hre
 // debug/testing handle
 const WX_WHITE=new THREE.Color(0xd8e0ee);
 window.codexShowX=(c,i)=>codexShow(c,i);window.CX_N=()=>CODEX_CATS.map(c=>c.items.length);
-window.BP={CARRY,wp,LongBurial,LYCH,isLych,BR,breathSpend,shotWait,HELM,helmTick,hearthWake,boneGeo,Enemy,LOADOUT,startRagdoll,ragdolls,bloodDecal,boneDust,kickRig,CK,RL,RELICS,relicTake,altarOffer,altarBuy,setAltar,altarNear,altarPrice,KIT,kitOpen,LORE,guardAt,arenaTick,LOOK,MOSS,PLANT,sowField,sowTile,SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
+window.BP={CARRY,wp,LongBurial,LYCH,isLych,Ploughman,TILTH,PM,isTilth,BR,breathSpend,shotWait,HELM,helmTick,hearthWake,boneGeo,Enemy,LOADOUT,startRagdoll,ragdolls,bloodDecal,boneDust,kickRig,CK,RL,RELICS,relicTake,altarOffer,altarBuy,setAltar,altarNear,altarPrice,KIT,kitOpen,LORE,guardAt,arenaTick,LOOK,MOSS,PLANT,sowField,sowTile,SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
   summonGhoul:(x,z)=>{const e=new GraveGhoul(x,z);enemies.push(e);return e;},summonBellHorror,CUT,cutPlay,cutEnd,cutWarden,cutAngel,cutGhoul,cutBell,lockReach,splitEnemy,effects,scars,slashArc,groundWave,breakables,breakPew,ragdolls,obstacles,LOADOUT,cycleLoadout,fillHero,setPaused,FPS,GUNS,CALIBRES,ATTACH,setPov,fireGun,hitscan,gunSpheres,gunAimBase,shootable,RELOAD,reloadPlan,cancelReload,reloadMotion,rlW,MAGDROPS,cycleGun,cycleAtt,attOf,applyAttachment,gunAmmo,resOf,startReload,gunRay,coneNow,gunHeld,gunOf,SHELLS,ejectShell,VIEW,applyFov,adsFovOf,saveView,fillView,dashGhost,rocketBurst,HOLES,punchHole,woundEnemy,clearWounds,popHead,calOf,surfaceHit,holeTargets,lanternLights,applyTime,setWeather,cycleField,snowStamp,TROD,TRAIL,printSnow,snowDeep,lodUpdate,lodSet,lodParts,snowSink,onStone,cathDist,snowPuff,SHADOW,shadeRigs,poseRise,poseBatCharge,poseHomerun,poseLight,homeRun,homeRunOK,resetPose,riseUp,poseWalk,poseWandCast,poseRun,plantHand,riseTip,GP,fireBite,setAblaze,tickBurn,markTree,get treeMarkCount(){return treeMarkCount;},get stoneMarkCount(){return stoneMarkCount;},MARKABLE,markStone,worldLights,texCache,wrapA,GP,paintScar,overBrink,brinkOut,groundGone,groundSurfaceY,fellTree,seamGrab,markY,foeY,lockMarker:()=>lockMarker,thorStrike,throwKatana,recallKatana,BUB:()=>BUBBLES,castBubble,camStone,updateCamera,LPOOL,PATH,buildTile,cathZ,pathHeightAt,constrain,endGame,cath:()=>{let c=null;scene.traverse(o=>{if(o.name==="cath")c=o;});return c;}};
 
 })(); /* end BONEPATH */

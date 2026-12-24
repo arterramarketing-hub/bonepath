@@ -648,6 +648,46 @@ It sheds nine hundred marrow, two hearts, and the one relic no altar sells:
 shorter). A masher loses about twelve hearts to it. Fought well it is a little
 over a minute.
 
+## The Ploughman
+
+*He sows what the war left.*
+
+At the twenty-first hex, and every thirtieth after it, stands the **tilth**:
+one long strip field in a dry stone wall, a gate at either end, and six stones
+that were always too big to shift. The oxen were eaten the first winter, so he
+put himself in the yoke. You see him from the road, ploughing. Step in, and
+both gates swing to.
+
+**The danger is behind him.** Dodge the man, and the plough comes a second
+later on five metres of chain, and it slews to the side you went.
+
+- **The furrow.** He leans, the chain goes taut with a bang, and he runs. A
+  shoulder is a heart and a half, the share is two. Three and a half metres
+  out of his way is clear of both.
+- **The stones.** Get one between the plough and the way it is going. The
+  share stops, he does not, and on his back every blow is doubled for three
+  seconds. Each stone does it once.
+- **The swing.** Live behind him, and he hauls the plough round in a half
+  circle. Stand against him and it passes outside you.
+- **The sowing.** He throws teeth. They hurt nobody, but where one lands in a
+  furrow a hand comes up and holds your ankle. Every pass leaves a furrow, so
+  the longer it goes on the less good ground there is.
+- **The yoke** comes down in front of him, and he **stamps** on whoever stays
+  on his toes.
+
+He wears a horse's blinkers. He sees sixty degrees either side of his nose;
+beyond that he goes for where you were.
+
+**At half his life the yoke splits.** He stands up straight, four and a half
+metres of him, the blinkers fall off, and he takes the plough up by the beam.
+**The share** comes over the top and buries itself (nearly two seconds, half
+again). **The harrow** goes round flat, and a stone stops it dead.
+
+He sheds nine hundred marrow, two hearts, and **the broken share**: a full
+charge opens the ground five metres in front of you. Mashing at him costs ten
+to thirteen hearts; fought well it is about four and a half, in seventy to
+ninety seconds with the greatsword.
+
 ## The weight of a horror
 
 The host swings with its whole body: it winds up on the back foot, leans on the load,

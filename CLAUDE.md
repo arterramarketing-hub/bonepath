@@ -228,10 +228,13 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
   with `guardOf`, never `G.bossActive`; `onBossDead` is the field's alone.
 - The win is the Rider's fall (`pilgrimWon`), not marrow; the ravines keep `PATH.goal`.
 - An arena need not be a nave: `arenaHalf(t)` says how far it lets you go, `t.guard` what keeps it, `e.men` its other bodies
-  (healed together from the porch). A fixed hex answers in `specialAt` AND stops `ravineStart` (`isLych`).
+  (healed together from the porch). A fixed hex answers in `specialAt` AND stops `ravineStart` (`isLych`, `isTilth`).
 - **The Long Burial**: `LongBurial` is the load and owns the state, the blow and where each man stands; a `Bearer` only
   walks. Its own blow is the coffin on a curve: never pose a man into a hit. `cutSubject` makes them mark time.
   `BURIAL_BLOCK` is GENERATED (`tools/blender/burial.py`). `?lych=3` raises the yard at hex 3; `play.js burial` fights it.
+- **The Ploughman**: his plough TRAILS (`N` the nose, `S` the share, `trail`): move him and it follows, never pose it. At half he holds it, and
+  `Q.az`/`Q.el`/`gx..gz` say where. Furrows are twelve strips of ONE mesh (`furLay`), and `onStone` counts them as bare.
+  `PLOUGH_BLOCK` is GENERATED (`tools/blender/plough.py`). `?tilth=3` puts the field at hex 3; `play.js plough` fights him.
 - A relic with `given:true` is never on an altar.
 - `KIT` locks weapons on the path only. A new weapon or armour is free unless listed there.
 
@@ -496,7 +499,7 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 cd tools/check && npm install     # once
 node run.js                       # everything, ~8 minutes
 node run.js parse boot            # the quick pass, ~1 minute
-node play.js                      # the game PLAYED: blows, greed, the Long Burial, walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
+node play.js                      # the game PLAYED: blows, greed, the Long Burial, the Ploughman, walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
 ```
 
 `parse` (scripts compile; the three line carries every name), `pilgrim` (altar,

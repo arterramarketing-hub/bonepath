@@ -4127,6 +4127,26 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The Ploughman (24 December 2026)
+
+Second of the four that were drawn up. He is a man seen close, hauling a weight, which is where this game's animation has been least sure, so his walk was looked up first.
+
+- **How men really drag.** Keogh et al. 2010, heavy sled pulls (over body mass), as tabled in Hindle et al. 2019 (PMC6901656): stronger pullers, first strides: trunk 29 to 31 degrees off
+  the HORIZONTAL, stride .85 m, 1.5 strides a second, foot down .42 s and up .28, knee 125 at the strike and 148 at toe-off. Osterwald et al. 2021 (PMC8538495) agree in kind: more load,
+  more lean, more bend. He is 1.9 of a man, so lengths go by 1.9 and times by its root: steps of .8 m at 1.9 m/s, trunk pitched 1.0 rad, the foot set down a quarter of the way and left three quarters behind.
+- **The plough is a tractrix**: the nose is pulled to the chain's length, the share follows the nose. Two lines, and it jackknifes, overruns and swings out by itself. It cannot be backed, so he never turns
+  in place: he walks round, which is why he looks like an ox.
+- **The share could not hit anyone.** It ran in the man's own track, and whoever had left his track had left the plough's. A test that stepped one pace aside found it. Now `slew` runs it out
+  to the side you went: a pace is not enough, three and a half metres is.
+- **Stones by the far wall never caught it**: he pulls up at the headland with the share still eight metres back. They were moved in, and the share still catches while he is stopping.
+- **He slammed the yoke thirteen times running** at whoever stood in front of him, and never ran. `away`: after a close exchange he leaves you and goes to the end of the row.
+- The first pose of his introduction was his back: he is turned to you on the cut (`wake`).
+- The furrows began as smooth ridges and looked like logs laid in the grass. Thirty-two points a strip, each a different height, black in the cut.
+- Life 840 (was 760), rounds at half (`leadK` .5): the M4 took 29 s and takes 43. A masher with the greatsword loses 10 to 13 hearts; the bot that steps aside 4 to 4.5 in 70 to 90 s; using the stones, the same.
+- The relic (`share`) arms while a charge is held past full and fires on that blow's own `hitDone` (`relicTick`), through the `groundWave` the overhead already had. No charge was touched.
+- Cost at noon, seed 7, from the gate: 83 draws and 43,000 triangles with him in view.
+- An existing seed's twenty-first hex is a different place now.
+
 ## The guns pay (24 December 2026)
 
 Measured first, twenty seconds of trigger into a hollow that cannot die: M4 99 a second, Barrett 88, UMP 83, against the katana's 47 to 59 and the greatsword's
