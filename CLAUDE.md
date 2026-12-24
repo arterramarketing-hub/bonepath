@@ -227,6 +227,12 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - `PATH.arena` holds the pilgrim and the guard in a nave (`constrain`); a guard is a `mini`
   with `guardOf`, never `G.bossActive`; `onBossDead` is the field's alone.
 - The win is the Rider's fall (`pilgrimWon`), not marrow; the ravines keep `PATH.goal`.
+- An arena need not be a nave: `arenaHalf(t)` says how far it lets you go, `t.guard` what keeps it, `e.men` its other bodies
+  (healed together from the porch). A fixed hex answers in `specialAt` AND stops `ravineStart` (`isLych`).
+- **The Long Burial**: `LongBurial` is the load and owns the state, the blow and where each man stands; a `Bearer` only
+  walks. Its own blow is the coffin on a curve: never pose a man into a hit. `cutSubject` makes them mark time.
+  `BURIAL_BLOCK` is GENERATED (`tools/blender/burial.py`). `?lych=3` raises the yard at hex 3; `play.js burial` fights it.
+- A relic with `given:true` is never on an altar.
 - `KIT` locks weapons on the path only. A new weapon or armour is free unless listed there.
 
 ### The dead (Blender)
@@ -490,7 +496,7 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 cd tools/check && npm install     # once
 node run.js                       # everything, ~8 minutes
 node run.js parse boot            # the quick pass, ~1 minute
-node play.js                      # the game PLAYED: blows, walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
+node play.js                      # the game PLAYED: blows, greed, the Long Burial, walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
 ```
 
 `parse` (scripts compile; the three line carries every name), `pilgrim` (altar,

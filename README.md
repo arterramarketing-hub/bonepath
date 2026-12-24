@@ -611,6 +611,43 @@ The pews have raised ends and a back of folded linen, and one in three has lost 
 seat. A bone pile is thigh bones crossed, a basket of ribs, a hip, and as often as not
 the skull.
 
+## The Long Burial
+
+*Nobody told them to set it down.*
+
+At the fifteenth hex, and every thirtieth after it, stands the **lych-yard**:
+an oval churchyard in a low ring wall, a roofed gate at either end, four yews
+too thick to fell, and in the middle one grave, open, dug long ago and never
+filled. Four dead men have been carrying a stone coffin round it since the
+war. Step in and a stone slides across both gates.
+
+The coffin cannot be hurt. The four can, each on his own, and **you choose how
+it falls**.
+
+- **The set-down.** Up on their toes, and down flat. Get out from under it,
+  and then all four are bent double with their heads at blade height, and
+  every blow does half again.
+- **The ram.** Three steps back in time, and it comes, end on. A yew stops it
+  (once), so does the wall, and it goes into the open grave to the waist.
+- **The turn.** One pair kneels and the far end comes round at the height of
+  a chest. Go in, beside the men who kneel, or roll as it arrives.
+- **The hand** under the lid gropes down one flank. They also simply walk on
+  you.
+
+**One down:** his corner drags. It turns toward the gap half again as fast and
+away from it at half, and the ram curves. **Two down:** it falls, and the two
+left take an end each at the hip. **One left:** he will not put it down, and
+swings the whole of it round him. **None left:** the lid grinds off, and the
+arm inside hauls the coffin at you over the grass. It grabs: five presses, or
+it draws you in and shuts, for four hearts.
+
+On the coffin's head is a plate with the farthest hex you have ever reached.
+
+It sheds nine hundred marrow, two hearts, and the one relic no altar sells:
+**the fifth man** (nothing throws you off your feet; your roll is a tenth
+shorter). A masher loses about twelve hearts to it. Fought well it is a little
+over a minute.
+
 ## The weight of a horror
 
 The host swings with its whole body: it winds up on the back foot, leans on the load,

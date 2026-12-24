@@ -3,6 +3,7 @@
 **`cathedral.py` is wired into the game**: the pillars, the doorway, the altar, the candle stands (`CARVED_BLOCK`).
 **`bones.py` is wired into the game**: the host's skeletons, the Rider and the Warden (`BONE_BLOCK`).
 **`horse.py` is wired into the game**: the Rider's dead horse (`HORSE_BLOCK`), after Stubbs.
+**`burial.py` is wired into the game**: the Long Burial, its coffin, its four and its arm (`BURIAL_BLOCK`).
 **`props.py` is wired into the game**: rock, the broken arch, the column, the statue, pews, bones, the inside of the Mire's house (`PROP_BLOCK`).
 **`world.py` is wired into the game**: trees, trunks, crowns, graves and the lantern.
 `python world.py` rebuilds the WORLD BLOCK in `index.html` in about four seconds

@@ -11,6 +11,8 @@
            and the altar ends the run
    greed   what mashing costs: a parry is only a chain's first cut and never a brute's, a blow past the flare is not stopped by a light
            cut, a flick is remembered, breath runs out and comes back, a charge breaks a guard; and the helm, the scar and the hearth
+   burial  the lych-yard: the gates shut, each blow of the Long Burial finds a man who stands still and misses one who does what he
+           should, a corner lost bends it, the ram meets a yew and the open grave, all three phases, the arm's grab, and the way out
    pad     a controller's every button does what the README says, and a pad pulled out mid-stride lets go of the stick
    save    junk in every key the game keeps still boots, begins, pauses and ends a run; a save copied out and loaded back is
            the same record
@@ -26,7 +28,7 @@
 const fs=require('fs'),path=require('path');
 const argv=process.argv.slice(2);
 const FILE=path.resolve((argv.find(a=>a.startsWith('--file='))||'').slice(7)||path.join(__dirname,'../../index.html'));
-const ALL=['combat','greed','death','pad','save','warden','mire','sky'];
+const ALL=['combat','greed','burial','death','pad','save','warden','mire','sky'];
 const want=argv.filter(a=>!a.startsWith('--')),RUN=want.length?want:ALL;
 for(const w of RUN)if(!ALL.includes(w)){console.error('unknown check '+w+' — one of '+ALL.join(', '));process.exit(2);}
 function chromePath(){
@@ -202,6 +204,52 @@ async function checkGreed(){
     is(!B.HOUSE.hearth.on,'the fire still burns');is(B.HOUSE.segs.filter(s=>s.state<2).length===n-2,'the walls stand');__pump(200);die();is(G.mode==='victory','the hearth woke him twice ('+G.mode+')');return bad;});
   const e3=await d.all();await d.ctx.close();
   verdict('greed',r.bad.concat(e1,h,e2,w,e3),r.say.cuts+' cuts to a breath, back in '+r.say.back+'s; mashing a brute: '+JSON.stringify(r.say.brute)+', a hollow: '+JSON.stringify(r.say.hollow));
+}
+
+/* ---- the Long Burial ---- */
+async function checkBurial(){
+  const p=await open('mode=path&lych=3&'+F);
+  const r=await p.pg.evaluate(()=>{const B=BP,P=B.player,G=B.G,bad=[],is=(c,m)=>{if(!c)bad.push(m);};
+    for(let i=0;i<900&&!(B.PATH.lych&&B.PATH.lych.guardE);i++){P.hp=P.maxHp;P.hurtGrace=1;P.state='free';P.x=0;P.z-=.3;__pump(1);}
+    const t=B.PATH.lych;if(!t||!t.guardE)return {bad:['no yard at hex 3']};const e=t.guardE,zc=t.zc;is(e.men.length===4&&e.men.every(m=>B.enemies.includes(m)),'four men do not carry it');
+    for(const q of B.enemies.slice())if(q!==e&&!e.men.includes(q)){B.scene.remove(q.rig.root);B.enemies.splice(B.enemies.indexOf(q),1);}
+    const hold=(x,z,n)=>{for(let i=0;i<n;i++){P.hp=P.maxHp;P.hurtGrace=1;P.state='free';P.x=x;P.z=zc+z;__pump(1);}};
+    hold(0,27,60);is(!B.PATH.arena,'it woke from outside the gate');e.men[0].takeHit(50,1,0,0,1);is(e.men[0].hp===e.men[0].maxHp,'he was cut from the porch');
+    for(const g of t.ly.gates)is(!g.visible,'a gate is shut on an empty yard');
+    P.x=3;P.z=zc+14.8;P.state='free';__pump(4);const CUTS=document.body.classList.contains('cine');is(CUTS,'no scene');for(let i=0;i<700&&document.body.classList.contains('cine');i++)__pump(1);is(!document.body.classList.contains('cine'),'the scene never ended');
+    is(!!B.PATH.arena&&e.engaged,'the yard did not shut');P.hurtGrace=0;hold(3,12,60);is(t.ly.shut===1&&t.ly.gates.every(g=>g.visible),'no stone across the gates');
+    P.z=zc+24;__pump(2);is(Math.abs(P.z-zc)<19.2,'he walked out through a shut gate ('+(P.z-zc).toFixed(1)+')');
+    // a blow, from a pose of ours: what it costs a man at (lx,lz) in its own frame, who does `act`
+    const LIVE=e.live;const go=(s,lx,lz,o)=>{o=o||{};e.cx=o.x===undefined?-7:o.x;e.cz=zc+(o.z||0);e.facing=o.f||0;e.h=e.phase===2?.85:2.24;e.openT=0;e.cool=99;e.go(s);e.dir=o.dir||1;e.pivot=e.phase===1?2.3:e.up().length===1?e.up()[0].fz*2.98:2.98;const q=e.W(lx,lz);P.x=q[0];P.z=q[1];P.state='free';P.vx=P.vz=0;P.hurtGrace=0;P.hp=P.maxHp;P.br=100;P.poisonT=0;let lost=0;const s0=s;
+      for(let i=0;i<(o.n||130);i++){if(o.act)o.act(e.t,i);if(e.state==='walk')e.cool=99;const h=P.hp;__pump(1);if(P.hp<h)lost+=h-P.hp;P.hp=P.maxHp;if(!o.free&&P.state==='free'&&!o.act){P.x=q[0];P.z=q[1];}if(e.state!==s0&&e.state!=='spent'&&e.state!=='pit'&&e.state!=='after')break;}return lost;};
+    const step=(dx,dz)=>()=>{if(P.state==='free'){P.x+=dx/60;P.z+=dz/60;}};
+    is(go('setdown',0,0)>=20,'stood under the set-down and lived it');is(e.openT>0||e.t>0,'');const away=go('setdown',.4,0,{act:step(-6.5,0)});is(away===0,'walked out from under the set-down and it cost '+away);
+    is(go('ram',0,6)>=20,'the ram went through him');const side=go('ram',0,8,{act:(t)=>{if(t>.9&&P.state==='free')P.x+=7/60;}});is(side===0,'stepped aside from the ram and it cost '+side);
+    is(go('turn',2.6,-2.5,{dir:-1})>=15,'the far end came round through him');is(go('turn',.0,3.0)===0,'it hurt beside the men who kneel');
+    is(go('hand',1.8*e.hSide,.3)>=10,'the hand missed the flank it is on');is(go('hand',-1.9*e.hSide,.3)===0,'the hand reached the other flank');
+    // the ram and what stops it
+    {const y=t.ly.yews[0];go('ram',0,7,{x:y.x+.2,z:y.zl-11,free:true,act:()=>{P.x=y.x;P.z=zc+y.zl+4;P.hurtGrace=1;}});is(y.down>0,'the yew stood');is(!B.obstacles.includes(y.obs),'a fallen yew still stands in the way');}
+    {go('ram',0,7,{x:0,z:-10.5,n:150,free:true,act:()=>{P.x=0;P.z=zc+15;P.hurtGrace=1;}});is(e.state==='pit'||e.state==='walk'&&e.graveCd>0,'the ram crossed the open grave ('+e.state+')');}
+    // the grave is open for him too
+    __pump(200);P.state='free';P.hurtGrace=0;P.x=.3;P.z=zc+1;e.cx=-10;e.cz=zc;e.cool=99;const h0=P.hp;__pump(2);is(P.hp===h0-10&&Math.abs(P.x)>1.4,'he walked over the open grave');P.hp=P.maxHp;
+    // a corner lost
+    const kill=m=>{for(let i=0;i<60&&m.hp>0;i++){m.untouchable=false;m.takeHit(40,1,P.x,P.z,1);if(i%4===3)__pump(1);}};hold(9,15,30);
+    e.go('walk');e.cool=99;kill(e.men[1]);is(e.miss&&e.miss[1]===-1&&e.phase===1,'losing a man changed nothing');{e.cx=-6;e.cz=zc-9;e.facing=.3;e.go('ram');const f0=[];for(let i=0;i<130;i++){P.x=9;P.z=zc+15;P.hurtGrace=1;__pump(1);if(e.state==='ram'&&e.t>1.25)f0.push(e.facing);}is(f0.length>5&&f0[f0.length-1]<f0[0]-.1,'its ram does not curve toward the gap');}
+    __pump(200);kill(e.men[2]);is(e.phase===2&&e.state==='crash','two gone and it did not fall');{const m=e.up()[0],q=m.hp;for(let i=0;i<20;i++)m.takeHit(40,1,0,0,1);is(m.hp>0,'he was finished over what he had dropped');for(const k of e.men)if(k.hp>0)k.hp=k.maxHp;}
+    for(let i=0;i<400&&e.state!=='walk';i++){P.x=9;P.z=zc+15;P.hurtGrace=1;__pump(1);}const U=e.up();is(U.length===2&&U[0].fz!==U[1].fz,'the two left hold one end');is(Math.abs(e.h-.85)<.2,'they do not carry it at the hip ('+e.h.toFixed(2)+')');
+    is(go('turn',2.4,-1.5,{n:150,dir:-1})>=15,'the low turn went through him');
+    // nobody walks through a coffin at the hip
+    e.go('walk');e.cool=99;P.state='free';P.hurtGrace=1;P.x=e.cx;P.z=e.cz;__pump(1);{const q=e.Lc(P.x,P.z);is(Math.abs(q[0])>1||Math.abs(q[1])>2.3,'he stands inside the coffin');}
+    kill(U[0]);for(let i=0;i<400&&e.state!=='walk';i++){P.x=9;P.z=zc+15;P.hurtGrace=1;e.cool=99;__pump(1);}is(e.phase===2&&e.up().length===1,'the last man');__pump(30);kill(e.up()[0]);
+    for(let i=0;i<600&&e.state!=='haul';i++){P.x=9;P.z=zc+15;P.hurtGrace=1;__pump(1);}is(e.phase===3&&!e.untouchable,'the lid never came off ('+e.state+')');
+    // the arm: it takes him, five presses free him, and none do not
+    const grab=esc=>{e.cx=-6;e.cz=zc;e.facing=0;e.tip=null;e.go('grab');P.state='free';P.hurtGrace=0;P.hp=P.maxHp;let had=0,lost=0;for(let i=0;i<330;i++){if(P.state==='free'&&e.state==='grab'&&e.t<1){P.x=-6;P.z=zc+4.2;}if(P.state==='grabbed'){had=1;if(esc&&i%8===0)__tap('KeyJ');}const h=P.hp;__pump(1);if(P.hp<h)lost+=h-P.hp;if(had&&P.state==='free')break;}return [had,lost];};
+    const g1=grab(true),g2=grab(false);is(g1[0]&&g2[0],'the arm never took him');is(g1[1]===0,'he fought free and it cost '+g1[1]);is(g2[1]>=40,'shut in the coffin he lost '+g2[1]);is(P.state!=='grabbed'&&!P.grabbedBy&&!P.grabY,'it never let him go');
+    __pump(60);const m0=P.marrow;for(let i=0;i<60&&e.hp>0;i++){e.takeHit(40,1,0,0,1);__pump(2);}is(e.hp<=0,'the arm would not die');for(let i=0;i<360;i++){P.hp=P.maxHp;P.hurtGrace=1;P.x=e.cx+3;P.z=e.cz;__pump(1);}
+    is(t.guardDone&&!B.PATH.arena,'the yard is still shut');is(t.ly.gates.every(g=>!g.visible),'a stone still lies across a gate');is(B.RL.on.fifth===true,'nobody gave him the fifth man');is(P.marrow>m0,'it shed nothing');
+    P.state='free';P.hurtGrace=0;P.floored(P.x+1,P.z,10);is(P.state!=='floored','the fifth man went down');P.z=zc-24;P.x=0;__pump(3);is(P.z<zc-23,'the far gate is shut');
+    const nn=__nan();if(nn.length)bad.push('NaN '+nn);const L=__lights();return {bad:bad.filter(x=>x),L,mo:B.RELICS.filter(r=>r.given).length};});
+  const e=await p.all();verdict('burial',r.bad.concat(e),'the gates, six blows, a yew, the grave, a lost corner, three phases, the grab, and out by the far gate');await p.ctx.close();
 }
 
 /* ---- death, and the end of the field ---- */
@@ -432,7 +480,7 @@ async function checkSky(){
 
 (async()=>{
   if(!fs.existsSync(FILE)){console.error('no such file '+FILE);process.exit(2);}
-  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,greed:checkGreed,death:checkDeath,pad:checkPad,save:checkSave,warden:checkWarden,mire:checkMire,sky:checkSky};
+  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,greed:checkGreed,burial:checkBurial,death:checkDeath,pad:checkPad,save:checkSave,warden:checkWarden,mire:checkMire,sky:checkSky};
   for(const w of RUN){const t=Date.now();console.log('\n['+w+']');
     try{await D[w]();}catch(e){fail(w,'harness: '+String(e&&e.message||e).split('\n').slice(0,2).join(' '));}
     console.log('  ('+((Date.now()-t)/1000).toFixed(0)+'s)');}

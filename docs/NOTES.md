@@ -4127,6 +4127,27 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The Long Burial (24 December 2026)
+
+The first boss designed for this game and nothing else. Four were drawn up (the Ploughman, the Anchoress and the Drover wait); this one first because it has no
+weapon in a hand, and because "a load you choose how to drop" is not a thing any boss here asked before.
+
+- **One rigid thing.** The blow is the coffin on a curve written in `update`, so damage and contact cannot part. Everything else is told by it: `place` puts each
+  man under his corner, and his hip is whatever height the pole leaves him.
+- **The legs plant.** A foot is a place in the world. The load's beat (`beat`, `beatN`) says whose turn it is; the foot flies to half a stride ahead of the hip and
+  stays. Two bones solve the knee. It is the first gait here that cannot slide, and it needed no keys at all.
+- **The first version was far too soft**: the bot that only mashes won in 39 seconds for 2.5 hearts, because each fall of the coffin gave three free seconds at half again,
+  and the two left died in them (phase two was never seen). Now: 180 life a man (was 140), the arm 190; a struck man brings the next blow sooner; whoever
+  stands over what he dropped cannot be finished until he has lifted it. The masher loses 12.5 hearts (58 s), a bot that rolls as the thing arrives 1 to 2.5 (66 to 84 s).
+- **The turn came round by the wrong side** until a test stood a man in its way: with the pivot behind, the loose end is ahead and the sign flips.
+- **They walked into the open grave** in their own introduction. On foot they go round it now; only the ram goes in, which makes the grave a trap you set.
+- It answered with the same swing sixteen times running: `last` makes a repeat three times less likely.
+- The lens is often inside the coffin when you are under it: the stone is not drawn while the eye is in its box.
+- The grave is a black plane and a rule (`lychTick`), not a hole: nothing in `heightAt` changed. A roll carries over it.
+- `cxKeyOf('bearer')` is null: a man is not a horror of his own, only the Burial is felled.
+- Cost at noon in the yard, seed 7: 78 draws with one man in view, about 130 with the whole of it and both gates.
+- An existing seed's fifteenth hex is a different place now, and a ravine that ran over it stops short.
+
 ## Greed (24 December 2026)
 
 The owner wants it brutal. The first idea was stamina; a simulation of the swing, parry, poise and roll code said something else first.
