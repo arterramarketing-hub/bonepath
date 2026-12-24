@@ -9659,7 +9659,7 @@ function sheetDress(rig,o){
     box(w,mPlate,.38,.1,.13,0,-.56,0);                                    // the guard block
     add(w,loft([R(8,.04,.04,-.52),R(8,.043,.043,-.05),R(8,.04,.04,.22)]),mLeather,.06);   // the thick grip
     add(w,loft([R(8,.03,.03,.2),R(8,.06,.06,.25),R(8,.06,.06,.3),R(8,.03,.03,.34)],{capTop:true}),mSteel,.05);   // the round pommel
-    rig.bladeMesh=bl;rig.reach=3.4*s;rig.gripLo=-.44;rig.gripHi=.08;
+    rig.bladeMesh=bl;rig.reach=3.4*s;
   }else if(sword){const w=rig.weapon;
     const bw=.075,bt=.018,bL=1.6,cx=-.34;
     const bl=add(w,loft([R(4,bw,bt,cx,{phase:0}),R(4,bw*.95,bt*.95,cx-(bL+cx)*.4,{phase:0}),R(4,bw*.82,bt*.8,cx-(bL+cx)*.75,{phase:0}),[[0,-bL*s,0]]],{capBottom:true}),mBlade,.04);
@@ -9667,7 +9667,7 @@ function sheetDress(rig,o){
     box(w,mPlate,U?.5:.34,U?.06:.045,U?.08:.06,0,cx-.06,0);box(w,mBlade,U?.12:.09,U?.12:.08,.05,0,cx,0);
     add(w,loft([R(8,.03,.03,cx-.02),R(8,.032,.032,-.05),R(8,.03,.03,.22)]),mLeather,.06);
     add(w,loft([R(8,.03,.03,.22),R(8,U?.07:.05,U?.07:.05,.27),R(8,U?.07:.05,U?.07:.05,.31),R(8,.03,.03,.34)],{capTop:true}),mSteel,.05);
-    rig.bladeMesh=bl;rig.reach=(U?3.4:2.9)*s;rig.gripLo=U?-.44:-.3;rig.gripHi=U?.08:.2;
+    rig.bladeMesh=bl;rig.reach=2.9*s;
   }
 }
 /* ---- end of THE SHEET KNIGHT ---- */
@@ -10368,8 +10368,8 @@ function buildHumanoid(o){
   rig.hunch=o.hunch||0;
   rig.humanoid=true;rig.s=s;rig.AL=AL;rig.L=L;rig.skeletal=!!sk;   // the ragdoll and the gore read these
   rig.baseY=(0.92+((o.legLen||1)-1)*.8)*s;
-  o.makeCloth=makeCloth;if(o.dress)o.dress(rig,o);regrip(rig,o.weapon);               // a figure with its own dressing: see THE DRESSINGS
-  if(o.sheet)sheetDress(rig,o);                                   // the sheet knight: lofted plate over the same bones
+  o.makeCloth=makeCloth;if(o.dress)o.dress(rig,o);               // a figure with its own dressing: see THE DRESSINGS
+  if(o.sheet)sheetDress(rig,o);regrip(rig,o.weapon);                                   // the sheet knight: lofted plate over the same bones
   rig.capeSway=0;rig._spNow=0;
   return rig;
 }
