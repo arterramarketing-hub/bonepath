@@ -7565,8 +7565,10 @@ function buildWorld(){
         // back — or the gradient, whose coordinates are absolute, is carried
         // off the shape it is meant to fill and the whole cloud paints in its
         // own transparent edge colour. (Which is exactly what happened.)
-        ctx.save();ctx.translate(ox,oy);ctx.scale(1.45,1);ctx.translate(-ox,-oy);
-        ctx.beginPath();ctx.arc(ox,oy,r,0,TAU);ctx.fill();ctx.restore();
+        // and again off the other side where it runs over an edge: the canvas goes right round the dome, and its two ends met in a hard line beside the sun
+        for(const ex of[0,S,-S]){if(ox+ex+r*1.45<0||ox+ex-r*1.45>S)continue;
+          ctx.save();ctx.translate(ex+ox,oy);ctx.scale(1.45,1);ctx.translate(-ox,-oy);
+          ctx.beginPath();ctx.arc(ox,oy,r,0,TAU);ctx.fill();ctx.restore();}
       }
     }
   };

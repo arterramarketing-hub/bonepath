@@ -4146,6 +4146,8 @@ weapon in a hand, and because "a load you choose how to drop" is not a thing any
 - The grave is a black plane and a rule (`lychTick`), not a hole: nothing in `heightAt` changed. A roll carries over it.
 - `cxKeyOf('bearer')` is null: a man is not a horror of his own, only the Burial is felled.
 - Cost at noon in the yard, seed 7: 78 draws with one man in view, about 130 with the whole of it and both gates.
+- Its introduction showed an old fault: a hard vertical line in the sky beside the sun. The cloud lobes that ran over the edge of the sky's canvas were cut off
+  there, and the canvas goes right round the dome. They are drawn on both sides now (no draw of `rnd` moved).
 - An existing seed's fifteenth hex is a different place now, and a ravine that ran over it stops short.
 
 ## Greed (24 December 2026)
