@@ -2609,7 +2609,27 @@ Nothing is ever refused: a cut without breath is a third slower and does three
 fifths, and a roll without it is short and slow to rise. He bends, and his
 shoulders heave. It comes back in about two seconds of standing, walking or
 reeling. A finishing cut, a backstab and a parry give some back. Running is
-free until something awake is within fourteen metres. The guns cost none.
+free until something awake is within fourteen metres.
+
+**A gun is held steady with the same breath.** Every round takes some, none
+comes back until the finger is off the trigger, and it comes back half as fast
+through a reload. One breath is:
+
+| Gun | Rounds to a breath | Damage a second before | Now |
+|---|---|---|---|
+| M4 | 14 | 99 | 60 |
+| Barrett | 4 | 88 | 64 |
+| UMP | 17 | 83 | 55 |
+| Desert Eagle | 7 | 60 | 46 |
+| 1911 | 14 | 36 | 25 |
+| SPAS-12 | 6 | 43 | 40 |
+| Kar98k | 6 | 37 | 30 |
+| rocket | 3 | 47 | 40 |
+
+(The katana does 47 to 59, the greatsword 22 to 30.) With none left a gun
+still fires: slower, wide even on the sights, not half as hard, and it stops
+nothing. The last roll is kept back from the trigger too. Fire in bursts:
+that beats holding it down.
 
 ## What death costs
 

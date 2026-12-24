@@ -205,7 +205,7 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - Stains go through `bloodDecal`/`boneDust`: painted on soil, a mesh only on stone.
 
 ### Breath, greed and death
-- Every strike pays through `breathSpend('cut'|'dash'|'big')`, every dodge through `breathRoll()`. **Nothing is ever refused**: no
+- Every strike pays through `breathSpend('cut'|'dash'|'big')`, every round through `breathSpend('shot')` (`BR.shot`, `shotWait`), every dodge through `breathRoll()`. **Nothing is ever refused**: no
   breath means `slack` (slower, weaker, no poise) or `stumble` (a short roll, through `rollProf`), never an ignored thumb.
 - `armoured()` holds a blow past the flare against poise under three. A charge that should break a guard or a blow has poise 3.
 - The flare is `EYE_CUE`; every roll's `IF1` must outlast it plus the strike (.42 s). Change one, change both.

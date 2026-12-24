@@ -15524,14 +15524,19 @@ function adsWalk(){return gunHeld()&&(FPS.ads>.12||gunGiving());}
    4. BREATH. A full one is a whole chain and a roll over. NOTHING IS EVER REFUSED: a cut with no breath behind it is a third slower,
       does three fifths and turns nothing; a roll with none is short and slow to rise. The last roll is kept back from the cuts
       (`KEEP`), so a man who swung too long can still get out once. It comes back while he stands, walks or reels.
-   A finishing cut, a backstab and a parry give breath back. The guns cost none. */
+   A finishing cut, a backstab and a parry give breath back.
+   5. A GUN IS HELD DOWN WITH THE SAME BREATH. Every round takes some (`shot`), none comes back until the finger is off, and half as fast
+      through a reload. With none left it still fires: slower, wide even on the sights, not half as hard, and it stops nothing. */
 const BR={MAX:100,BACK:55,WAIT:.4,KEEP:18,GIFT:30,SPRINT:10,NEAR:14,roll:18,step:14,SLOW:1.35,WEAK:.6,
-  cut:{sword:14,ultra:26,katana:16,bat:13,bow:8,wand:8},dash:{sword:19,ultra:31,katana:19,bat:18,bow:8,wand:8},big:{sword:26,ultra:44,katana:30,bat:30,bow:18,wand:19}};
+  cut:{sword:14,ultra:26,katana:16,bat:13,bow:8,wand:8},dash:{sword:19,ultra:31,katana:19,bat:18,bow:8,wand:8},big:{sword:26,ultra:44,katana:30,bat:30,bow:18,wand:19},
+  shot:{'1911':6,deagle:12,ump:5,m4:6,spas:14,kar98k:16,sniper:27,rpg:40},GRAZE:.45,POOR:.075,RELOAD:.5,SHAKE:.8};
+function winded(){return player.br<=BR.KEEP+.01;}
+function shotWait(){const g=gunOf();return Math.max(BR.SHAKE,Math.max(g.rof*BR.SLOW,g.bolt||g.pump?.85:0)+.25);}   // (longer than the gun's own cycle: a slow gun got the whole of it back between two rounds, and paid nothing)
 function breathSpend(kind){            // a cut of some kind: says (and keeps, in `slack`) whether there was breath for it
-  const P=player;if(CODEX.on||gunHeld())return P.slack=false;
-  if(P.br<=BR.KEEP+.01){if(!P.slack)AudioSys.winded();return P.slack=true;}
+  const P=player;if(CODEX.on||(gunHeld()&&kind!=='shot'))return P.slack=false;
+  if(winded()){if(kind==='shot')P.brT=shotWait();if(!P.slack)AudioSys.winded();return P.slack=true;}      // (a held trigger never gets it back by itself: let go)
   let c=BR[kind][LOADOUT.weapon]||BR[kind].sword;if(kind==='cut'&&RL.on.wick&&P.element==='lightning')c*=.75;
-  P.br=Math.max(BR.KEEP,P.br-c);P.brT=BR.WAIT;return P.slack=false;
+  P.br=Math.max(BR.KEEP,P.br-c);P.brT=kind==='shot'?shotWait():BR.WAIT;return P.slack=false;
 }
 function breathRoll(){
   const P=player,c=isThief()?BR.step:BR.roll;P.slack=false;P.stumble=false;if(CODEX.on)return;
@@ -15543,7 +15548,7 @@ function breathTick(dt){
   const P=player,st=P.state;P.brT-=dt;P.puffed=false;
   if((P.nearT=(P.nearT||0)-dt)<=0){P.nearT=.25;P.nearFoe=enemies.some(e=>e.hp>0&&e.state!=='dormant'&&!e.untouchable&&Math.hypot(e.x-P.x,e.z-P.z)<BR.NEAR);}
   if(st==='free'&&P.sprinting&&P.nearFoe){P.br=Math.max(Math.min(P.br,BR.KEEP),P.br-BR.SPRINT*dt);P.brT=Math.max(P.brT,.15);P.puffed=P.br<=BR.KEEP;}   // (the road is a run and a run is free: only a run under their eyes is not)
-  else if(P.brT<=0&&P.br<BR.MAX){const k=st==='free'?1:st==='hurt'||st==='recoil'||st==='floored'||st==='grabbed'||(st==='attack'&&P.slack)?.5:0;P.br=Math.min(BR.MAX,P.br+BR.BACK*k*dt);}
+  else if(P.brT<=0&&P.br<BR.MAX){const k=st==='free'?(FPS.reloading&&gunHeld()?BR.RELOAD:1):st==='hurt'||st==='recoil'||st==='floored'||st==='grabbed'||(st==='attack'&&P.slack)?.5:0;P.br=Math.min(BR.MAX,P.br+BR.BACK*k*dt);}
   breathHud(dt);
 }
 /* It is drawn as a SPINE: ten small bones under the hearts, there only while it is not whole. The last two are the roll he keeps:
@@ -24620,7 +24625,7 @@ function hitscan(o,d,range,solid){   // (`solid`: only what stands — no horror
    nothing to it, which was true then because there was no aim over the
    shoulder. There is now (the BRACE), and it closes the cone the same
    way the sights do. */
-function coneNow(){return FPS.ads>.9?0:FPS.spread*(1-FPS.ads);}
+function coneNow(){const c=FPS.ads>.9?0:FPS.spread*(1-FPS.ads);return gunHeld()&&winded()&&!CODEX.on?Math.max(c,BR.POOR):c;}   // (nobody holds a sight still with no breath)
 function gunRay(spread,base){
   if(base)_gv4.copy(base);else if(FPS.on&&FPS.fwd)_gv4.copy(FPS.fwd);else camera.getWorldDirection(_gv4);   // (behind the eyes: the look without its shake)
   if(spread>0){
@@ -24775,6 +24780,7 @@ function gunHit(g,hit,o,d,dmgScale){
   if(el==='lightning')dmg*=1.2;
   if(Math.random()<.08)dmg*=1.5;                         // a telling shot
   if(player.reaperT>0&&!e.boss)dmg*=2;                   // the mark leans on the round
+  const poor=player.slack;if(poor)dmg*=BR.GRAZE;           // (no breath behind it: it grazes)
   dmg=Math.round(dmg);
   const hv={dx:d.x,dz:d.z,up:head?1.1:.5},ward=isWarden(e);
   if(ward)dmg=leadBite(e,dmg,head);else if(e.leadK)dmg=Math.max(1,Math.round(dmg*e.leadK));   // (`leadK`: a slow soft body that a held trigger would make nothing of)
@@ -24785,7 +24791,7 @@ function gunHit(g,hit,o,d,dmgScale){
   if(head&&C.strong)popHead(e,hv,p);
   else if(limb&&(C.strong||(g.pellets&&hit.t<6))&&Math.random()<(g.pellets?.35:.5))popLimb(e,hv,limb,p);
   if(e.state==='patrol'){e.state='chase';e.t=0;}         // shot at, it comes
-  e.takeHit(dmg,g.poise*(head?2:1)*(ward?LEAD.POISE/(g.pellets||1):1),player.x,player.z,g.kb,hv);
+  e.takeHit(dmg,poor?0:g.poise*(head?2:1)*(ward?LEAD.POISE/(g.pellets||1):1),player.x,player.z,g.kb,hv);
   if(el){elemBurst(el,p.x,p.y,p.z);
     if(el==='fire')fireBite(e);else if(el==='ice'){AudioSys.iceHit();e.chillT=6;}else AudioSys.zapHit();}
   return {kill:e.hp<=0,head};
@@ -24889,7 +24895,8 @@ function rocketBurst(p,g,d){
 function gunShoulderAt(o){o.x=player.x;o.z=player.z;return o;}
 function fireGun(){
   const g=gunOf(),A=gunAmmo(g);
-  A.mag--;FPS.shotT=g.rof;FPS.kick=1;FPS.kickSide=rr3(-1,1);FPS.flashT=g.key==='deagle'?.08:.05;FPS.boltT=(g.bolt||g.pump)?0:99;
+  const poor=breathSpend('shot');                          // (see BREATH, 5)
+  A.mag--;FPS.shotT=g.rof*(poor?BR.SLOW:1);FPS.kick=1;FPS.kickSide=rr3(-1,1);FPS.flashT=g.key==='deagle'?.08:.05;FPS.boltT=(g.bolt||g.pump)?0:99;
   FPS.slideT=0;FPS.cyc=!!(g.bolt||g.pump);                 // the slide runs back; a bolt or a pump owes its cycle (see updateGun)
   FPS.engageT=GUN_HOLD;                                    // the body stays squared up to what it is shooting at
   FPS.spread+=g.sp.shot;                                   // the hip's cone blooms (the sights' does not exist)
@@ -25405,7 +25412,8 @@ function updateViewmodel(dt){
   const ads=FPS.ads,mv=Math.min(1,P.moveAmt),hold=1-ads;      // on the sights the gun is held STILL: the sight line has to be true
   FPS.bob+=dt*(P.sprinting?11:8)*Math.min(1,(P.spd||0)/4.3);
   const bobX=Math.sin(FPS.bob)*S.walk*mv*hold,bobY=Math.abs(Math.cos(FPS.bob))*S.bob*mv*hold;
-  const t=G.time,idX=Math.sin(t*S.rate)*S.idle*hold,idY=Math.sin(t*S.rate*2)*S.idle*.5*hold;   // the breath: a slow figure of eight
+  const pf=FPS.puff=lerp(FPS.puff||0,winded()&&!CODEX.on?1:0,Math.min(1,5*dt)),t=G.time;       // winded, the sights heave, and that is true too: the round goes wide (coneNow)
+  const idX=Math.sin(t*S.rate)*S.idle*hold+Math.sin(t*4.1)*.007*pf,idY=Math.sin(t*S.rate*2)*S.idle*.5*hold+Math.sin(t*8.2+.6)*.006*pf;   // the breath: a slow figure of eight
   FPS.swayX=lerp(FPS.swayX,clamp(-IN.camDX*S.look,-.05,.05)*(1-.9*ads),Math.min(1,8*dt));
   FPS.swayY=lerp(FPS.swayY,clamp(IN.camDY*S.look,-.035,.035)*(1-.9*ads),Math.min(1,8*dt));
   const k=FPS.kick,ks=FPS.kickSide||0;   // (the decay is in updateGun: it runs in both views)
@@ -26525,6 +26533,7 @@ function codexExit(){gotoMode('');}
    run is long enough to be told. */
 const HINTS=[['tap','tap \u2014 strike','J \u2014 strike','R1 \u2014 strike'],['roll','flick \u2014 roll','K \u2014 roll','circle \u2014 roll'],
   ['two','two cuts, then flick away: the third is greed','two cuts, then K: the third is greed','two cuts, then circle: the third is greed'],
+  ['burst','short bursts: a winded hand shoots wide','short bursts: a winded hand shoots wide','short bursts: a winded hand shoots wide'],     // (a gun's own greed; the blade's two lines are not shown to one)
   ['charge','hold still, let go \u2014 charged attack','hold L, let go \u2014 charged attack','hold R2, let go \u2014 charged attack'],
   ['sprint','push the stick far \u2014 sprint','hold R \u2014 sprint','push the stick far \u2014 sprint'],
   ['look','hold & drag \u2014 look around','Z / C \u2014 look around','right stick \u2014 look around'],
@@ -26536,7 +26545,8 @@ function hintTick(dt){
   if(sw&&sw.kind==='atk')hintDid('tap');if(P.state==='roll')hintDid('roll');if(P.state==='charge')hintDid('charge');
   if(P.sprinting)hintDid('sprint');if(P.state==='execute')hintDid('finish');
   if(IN.camDX&&!G.lockTarget)HINT.look=(HINT.look||0)+Math.abs(IN.camDX);if(HINT.look>60)hintDid('look');
-  const by=Input.padLive()?3:HINT.keys?2:1,list=FPS.on||CODEX.on||HINT.t>120?[]:HINTS.filter(h=>!HINT.done.has(h[0])).slice(0,3),s=list.map(h=>h[by]).join('\n');
+  const gun=gunHeld();if(gun){if(P.br<70)HINT.low=true;else if(HINT.low&&P.br>=BR.MAX-.5)hintDid('burst');}else HINT.low=false;
+  const by=Input.padLive()?3:HINT.keys?2:1,list=FPS.on||CODEX.on||HINT.t>120?[]:HINTS.filter(h=>!HINT.done.has(h[0])&&(gun?h[0]!=='two'&&h[0]!=='charge':h[0]!=='burst')).slice(0,3),s=list.map(h=>gun&&h[0]==='tap'?h[by].replace('strike','fire'):h[by]).join('\n');
   if(s!==HINT.s){HINT.s=s;el.style.opacity=s?1:0;if(s)el.innerText=s;}
 }
 function begin(){
@@ -27191,7 +27201,7 @@ if(/[?&]go=1/.test(location.search)&&!CODEX.on){try{const u=new URL(location.hre
 // debug/testing handle
 const WX_WHITE=new THREE.Color(0xd8e0ee);
 window.codexShowX=(c,i)=>codexShow(c,i);window.CX_N=()=>CODEX_CATS.map(c=>c.items.length);
-window.BP={CARRY,wp,LongBurial,LYCH,isLych,BR,breathSpend,HELM,helmTick,hearthWake,boneGeo,Enemy,LOADOUT,startRagdoll,ragdolls,bloodDecal,boneDust,kickRig,CK,RL,RELICS,relicTake,altarOffer,altarBuy,setAltar,altarNear,altarPrice,KIT,kitOpen,LORE,guardAt,arenaTick,LOOK,MOSS,PLANT,sowField,sowTile,SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
+window.BP={CARRY,wp,LongBurial,LYCH,isLych,BR,breathSpend,shotWait,HELM,helmTick,hearthWake,boneGeo,Enemy,LOADOUT,startRagdoll,ragdolls,bloodDecal,boneDust,kickRig,CK,RL,RELICS,relicTake,altarOffer,altarBuy,setAltar,altarNear,altarPrice,KIT,kitOpen,LORE,guardAt,arenaTick,LOOK,MOSS,PLANT,sowField,sowTile,SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
   summonGhoul:(x,z)=>{const e=new GraveGhoul(x,z);enemies.push(e);return e;},summonBellHorror,CUT,cutPlay,cutEnd,cutWarden,cutAngel,cutGhoul,cutBell,lockReach,splitEnemy,effects,scars,slashArc,groundWave,breakables,breakPew,ragdolls,obstacles,LOADOUT,cycleLoadout,fillHero,setPaused,FPS,GUNS,CALIBRES,ATTACH,setPov,fireGun,hitscan,gunSpheres,gunAimBase,shootable,RELOAD,reloadPlan,cancelReload,reloadMotion,rlW,MAGDROPS,cycleGun,cycleAtt,attOf,applyAttachment,gunAmmo,resOf,startReload,gunRay,coneNow,gunHeld,gunOf,SHELLS,ejectShell,VIEW,applyFov,adsFovOf,saveView,fillView,dashGhost,rocketBurst,HOLES,punchHole,woundEnemy,clearWounds,popHead,calOf,surfaceHit,holeTargets,lanternLights,applyTime,setWeather,cycleField,snowStamp,TROD,TRAIL,printSnow,snowDeep,lodUpdate,lodSet,lodParts,snowSink,onStone,cathDist,snowPuff,SHADOW,shadeRigs,poseRise,poseBatCharge,poseHomerun,poseLight,homeRun,homeRunOK,resetPose,riseUp,poseWalk,poseWandCast,poseRun,plantHand,riseTip,GP,fireBite,setAblaze,tickBurn,markTree,get treeMarkCount(){return treeMarkCount;},get stoneMarkCount(){return stoneMarkCount;},MARKABLE,markStone,worldLights,texCache,wrapA,GP,paintScar,overBrink,brinkOut,groundGone,groundSurfaceY,fellTree,seamGrab,markY,foeY,lockMarker:()=>lockMarker,thorStrike,throwKatana,recallKatana,BUB:()=>BUBBLES,castBubble,camStone,updateCamera,LPOOL,PATH,buildTile,cathZ,pathHeightAt,constrain,endGame,cath:()=>{let c=null;scene.traverse(o=>{if(o.name==="cath")c=o;});return c;}};
 
 })(); /* end BONEPATH */

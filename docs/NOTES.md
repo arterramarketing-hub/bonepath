@@ -4127,6 +4127,21 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The guns pay (24 December 2026)
+
+Measured first, twenty seconds of trigger into a hollow that cannot die: M4 99 a second, Barrett 88, UMP 83, against the katana's 47 to 59 and the greatsword's
+22 to 30, and all of it from out of reach. Ammunition was no cost: a kill gives back about what it took.
+
+- **The first price did nothing** (3 a round, breath back after .4 s). Breath fills in a second and a half, and horrors arrive one at a time with longer gaps than that.
+  Tuning by crowd fights was hopeless too: most of the time in them is horrors walking. The dummy settled it.
+- **The slow guns paid nothing at any price**: the Barrett had the whole of it back between two rounds. `shotWait` is always longer than the gun's own cycle, so a held
+  trigger gets none back.
+- **Holding the trigger beat pacing it** while a winded round did three fifths, because a gun loses no footing by it. A winded round grazes (`GRAZE` .45): paced, the M4
+  does 60 and held 56.
+- Five horrors at once, trigger held: the M4 lost no hearts, now 1.5. The Long Burial: 48 s with it, was 34.
+- The SPAS and the Kar98k were never the trouble and barely moved.
+- `gunHit` reads `player.slack`, set by the round itself; the cone and the heaving sights ask `winded()`.
+
 ## The Long Burial (24 December 2026)
 
 The first boss designed for this game and nothing else. Four were drawn up (the Ploughman, the Anchoress and the Drover wait); this one first because it has no

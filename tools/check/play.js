@@ -178,6 +178,14 @@ async function checkGreed(){
     e=foe('hollow',30);__pump(40);P.br=100;let n=0;P.state='attack';while(!B.breathSpend('cut')&&n<30)n++;say.cuts=n;is(n>=5&&n<=7,'a full breath is '+n+' greatsword cuts');is(P.br>=BR.KEEP-.1,'the cuts took the last roll');
     is(P.slack===true,'a cut with no breath is not a poor one');P.state='free';P.slack=false;let f=0;while(P.br<100&&f<400){__pump(1);f++;}say.back=(f/60).toFixed(1);is(f>70&&f<170,'breath came back in '+f+' frames');
     P.br=4;__tap('KeyK');is(P.stumble===true,'a roll with no breath was a good one');__pump(70);P.br=100;__tap('KeyK');is(!P.stumble,'a roll with breath was a poor one');__pump(70);
+    // 4b: a gun pays too
+    const old=B.LOADOUT.weapon;say.guns={};const LIM={'1911':[10,16],deagle:[5,9],ump:[13,20],m4:[11,17],spas:[4,8],kar98k:[4,7],sniper:[3,5],rpg:[2,4]};
+    for(const w in LIM){B.LOADOUT.weapon=w;P.rebuild();e=foe('hollow',30);P.br=100;let k=0;while(!B.breathSpend('shot')&&k<60)k++;say.guns[w]=k;is(k>=LIM[w][0]&&k<=LIM[w][1],'a full breath is '+k+' rounds of the '+w);is(P.br>=BR.KEEP-.1,'the '+w+' took the last roll');}
+    B.LOADOUT.weapon='m4';P.rebuild();{const g=B.gunOf(),A=B.gunAmmo(g);
+      const burst=br=>{e=foe('hollow',4);e.hp=e.maxHp=9e4;P.br=br;A.mag=30;B.FPS.reloading=false;__pump(30);P.br=br;P.brT=br<50?99:0;const h=e.hp,m=A.mag;__key('KeyJ');__key('KeyL');for(let i=0;i<40;i++){P.hp=P.maxHp;P.hurtGrace=1;e.x=36;e.z=36;e.state='chase';e.t=0;__pump(1);}__key('KeyJ',1);__key('KeyL',1);return {shot:m-A.mag,dmg:(h-e.hp)/Math.max(1,m-A.mag)};};
+      const good=burst(100),bad2=burst(BR.KEEP);is(good.shot>=3,'the rifle did not fire');is(bad2.shot>=2,'a winded gun refused the trigger ('+bad2.shot+')');is(bad2.dmg<good.dmg*.7,'a winded round is as good as any ('+bad2.dmg.toFixed(1)+' to '+good.dmg.toFixed(1)+')');
+      is(P.br<=BR.KEEP+.1,'breath came back under a held trigger');e=foe('hollow',30);P.br=BR.KEEP;P.brT=B.shotWait();let f=0;while(P.br<99.9&&f<400){__pump(1);f++;}is(f>90&&f<200,'a gunner had his breath back in '+f+' frames');}
+    B.LOADOUT.weapon=old;P.rebuild();
     // 5: a thumb that only mashes
     const mash=(k,N)=>{let lost=0,won=0,clean=0,t=0;for(let j=0;j<N;j++){const e=foe(k,3+j%3);e.z=40-3-(j%3);let had=0;for(let i=0;i<60*25&&e.hp>0;i++){if(i%9===0)__key('KeyJ');if(i%9===2)__key('KeyJ',1);const h=P.hp;__pump(1);if(P.hp<h)had+=h-P.hp;P.hp=P.maxHp;t++;if(P.state==='dead')break;}
         if(e.hp<=0)won++;lost+=had/10;if(!had)clean++;__pump(20);}return {won,hearts:+(lost/N).toFixed(1),clean:clean+' of '+N,secs:+(t/60/N).toFixed(1)};};
@@ -203,7 +211,7 @@ async function checkGreed(){
     const n=B.HOUSE.segs.filter(s=>s.state<2).length;P.marrow=90;die();is(G.mode==='play'&&P.state==='free','the hearth did not wake him ('+G.mode+')');is(P.hp<=P.maxHp/2+5&&P.hp>0,'he woke on '+P.hp);is(P.marrow===0,'he kept his marrow');
     is(!B.HOUSE.hearth.on,'the fire still burns');is(B.HOUSE.segs.filter(s=>s.state<2).length===n-2,'the walls stand');__pump(200);die();is(G.mode==='victory','the hearth woke him twice ('+G.mode+')');return bad;});
   const e3=await d.all();await d.ctx.close();
-  verdict('greed',r.bad.concat(e1,h,e2,w,e3),r.say.cuts+' cuts to a breath, back in '+r.say.back+'s; mashing a brute: '+JSON.stringify(r.say.brute)+', a hollow: '+JSON.stringify(r.say.hollow));
+  verdict('greed',r.bad.concat(e1,h,e2,w,e3),r.say.cuts+' cuts to a breath, rounds '+JSON.stringify(r.say.guns)+', back in '+r.say.back+'s; mashing a brute: '+JSON.stringify(r.say.brute)+', a hollow: '+JSON.stringify(r.say.hollow));
 }
 
 /* ---- the Long Burial ---- */
