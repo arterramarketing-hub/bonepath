@@ -4127,6 +4127,28 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The Anchoress (24 December 2026)
+
+Third of the four. The risk written against her was that crawling is the hardest gait to make convincing, and that what is armour and what is not must be plain at 216 lines.
+
+- **How people crawl.** Cole et al. 2019 (PMC6345180) filmed adults on hands and feet: 56 in a hundred strides moved both limbs of one side together, and 37 the diagonal pair. Of people who had crawled
+  all their lives, 84 in a hundred were diagonal. The first looks like somebody trying it. She has done nothing else, so she trots. Their pace was .4 body lengths a second; she is 3.3 m from hand to foot
+  and hunts at 1.7 m/s, a little over it. The elbows stand up past her head because the arm is far too long for the height.
+- **Pale limbs, dark stone, nothing between.** It reads in fog: at night all there is of her is a lit window coming nearer.
+- Her stones were a chessboard at first: a block is cut in quarters a face, and the colours went by quarter. One colour a block, and a shade by its slot.
+- **Four ways to fight her, and they cost differently** (greatsword, a bot): in front of her 4 to 8 hearts, round the side 1.5 to 5, far off while she throws herself away 1 (and twice as long), mashing 17.
+  To open a side costs what the front's three fifths costs: 4 stones of 40 and then flesh, against 340 at three fifths.
+- She raked and raked at whoever stood before her: `back` takes her off you and throws.
+- Her roof, fallen, was as big as a shed and hid the second half. It goes to pieces where it lands.
+- `THREE.Euler` is not in the bundle: an `Object3D`'s rotation does the same work.
+- **The bar went out level**, at the height of the window, over his head, and hurt him. The test had it right (he stood in the line and was hit); the film showed it. It stabs down now.
+- Her doorways were 2.5 m in the clear; `road` found them. 3.4 m now.
+- Three checks were wrong and not the game: `greed`'s masher swung himself off the rim of the field one run in three and died of it (he is held to his ground); `pilgrim` walks to the twelfth hex and now
+  passes a guard on the way; `leak` took the obstacles at hex 40 and hex 80 for the same thing, and what a hex holds is what it IS (12 to 63). It asks now whether any stands on a hex that is gone.
+- The relic (`squint`) moves the lit eye only. `armoured()` still counts from `EYE_CUE`: seen sooner, not hardened sooner.
+- Cost at noon, seed 7, from the door: 68 draws, 52,000 triangles.
+- An existing seed's ninth hex is a different place now.
+
 ## The Ploughman (24 December 2026)
 
 Second of the four that were drawn up. He is a man seen close, hauling a weight, which is where this game's animation has been least sure, so his walk was looked up first.

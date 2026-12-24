@@ -688,6 +688,43 @@ charge opens the ground five metres in front of you. Mashing at him costs ten
 to thirteen hearts; fought well it is two to five, in seventy to ninety
 seconds with the greatsword, and with the stones used well it can be none.
 
+## The Anchoress
+
+*Walled in living; she took the wall with her.*
+
+At the ninth hex, and every thirtieth after it, stands the **anchorhold**: a
+small church with no roof, four round piers holding up nothing, and in the
+north wall a cell, bricked up on every side, with a slit in it and a light
+behind the slit. That is the only way on, and it is full. Walk up the nave and
+it stands up. The first stone she ever throws goes over your head and shuts
+the door.
+
+**Her armour is her ammunition.** Sixteen stones cover her, four to a side. A
+blow is taken by the side it comes from: a light one chips, a heavy one counts
+for three. A side with none left is flesh. Her head and arms are always bare,
+and that is the end with the hands on it (three fifths).
+
+- **The course.** An arm goes back over her shoulder, takes a stone out of her
+  own wall, and throws it. A shadow shows where. A pier stops it, twice. The
+  farther off you stay, the more of her there is to hit, and the more broken
+  stone there is to wade through.
+- **The squint.** The light moves behind the slit, and an iron bar comes out of
+  it, three times. The third stays out; hit her then, and it breaks for good.
+- **The lean.** Stand beside her or behind and she rears, and drops the whole
+  room on you. Be gone, and she lies on her side like a beetle, two stones
+  shorter, and every blow is doubled.
+- **The scuttle** and **the rake**: she comes at you, palms flat, and she has
+  very long hands. A pier will stop the first.
+
+**With twelve stones gone, or half her life,** the rest falls off. She has not
+been out of it in four hundred years. She stands up, and up: no armour, twice
+the pace, a reach of four metres, and she comes down on you on all fours.
+
+She sheds seven hundred marrow, two hearts, and **the squint**: a horror's eyes
+flare a tenth of a second sooner. Mashing at her costs about seventeen hearts;
+fought with care it is four or five, in a minute and a quarter or less with the
+greatsword.
+
 ## The weight of a horror
 
 The host swings with its whole body: it winds up on the back foot, leans on the load,

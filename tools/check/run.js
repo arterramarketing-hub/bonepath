@@ -253,8 +253,10 @@ async function checkPilgrim(){
     P.marrow=5000;say(B.altarBuy(of[1])===true&&P.marrow<5000,'the second could not be bought');P.marrow=0;   /* (or the Fallen One comes for it) */
     B.setAltar(null);say(!B.G.paused,'left paused');
     if(!R.on.candle)B.relicTake('candle');P.hurtGrace=0;P.takeHit(999,0,0,true,'blade');say(B.G.mode==='play'&&P.hp>0&&R.on.candle==='spent','the candle did not hold');
+    for(const t of PA.tiles)if(t&&t.k<12&&t.guard)t.guardDone=true;
     say(!B.kitOpen('weapon','rpg')&&B.kitOpen('weapon','sword'),'the kit');
-    let i=0;while(!(PA.tiles[12]&&PA.tiles[12].guardE)&&i++<3000){P.z-=3;P.x=0;P.hp=P.maxHp;P.state='free';for(const e of B.enemies)if(!e.guardOf&&Math.abs(e.z-P.z)<60&&e.kind!=='arm')e.x=300;await f(1);}
+    let i=0;while(!(PA.tiles[12]&&PA.tiles[12].guardE)&&i++<3000){for(const t of PA.tiles)if(t&&t.k<12&&t.guard)t.guardDone=true;   /* (the ninth hex keeps a guard of its own, and it shuts: hers is play.js's to fight) */
+      P.z-=3;P.x=0;P.hp=P.maxHp;P.state='free';for(const e of B.enemies)if(!e.guardOf&&Math.abs(e.z-P.z)<60&&e.kind!=='arm')e.x=300;await f(1);}
     const t=PA.tiles[12];say(!!(t&&t.guardE),'no guard at the twelfth');if(!t||!t.guardE)return bad;
     say(!(await kneel(t)),'the altar answered with the guard up');P.x=0;P.z=t.zc+17;await f(5);say(!!PA.arena,'the nave did not close');
     for(let k=0;k<500&&t.guardE.state!=='chase';k++){P.hp=P.maxHp;P.hurtGrace=1;await f(1);}   // (his entrance, first)
@@ -277,7 +279,7 @@ async function checkLeak(){
   const snap=()=>pg.evaluate(async()=>{const B=window.BP,f=()=>new Promise(q=>requestAnimationFrame(q));
     for(let i=0;i<30;i++)await f();if(window.gc)window.gc();
     return {far:B.PATH.far,heap:Math.round(performance.memory.usedJSHeapSize/1e6),
-      geoms:B._renderer.info.memory.geometries,texs:B._renderer.info.memory.textures,...B._reg()};});
+      geoms:B._renderer.info.memory.geometries,texs:B._renderer.info.memory.textures,...B._reg(),live:B.PATH.tiles.filter(t=>t&&!t.dead).length,lostObs:B.obstacles.filter(o=>{const t=B.PATH.tiles[o.tile];return !t||t.dead;}).length};});
   const go=goal=>pg.evaluate(async goal=>{const B=window.BP,P=B.player,PA=B.PATH,f=()=>new Promise(q=>requestAnimationFrame(q));
     let z=P.z;for(let i=0;i<20000&&PA.far<goal;i++){z-=3;P.x=0;P.z=z;P.hp=P.maxHp;P.state='free';
       for(const e of B.enemies)if(Math.abs(e.z-P.z)<60&&e.kind!=='arm')e.x=300;await f();}},goal);
@@ -291,8 +293,11 @@ async function checkLeak(){
   const lim=[['heap',b.heap,140],['geoCache',b.geoCache,1000],['texs',b.texs,110]];
   for(const [k,v,m] of lim)if(v>m)fail('leak',k+' '+v+' over its ceiling of '+m);
   // Growth from hex 40 to hex 80: a leak doubles, a live stretch wobbles.
-  for(const k of ['geoms','geoCache','roads','roadMeshes','obstacles','breakables','terrain','garg','world']){
+  for(const k of ['geoms','geoCache','roads','roadMeshes','breakables','terrain','garg','world']){
     const x=a[k],y=b[k];if(y>x*1.5+40)fail('leak',k+' grew '+x+' -> '+y+' between hex '+a.far+' and '+b.far);}
+  // obstacles follow what the hexes ARE (a wood 40, a cathedral 57, a church 25): what may never be is one that outlived its hex, or a hex with a hundred
+  if(b.lostObs||a.lostObs)fail('leak',(a.lostObs+b.lostObs)+' obstacles stand on hexes that are gone');
+  if(b.obstacles>75*b.live)fail('leak',b.obstacles+' obstacles on '+b.live+' hexes');
   // `baked` itself follows whichever hexes stand (a wood 400, a road 20): what may never be is a fold that outlived its hex.
   if(b.bakedLost!==0)fail('leak',b.bakedLost+' folded pieces are remembered for hexes that are gone');
   if(errs.length)fail('leak','errors '+errs.slice(0,3).join(' | '));
