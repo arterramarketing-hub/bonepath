@@ -240,6 +240,7 @@ async function checkPlough(){
     // a stone under the share, and he is on his back; the stone is spent
     {const s=ST[1];go('furrow',0,24,{x:s.x,z:s.z-zc-12,n:240,act:()=>{P.x=s.x;P.z=zc+19.5;P.hurtGrace=1;}});is(e.state==='snag','the share went over the stone ('+e.state+')');is(s.down>0&&!B.obstacles.includes(s.obs),'the stone still stands');
       hold(12,18,40);const h0=e.hp;e.takeHit(10,1,P.x,P.z,1);is(h0-e.hp>=19,'on his back a blow of ten is '+(h0-e.hp));hold(12,18,260);is(e.state!=='snag','he never got up');}
+    for(const[n,m]of[[4,2.4],[2,-2.4],[0,3]]){const s=ST[n],dn=s.z>zc?-1:1;if(s.down)continue;go('furrow',m,Math.min(13,11),{x:s.x,z:s.z-zc-12.5,warm:1,n:240,act:tt=>{const L=e.Lc(P.x,P.z);const q=e.W(tt<.9?0:Math.sign(m)*Math.min(Math.abs(m),(tt-.9)*6),tt<.9?15:Math.max(L[1],-1));if(tt<1.6){P.x=q[0];P.z=q[1];}P.hurtGrace=1;}});is(e.state==='snag'||s.down>0,'he stepped aside from stone '+n+' and the share went round it ('+e.state+')');s.down=s.down||0;hold(12,18,60);}
     // he is blinkered
     {e.go('walk');e.cool=99;e.cx=0;e.cz=zc;e.facing=0;e.N={x:0,z:zc-3};e.S={x:0,z:zc-6.5};e.seen={x:0,z:zc+9};hold(0,-9,1);is(Math.abs(e.seen.z-(zc+9))<.5,'he saw behind him');hold(0,9.5,1);is(Math.abs(e.seen.z-(zc+9.5))<.3,'he does not see in front of him');}
     // seed in a furrow is a hand, and it holds

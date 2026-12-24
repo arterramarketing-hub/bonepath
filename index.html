@@ -20858,7 +20858,7 @@ function cutBurial(e){
    down for three fifths of each, the knee landing at 125 degrees and never
    past 148. Lengths go by his size and times by its root. The feet are
    places in the world, as the Burial's are, and stay where they are put. */
-const PM={LIFE:840,TH:1,SH:1,UA:.92,FA:.90,HAUL:1.9,RUN:10.5,WALK:3.1,L:3.48,SLACK:3.1,TAUT:4.9,FN:12,FS:32,SOW:9,HANDS:8,R:1.5};
+const PM={LIFE:840,TH:1,SH:1,UA:.92,FA:.90,HAUL:1.9,RUN:10.5,WALK:3.1,L:3.48,SLACK:3.1,TAUT:4.9,FN:12,FS:32,SOW:9,HANDS:8,R:1.7};
 const PM_GRIP=new THREE.Vector3(0,1.38,3.1),PM_HOLD=new THREE.Vector3(0,1.41,2.45);
 const _pmM=new THREE.Matrix4(),_pmX=new THREE.Vector3(),_pmY=new THREE.Vector3(),_pmZ=new THREE.Vector3(),_pmA=new THREE.Vector3(),_pmB=new THREE.Vector3(),_pmD=new THREE.Vector3();
 class Ploughman{
@@ -21003,11 +21003,11 @@ class Ploughman{
           if(this.sfx<1&&t>.62){this.sfx=1;this.bang=.4;AudioSys.chainBang();G.camShake=Math.max(G.camShake,.32);G.vibr(35);for(let i=0;i<3;i++)boneBurst(lerp(this.cx,this.N.x,i/2),heightAt(this.cx,this.cz)+1.2,lerp(this.cz,this.N.z,i/2),0x7a6a50,3,1.6);}
           break;}
         if(this.sfx<2){this.sfx=2;this.run=0;AudioSys.roar();this.furStart();}
-        const u=t-TL;v=PM.RUN*sp*Math.min(1,.25+u/.32);turn(P.x,P.z,.20);this.run+=v*dt;this.dig=Math.min(.16,u*.5);T=Object.assign({},HAUL,{hip:1.60,px:1.10,hy:-.08,hz:.62,sp:-.18,yk:.06,yr:Math.sin(u*13)*.05});this.rate=10;
+        const u=t-TL;v=PM.RUN*sp*Math.min(1,.25+u/.32);turn(P.x,P.z,this.stoneIn()?.03:.20);this.run+=v*dt;this.dig=Math.min(.16,u*.5);T=Object.assign({},HAUL,{hip:1.60,px:1.10,hy:-.08,hz:.62,sp:-.18,yk:.06,yr:Math.sin(u*13)*.05});this.rate=10;
         G.camShake=Math.max(G.camShake,.10);if(this.sv>2){this.furAdd(this.S.x,this.S.z);if(Math.random()<dt*34)boneBurst(this.S.x+rr3(-.5,.5),heightAt(this.S.x,this.S.z)+.25,this.S.z+rr3(-.5,.5),0x4a3a2a,2,2.6);}
         if((this.rum=(this.rum||0)-dt)<=0){this.rum=.13;AudioSys.soilDrag();}
         // out of his way is not out of its way: past you, the share slews to the side you went (two and a half metres of it; a third is clear)
-        if(live&&Math.abs(lx)<4.6&&lz<4)this.slew=Math.sign(lx)*5.2*clamp((4-lz)/4,0,1);
+        if(live&&Math.abs(lx)<4.6&&lz<4&&!this.stoneIn())this.slew=Math.sign(lx)*5.2*clamp((4-lz)/4,0,1);
         if(!this.manHit&&Math.abs(lx)<1.25&&lz>-.5&&lz<2.1){this.manHit=true;if(!P.iframes()){this.hitDone=true;this.blow(15,this.cx,this.cz,true);}}                                                                          // his shoulder: and thrown by it, you are out of the share's way
         if(!this.hitDone&&this.sv>3.5){const a=Math.atan2(this.N.x-this.S.x,this.N.z-this.S.z),px=P.x-this.S.x,pz=P.z-this.S.z,al=px*Math.sin(a)+pz*Math.cos(a),ac=px*Math.cos(a)-pz*Math.sin(a);if(al>-1.4&&al<2.3&&Math.abs(ac)<1.0&&!P.iframes()){this.hitDone=true;this.blow(20,this.S.x,this.S.z,true);}}
         if(this.caught())break;
@@ -21054,7 +21054,7 @@ class Ploughman{
         T={hip:1.72,px:.42,tw:az*.42,rl:-D*.06,hx:0,hy:.40,hz:.30,sp:.30,sy:-az*.2,az,el:-.02,gx:Math.sin(az)*.62-.05,gy:1.62,gz:.35+Math.cos(az)*.62};this.arc=t>=WD&&q<1?{az,el:-.02,gx:T.gx,gy:1.62,gz:T.gz}:null;
         if((this.sfx%10)<1&&t>WD+.05){this.sfx++;AudioSys.heavySwing(null,'bone');}
         if(q>0&&q<1){const old=this.oaz===undefined?az:this.oaz,b=wrapA(off-old),sw=wrapA(az-old);if(!this.hitDone&&dist>1.5&&dist<5.9&&Math.abs(sw)>1e-4&&(sw>0?b>-.05&&b<sw+.12:b<.05&&b>sw-.12)){this.hitDone=true;this.blow(15,this.cx,this.cz,false);}
-          for(const st of this.stones())if(!st.down){const[a,c]=this.Lc(st.x,st.z),R=Math.hypot(a,c),bs=wrapA(Math.atan2(a,c)-old);if(R>1.6&&R<5.4&&(sw>0?bs>0&&bs<sw:bs<0&&bs>sw)){this.stoneOut(st,this.facing+az-D*1.4);AudioSys.clang('metal');G.hitstop=Math.max(G.hitstop,.12);G.camShake=Math.max(G.camShake,.7);this.jar=az;this.oaz=undefined;this.go('jar');this.open(1.7,1.5);break;}}
+          for(const st of this.stones())if(!st.down){const[a,c]=this.Lc(st.x,st.z),R=Math.hypot(a,c),bs=wrapA(Math.atan2(a,c)-old);if(R>1.1&&R<5.4&&(sw>0?bs>0&&bs<sw:bs<0&&bs>sw)){this.stoneOut(st,this.facing+az-D*1.4);AudioSys.clang('metal');G.hitstop=Math.max(G.hitstop,.12);G.camShake=Math.max(G.camShake,.7);this.jar=az;this.oaz=undefined;this.go('jar');this.open(1.7,1.5);break;}}
           if(this.state==='harrow')this.oaz=az;}
         if(this.state==='harrow'&&q>=1){this.oaz=undefined;if(this.twice){this.twice=false;this.dir=-D;const s=10;this.go('harrow');this.sfx=s;}else{this.go('after');this.after=.95;this.open(.95);this.hold=T;}}
         break;}
@@ -21075,6 +21075,8 @@ class Ploughman{
     if(G.time>=this.flashUntil){const h=this.chillT>0?0x0d3542:this.openT>0?0x050301:0x000000;this.mats[0].emissive.setHex(h);}r.eyes.visible=this.fHot;
   }
   out(x,z){return this.tile?Math.abs(x)>TILTH.HX-1.2||Math.abs(z-this.homeZ)>TILTH.HZ-1.4:Math.hypot(x-this.homeX,z-this.homeZ)>13;}
+  // a stone in the line he has run is what the share meets: he does not steer off it and it does not slew round it (it did, after whoever had stepped aside, and the whole trick of him was gone)
+  stoneIn(){for(const st of this.stones())if(!st.down){const[a,b]=this.Lc(st.x,st.z);if(Math.abs(a)<1.9&&b>-10.5&&b<4)return true;}return false;}
   caught(){if(this.sv>2.5)for(const st of this.stones())if(!st.down&&Math.hypot(this.S.x-st.x,this.S.z-st.z)<PM.R){this.snag(st);return true;}return false;}
   // he will not start on a stone he can see: the next six metres are clear. What comes after is yours to arrange
   clear(){for(const st of this.stones())if(!st.down){const[a,b]=this.Lc(st.x,st.z);if(b>0&&b<5&&Math.abs(a)<1.7)return false;}return true;}

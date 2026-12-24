@@ -4138,11 +4138,13 @@ Second of the four that were drawn up. He is a man seen close, hauling a weight,
   in place: he walks round, which is why he looks like an ox.
 - **The share could not hit anyone.** It ran in the man's own track, and whoever had left his track had left the plough's. A test that stepped one pace aside found it. Now `slew` runs it out
   to the side you went: a pace is not enough, three and a half metres is.
+- **And then it slewed round the stones**, after whoever had stepped aside, which is what everybody using a stone does. The tests stood still behind theirs; the film did not, and showed it. A stone in his line
+  wins (`stoneIn`).
 - **Stones by the far wall never caught it**: he pulls up at the headland with the share still eight metres back. They were moved in, and the share still catches while he is stopping.
 - **He slammed the yoke thirteen times running** at whoever stood in front of him, and never ran. `away`: after a close exchange he leaves you and goes to the end of the row.
 - The first pose of his introduction was his back: he is turned to you on the cut (`wake`).
 - The furrows began as smooth ridges and looked like logs laid in the grass. Thirty-two points a strip, each a different height, black in the cut.
-- Life 840 (was 760), rounds at half (`leadK` .5): the M4 took 29 s and takes 43. A masher with the greatsword loses 10 to 13 hearts; the bot that steps aside 4 to 4.5 in 70 to 90 s; using the stones, the same.
+- Life 840 (was 760), rounds at half (`leadK` .5): the M4 took 29 s and takes 43. A masher with the greatsword loses 10 to 13 hearts; the bot that steps aside 2 to 4.5 in 70 to 90 s; the one that leads him onto stones 0 to 4.5.
 - The relic (`share`) arms while a charge is held past full and fires on that blow's own `hitDone` (`relicTick`), through the `groundWave` the overhead already had. No charge was touched.
 - Cost at noon, seed 7, from the gate: 83 draws and 43,000 triangles with him in view.
 - An existing seed's twenty-first hex is a different place now.

@@ -685,8 +685,8 @@ again). **The harrow** goes round flat, and a stone stops it dead.
 
 He sheds nine hundred marrow, two hearts, and **the broken share**: a full
 charge opens the ground five metres in front of you. Mashing at him costs ten
-to thirteen hearts; fought well it is about four and a half, in seventy to
-ninety seconds with the greatsword.
+to thirteen hearts; fought well it is two to five, in seventy to ninety
+seconds with the greatsword, and with the stones used well it can be none.
 
 ## The weight of a horror
 
