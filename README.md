@@ -596,6 +596,17 @@ cracked ledger; a veiled mourner, now and then, among the graves; and an iron
 post with a scroll and a caged lamp. They stand where the seed always stood them,
 break, fall and take a sword's mark as before.
 
+What lies about among them is a second script's (`tools/blender/props.py`): six
+boulders; a pointed arch, one side of it standing to the point and the other to
+its springer; a fluted column gone over in its drums, its foot still on the plinth;
+and a marble woman on a pedestal, a mantle rolled across her hip and no head. The
+arch stands in the ruins and at the roofless chapel's open side, the column by the
+ruins and the causeway, the woman among the graves (and here and there elsewhere),
+boulders in every wedge and most hexes: a fork's spine and a pond's rim are built of
+them, and the causeway's standing stones are the same rock set on end. All but the
+smallest stop a body and a round. They are set down after everything the seed places and by a hash,
+so a run you knew is the run you knew. `?dress=0` takes them away, to compare.
+
 ## The weight of a horror
 
 The host swings with its whole body: it winds up on the back foot, leans on the load,
@@ -674,12 +685,11 @@ cloak that moves, and a notched greatsword nobody has whetted since.
 ## The worn world
 
 Three things age the ruins. Each can be put out by the address, to compare:
-`?wear=0`, `?moss=0`, `?plants=0`.
+`?wear=0`, `?moss=0`, `?plants=0` (and `?dress=0`, for what was set down among them).
 
 - **Worn edges.** Painted blocks have chipped corners with a pale fresh lip. A
   ruin's wall has come down from one end by whole courses, and what fell lies at
-  its foot. Gravestones have lost a shoulder; standing stones are broken on the
-  slant. Cover and collision are where they were.
+  its foot. Gravestones have lost a shoulder. Cover and collision are where they were.
 - **Moss that climbs.** Thick at the foot of ruins, graves and the cathedral's
   plinth, thin by a man's height, with a ragged edge. Rain feeds it; snow greys it.
 - **Plants in patches.** Grass, fern, dock and dead stalks grow in clusters and
