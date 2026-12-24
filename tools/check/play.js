@@ -11,6 +11,7 @@
            and the altar ends the run
    greed   what mashing costs: a parry is only a chain's first cut and never a brute's, a blow past the flare is not stopped by a light
            cut, a flick is remembered, breath runs out and comes back, a charge breaks a guard; and the helm, the scar and the hearth
+   ebb     the one hex with a tide (`?ebb=2`): the bell, the water, what it covers and gets up, the deep, the road through
    drove   the causeway: the edge (his own feet, a throw, a stone that holds once, the lip, the drop), each blow of the Drover, the chain cut, the rope
            that takes all five and then him, the eight metres, and off it
    anchor  the church: a stone in its door, each blow of the Anchoress, the pier that takes one, her wall a side at a time, and what stands up
@@ -32,7 +33,7 @@
 const fs=require('fs'),path=require('path');
 const argv=process.argv.slice(2);
 const FILE=path.resolve((argv.find(a=>a.startsWith('--file='))||'').slice(7)||path.join(__dirname,'../../index.html'));
-const ALL=['combat','greed','burial','plough','anchor','drove','death','pad','save','warden','mire','sky'];
+const ALL=['combat','greed','burial','plough','anchor','drove','ebb','death','pad','save','warden','mire','sky'];
 const want=argv.filter(a=>!a.startsWith('--')),RUN=want.length?want:ALL;
 for(const w of RUN)if(!ALL.includes(w)){console.error('unknown check '+w+' — one of '+ALL.join(', '));process.exit(2);}
 function chromePath(){
@@ -337,6 +338,43 @@ async function checkDrove(){
   const e=await p.all();verdict('drove',r.bad.concat(e),'the gates, the edge four ways, the crook to either side, the hook near and far, the chain cut, the rope, eight metres, and off it');await p.ctx.close();
 }
 
+/* ---- the Ebb: one hex with a tide, laid only by its address ---- */
+async function checkEbb(){
+  const p=await open('mode=path&ebb=2&'+F);
+  const r=await p.pg.evaluate(()=>{const B=BP,P=B.player,G=B.G,bad=[],is=(c,m)=>{if(!c)bad.push(m);},EB=B.EB;
+    for(let i=0;i<600&&!(B.PATH.ebb&&B.PATH.ebb.step>2);i++){P.hp=P.maxHp;P.hurtGrace=1;P.state='free';P.x=0;P.z-=.25;__pump(1);}const t=B.PATH.ebb;if(!t)return {bad:['no shore at hex 2']};const E=t.eb,f=E.f,zc=t.zc,b0=t.b0||0;__pump(30);
+    is(t.len===112&&t.foes.length>=7,'the host of it is '+t.foes.length);is(!E.on&&Math.abs(f.level-b0-EB.LOW)<.1,'the tide ran before he came');
+    for(const q of B.enemies.slice()){B.scene.remove(q.rig.root);B.enemies.splice(B.enemies.indexOf(q),1);}
+    const hold=(x,zl,n)=>{for(let i=0;i<n;i++){P.hp=P.maxHp;P.hurtGrace=1;if(P.state!=='roll')P.state='free';P.x=x;P.z=zc+zl;__pump(1);}},to=T=>{E.T=T;hold(0,3,2);};
+    hold(0,30,4);is(E.on,'it did not start under his feet');const ms=()=>B.MARROW.motes.filter(m=>m.ebb);is(ms().length>=12,'marrow on the sand: '+ms().length);
+    // out: the sand is dry, the creek is not much, the causeway is whole
+    is(!B.wading(9,zc+3)&&!B.wading(-7,zc+22),'the sand is wet with the tide out');is(!B.wading(0,zc+EB.DIPS[0])&&!B.wading(0,zc+EB.DIPS[1]),'the causeway is under with the tide out');
+    {const m=ms()[0],m0=P.marrow;for(let i=0;i<60;i++){P.state='free';P.hurtGrace=1;P.x=m.x;P.z=m.z;__pump(1);}is(P.marrow>m0,'he stood on it and got nothing');}
+    // the bell goes before the water does
+    let rung=0;const toll=B.AudioSys.bellToll;B.AudioSys.bellToll=n=>{rung++;};E.T=EB.OUT-EB.BELL-.5;const L0=f.level;hold(0,3,60*6);is(rung===3,'the bell went '+rung+' times');is(Math.abs(f.level-L0)<.06,'and the water with it');B.AudioSys.bellToll=toll;
+    // in: it takes what it covers; the sand is under, the hards and the causeway's back are not, and the dips are
+    E.T=EB.OUT-.2;let up=0,dryUp=0;const seen=new Set();for(let i=0;i<60*(EB.RISE+4);i++){hold(0,3,1);up=Math.max(up,E.up.length);for(const e of B.enemies)if(e.tide&&!seen.has(e)){seen.add(e);if(!B.wading(e.x,e.z))dryUp++;}}is(ms().length===0,'marrow is still lying under the sea: '+ms().length);is(B.wading(9,zc+3)&&B.wading(-7,zc+22),'the sand is dry with the tide in');
+    for(const [x,z]of EB.HARDS)is(!B.wading(x,zc+z),'a hard is under');is(!B.wading(0,zc+3),'the causeway is under');for(const d of EB.DIPS)is(B.wading(0,zc+d),'the causeway is whole with the tide in');
+    // what it gets up
+    const D=()=>B.enemies.filter(e=>e.tide);is(up>0&&D().length===EB.DEAD,'the tide got up '+D().length);{const n=E.dead;for(let i=0;i<60*8;i++){E.T=EB.OUT+EB.RISE+4;hold(9,3,1);}is(E.dead>=n+2,'he stood in it eight seconds and '+(E.dead-n)+' came');const m=E.dead;E.due=0;hold(0,3,120);const m2=E.dead;for(let i=0;i<60*6;i++){E.T=EB.OUT+EB.RISE+4;hold(0,3,1);}is(E.dead===m2,'he stood dry and they went on getting up');}is(D().every(e=>!B.wading(e.x,e.z)||e.speed>e.sp0),'they are slow in the water: '+D().map(e=>e.state+e.speed.toFixed(1)+'/'+e.sp0+B.wading(e.x,e.z)));is(!dryUp,dryUp+' got up on dry sand');
+    // he is slower in it, and gets his breath back slower
+    {const run=(x,zl)=>{E.T=EB.OUT+EB.RISE+3;P.state='free';P.vx=P.vz=0;hold(x,zl,3);P.br=40;P.brT=0;__pump(45);return P.br;};const q=B.enemies.splice(0);const a=run(0,3),b=run(9,3);is(b<a-5,'breath: '+b.toFixed(0)+' in it, '+a.toFixed(0)+' out of it');B.enemies.push(...q);}
+    // a fire goes out in it, and lightning goes further
+    {const q=B.enemies.splice(0),h=B.spawnFoe('hollow',9,zc+3);h.state='chase';hold(0,3,2);B.fireBite(h);B.fireBite(h);__pump(2);is(!(h.burnT>0)&&!h.flames,'it burns under water');const cost=(x,ex)=>{h.hp=h.maxHp;h.poise=0;h.state='chase';hold(x,3,1);h.x=ex;h.z=zc+3;const v=h.hp;h.takeHit(10,1,P.x,P.z,.2);return v-h.hp;};is(cost(0,9)===15,'from dry ground into the water: '+cost(0,9));is(cost(8,9)===10,'both in the water: '+cost(8,9));is(cost(0,1.5)===10,'both on the road: '+cost(0,1.5));h.hp=h.maxHp;h.burnT=0;h.x=0;h.z=zc+6;B.fireBite(h);__pump(1);is(h.burnT>0,'nor will it burn on the road');B.scene.remove(h.rig.root);B.enemies.length=0;B.enemies.push(...q);}
+    // the deep hands him back: off both sides, tide in and out, walking and rolling, and he never falls
+    for(const T of[20,EB.OUT+EB.RISE+4])for(const sd of[1,-1])for(const zl of[-34,0,30])for(const roll of[0,1]){const q=B.enemies.splice(0);E.T=T;hold(sd*8,zl,2);let deep=0,fell=false;for(let i=0;i<220;i++){P.hp=P.maxHp;P.hurtGrace=1;if(roll&&P.state==='free'){P.state='roll';P.t=0;P.rollDX=sd;P.rollDZ=0;}else if(P.state==='free')P.x+=sd*6.4/60;E.T=T;__pump(1);if(i>30)deep=Math.max(deep,f.level-B.heightAt(P.x,P.z));if(P.state==='falling'||P.state==='dead')fell=true;}
+      is(!fell&&Math.abs(P.x)<26,(roll?'rolled':'walked')+' off the shore at '+P.x.toFixed(0)+','+zl);is(deep<EB.WAIST+.35,(roll?'rolled ':'walked ')+deep.toFixed(2)+' m deep at '+zl+' x '+sd+' T '+T);B.enemies.push(...q);P.state='free';}
+    // stranded
+    E.T=EB.OUT+EB.RISE+EB.IN+EB.FALL-.3;hold(0,3,40);for(const e of D())if(!B.wading(e.x,e.z))is(e.speed<e.sp0*.6,'stranded, and quick');is(ms().length>=6,'the next tide out left nothing');
+    // three tides is all it has
+    for(let k=0;k<4;k++){for(const e of D())e.hp=0;E.T=EB.OUT*1+EB.ALL*(k+2)-.2;for(let i=0;i<60*14;i++)hold(9,3,1);}is(E.dead<=EB.DEADALL,'the tide got up '+E.dead);
+    // the road through, the tide in, on his feet: nothing on the causeway stops him; and walked away from, it is let go of
+    {B.enemies.length=0;hold(0,48,2);for(let i=0;i<1200&&P.z>zc-54;i++){E.T=EB.OUT+EB.RISE+4;P.hp=P.maxHp;P.hurtGrace=1;P.state='free';P.z-=6.4/60;__pump(1);if(Math.abs(P.x)>2.2){bad.push('he was pushed off the causeway at '+(P.z-zc).toFixed(0));break;}}is(P.z<=zc-53,'he stopped on the causeway at '+(P.z-zc).toFixed(0));
+      for(let i=0;i<1500&&B.PATH.ebb;i++){P.hp=P.maxHp;P.hurtGrace=1;P.state='free';P.x=9;P.z-=.3;if(i%60===0&&P.state!=='dead')P.z-=2;for(const e of B.enemies)e.x=300;__pump(1);}is(!B.PATH.ebb&&B.EBB.on.value===0,'the sea came with him '+(P.z-zc).toFixed(0)+' '+P.x.toFixed(1)+' '+P.state+' '+G.mode+' hex '+(B.PATH.ebb&&B.PATH.ebb.k)+' far '+B.PATH.far);is(!B.wading(9,P.z),'he is wet in the next hex');}
+    const nn=__nan();if(nn.length)bad.push('NaN '+nn);return {bad};});
+  const e=await p.all();verdict('ebb',r.bad.concat(e),'the bell, the water in and out, what it covers and gets up, breath, fire, the deep at both sides, and the road through');await p.ctx.close();
+}
+
 /* ---- the Long Burial ---- */
 async function checkBurial(){
   const p=await open('mode=path&lych=3&'+F);
@@ -611,7 +649,7 @@ async function checkSky(){
 
 (async()=>{
   if(!fs.existsSync(FILE)){console.error('no such file '+FILE);process.exit(2);}
-  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,greed:checkGreed,burial:checkBurial,plough:checkPlough,anchor:checkAnchor,drove:checkDrove,death:checkDeath,pad:checkPad,save:checkSave,warden:checkWarden,mire:checkMire,sky:checkSky};
+  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,greed:checkGreed,burial:checkBurial,plough:checkPlough,anchor:checkAnchor,drove:checkDrove,ebb:checkEbb,death:checkDeath,pad:checkPad,save:checkSave,warden:checkWarden,mire:checkMire,sky:checkSky};
   for(const w of RUN){const t=Date.now();console.log('\n['+w+']');
     try{await D[w]();}catch(e){fail(w,'harness: '+String(e&&e.message||e).split('\n').slice(0,2).join(' '));}
     console.log('  ('+((Date.now()-t)/1000).toFixed(0)+'s)');}

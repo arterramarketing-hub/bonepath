@@ -779,6 +779,27 @@ strike is thrown twice as far. Mashing at him costs seventeen to thirty hearts,
 most of it over the side; fought with care it is six to eight, in about a
 minute with the greatsword.
 
+## The Ebb (a test, in no run)
+
+`?mode=path&ebb=2` lays one hex of a shore at that number. Without the address there
+is none: it is there to answer whether a tide is worth fighting in, before a region
+is built on it.
+
+Flat sand, a causeway along the middle that dips twice, four hards that stay dry, a
+creek, and the sea on both sides. Nobody falls off this hex: the deep hands you back.
+A **bell** goes three times, eight seconds before the water turns.
+
+- **Tide out** (36 seconds): the sand is quick, and marrow lies on it off the road.
+  What the sea covers it takes.
+- **Tide in** (nine seconds rising, 25 in, nine falling): whoever stands in it is slow.
+  You also roll short and get your breath back at half the pace. Fire goes out;
+  lightning goes twice as far, and into three.
+- **The whole hex comes to the ground you hold**, wading.
+- **High ground:** what you strike from dry sand while it stands in the water takes
+  half again, and is put off its feet.
+- **The tide-dead** get up round you for as long as you stand in it: quick in the
+  water, and slow once it leaves them.
+
 ## The weight of a horror
 
 The host swings with its whole body: it winds up on the back foot, leans on the load,

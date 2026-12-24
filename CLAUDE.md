@@ -242,6 +242,8 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - **The Drover**: THE EDGE is the drove's own (`droveEdge`, `lipCatch`, `lipClimb`): only a man THROWN goes over it (`floored`, `vx` over 1.6), a stone of `t.dr.par` holds
   once, the lip is two hearts. A throw of his goes through `heave(dmg,vx,vz)`. The taut chain is a body (`DroveLink`); the five are `Drovee`s on `lineTick`'s rope, and a man flying
   is not held by it. `DROVE_BLOCK` is GENERATED (`tools/blender/drover.py`). `?drove=3` puts the road at hex 3; `play.js drove` fights him.
+- **The Ebb** (`?ebb=2`, a test: no run has it): the level is ONE number, `PATH.ebb.eb.f.level`, and `wading` follows it; the ground is `ebbShape`, the sand is `EBB_GROUND` in the
+  ground's own shader (off by `EBB.on`), the sea one mesh with a dark bed under it. A rule of the tide asks `PATH.ebb` first. `play.js ebb` tests it.
 - A relic with `given:true` is never on an altar.
 - `KIT` locks weapons on the path only. A new weapon or armour is free unless listed there.
 
@@ -506,7 +508,7 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 cd tools/check && npm install     # once
 node run.js                       # everything, ~8 minutes
 node run.js parse boot            # the quick pass, ~1 minute
-node play.js                      # the game PLAYED: blows, greed, the Long Burial, the Ploughman, the Anchoress, the Drover, walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
+node play.js                      # the game PLAYED: blows, greed, the Long Burial, the Ploughman, the Anchoress, the Drover, the Ebb, walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
 ```
 
 `parse` (scripts compile; the three line carries every name), `pilgrim` (altar,

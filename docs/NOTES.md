@@ -4127,6 +4127,24 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The Ebb, a test (24 December 2026)
+
+Past the castle the path is the same country again: hexes 31 to 60 are 1 to 30 drawn afresh. The plan is a shore, and the risk written against it was that waiting for a tide is dull. One hex, to find out.
+
+- **It was dull, and the numbers said so before anybody had to play it.** As first built, the bot that minded the bell took 119 s and lost 5.5 hearts; the one that took no notice, 54 s and half a
+  heart. Obeying was standing on a stone for half a minute. And whoever simply ran was through in ten seconds and never saw the sea.
+- **What turned it round:** the bell goes as you arrive; the rising water sends the whole hex to wherever you stand; the dead go on getting up only while you are IN it; and from dry ground into the water
+  a blow does half again and staggers (`ebbAbove`). Eight seeds each, greatsword: minding it 7.6 hearts, 78 s, 530 marrow; not minding it 12.4 hearts, 87 s, 781. So it is a choice: safer, or richer.
+  Fights of one hex are noisy (batches of five seeds have come out the other way round): do not tune by fewer than eight.
+- The first careful bot stopped fighting at the BELL and was surrounded for it. No player would. It fights now till the water comes. An earlier one never dodged at all: a horror's blow is `windup`, not `attack`.
+- **Running is still through in ten seconds.** One hex cannot cure that; a shore of several, with the water in, would.
+- **The deep hands you back** along the ground's own slope (`ebbHold`), .055 m a step and seven steps a frame. The shelf had to be steep: a flat bed just short of his waist let him wade to the end of the world.
+- **The sunset came up through the shallows**: from low down you look through the water and out past the end of the ground, at sky. A dark bed three metres under it (`ebbBed`), one draw.
+- The sea takes the hour from `fogColor`, so nothing in `applyTime` knows about it. `Vector4` and `Euler` are not in the bundle; a plain `{x,y,z,w}` does for a `vec4` uniform.
+- The ground shader has one more `if(uEbbOn>.5)`, off everywhere else. Parity: 38 frames of `shots.js` compared, all the same to the pixel.
+- Cost at noon, seed 7: 264 to 405 draws and 65 to 147 thousand triangles across the hex, against 180 to 543 and 152 to 218 for the ordinary hex it stands in for.
+- Not done: it is in no codex, nothing else in the region exists, and the marrow is hard to see on pale sand at noon.
+
 ## The Drover, and two of the four (24 December 2026)
 
 Last of the four, and the one marked riskiest: a boss who wants you off a road is a boss who can end a run with one shove.
