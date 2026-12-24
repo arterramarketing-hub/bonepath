@@ -229,6 +229,7 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - The win is the Rider's fall (`pilgrimWon`), not marrow; the ravines keep `PATH.goal`.
 - An arena need not be a nave: `arenaHalf(t)` says how far it lets you go, `t.guard` what keeps it, `e.men` its other bodies
   (healed together from the porch). A fixed hex answers in `specialAt` AND stops `ravineStart` (`isLych`, `isTilth`, `isAnchor`).
+  **Only two of the three stand in a run** (`siteOut(k)`, by seed and by lap): a new one joins `SITES`; one named in the address always stands.
 - **The Long Burial**: `LongBurial` is the load and owns the state, the blow and where each man stands; a `Bearer` only
   walks. Its own blow is the coffin on a curve: never pose a man into a hit. `cutSubject` makes them mark time.
   `BURIAL_BLOCK` is GENERATED (`tools/blender/burial.py`). `?lych=3` raises the yard at hex 3; `play.js burial` fights it.

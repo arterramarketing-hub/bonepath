@@ -4127,6 +4127,12 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## Two of the three (24 December 2026)
+
+With all three built a run had seven fights nobody could walk round between the ninth hex and the thirtieth (9, 12, 15, 18, 21, 24, 30), the same seven every time. `siteOut` leaves one of the three out by
+`hash32` of the seed and of the lap (every thirty hexes), a stream of its own: no other draw moves, and where a site is left out its hex is rolled like any other (`specialAt` goes on, a ravine may run over it).
+Seeds that lose one are therefore back, at that hex, to the road they had before it was built. The odds of missing the same one twice running are one in nine. `road` counts them on every seed it walks.
+
 ## The Anchoress (24 December 2026)
 
 Third of the four. The risk written against her was that crawling is the hardest gait to make convincing, and that what is armour and what is not must be plain at 216 lines.

@@ -611,11 +611,20 @@ The pews have raised ends and a back of folded linen, and one in three has lost 
 seat. A bone pile is thigh bones crossed, a basket of ribs, a hip, and as often as not
 the skull.
 
+## Two of the three
+
+Three places on the open road are kept by something of their own: the
+anchorhold at the ninth hex, the lych-yard at the fifteenth, the tilth at the
+twenty-first. **A run walks past only two of them.** The seed says which is
+not there, and the road goes on as if it never had been. Past the castle the
+next thirty hexes draw again. So no two runs have to meet the same dead, and a
+seed always gives the same road.
+
 ## The Long Burial
 
 *Nobody told them to set it down.*
 
-At the fifteenth hex, and every thirtieth after it, stands the **lych-yard**:
+At the fifteenth hex, two runs in three, stands the **lych-yard**:
 an oval churchyard in a low ring wall, a roofed gate at either end, four yews
 too thick to fell, and in the middle one grave, open, dug long ago and never
 filled. Four dead men have been carrying a stone coffin round it since the
@@ -652,7 +661,7 @@ over a minute.
 
 *He sows what the war left.*
 
-At the twenty-first hex, and every thirtieth after it, stands the **tilth**:
+At the twenty-first hex, two runs in three, stands the **tilth**:
 one long strip field in a dry stone wall, a gate at either end, and six stones
 that were always too big to shift. The oxen were eaten the first winter, so he
 put himself in the yoke. You see him from the road, ploughing. Step in, and
@@ -692,7 +701,7 @@ seconds with the greatsword, and with the stones used well it can be none.
 
 *Walled in living; she took the wall with her.*
 
-At the ninth hex, and every thirtieth after it, stands the **anchorhold**: a
+At the ninth hex, two runs in three, stands the **anchorhold**: a
 small church with no roof, four round piers holding up nothing, and in the
 north wall a cell, bricked up on every side, with a slit in it and a light
 behind the slit. That is the only way on, and it is full. Walk up the nave and
