@@ -5550,22 +5550,12 @@ const breakables=[];
    carries the same crown (`b.obs.top`) and answers for both.
    `breakPew` removes the pair together, so the tag cannot outlive it. */
 function addBreakable(b){if(b.obs)b.obs.brk=true;breakables.push(b);return b;}
-/* A PEW IS ONE DRAW. It was five boxes, and a nave has twenty: a hundred
-   draws at every cathedral on the path for furniture that never moves
-   until it is broken, and a broken pew is thrown away whole and replaced
-   with flying planks (breakPew), so nothing ever asks for its parts. The
-   five are folded once into `PEW.geo` and every pew wears that. The path
-   must not dispose it with a hex (teardownTile's `shared`). */
-const PEW={geo:null};
+/* A PEW IS ONE DRAW: a piece out of props.py (`pew0`; `pew1`, whose seat has gone and whose far end has lost its head),
+   the same 3.4 by .62 by 1.23 the five boxes were. It never moves until it is broken, and a broken one is thrown away
+   whole and replaced with flying planks (breakPew), so nothing ever asks for its parts. */
 function makePew(x,z,parent,woodM){
   const g=new THREE.Group();g.position.set(x,0,z);parent.add(g);
-  if(!PEW.geo){const T=new THREE.Group();
-    T.add(box(3.4,.1,.5,woodM,0,.62,0));                 // seat
-    T.add(box(3.4,.55,.1,woodM,0,.95,-.22));             // back
-    for(const s of[1,-1])T.add(box(.1,.9,.55,woodM,s*1.7,.45,0)); // ends
-    T.add(box(3.2,.06,.4,woodM,0,.2,.05));               // kneeler
-    bakeStatic(T);PEW.geo=T.children.find(o=>o.isMesh&&o.userData.baked).geometry;}
-  g.add(new THREE.Mesh(PEW.geo,woodM));
+  g.add(new THREE.Mesh(wp(posHash(x,z,19)<.3?'pew1':'pew0'),woodM));
   addWall(x-1.65,z,x+1.65,z,.38,false,PH+1.23);   // the back rail's top (the cathedral's floor is PH)
   const obs=obstacles[obstacles.length-1];
   addBreakable({g,x,z,hw:1.7,hd:.4,hp:2,obs,parent,kind:'pew'});
@@ -6403,7 +6393,7 @@ function buildWorld(){
   if(DEF.on){G.cathedralOpen=true;G.marrowGoal=0;G.checkpoint={x:0,z:MIRE.hz+HOUSE.HZ+4.5};}   // (in the yard, the house at his back)
   const M={
     flag:mat('flag'),dirt:mat('dirt'),wall:mat('wall'),oss:mat('ossuary'),
-    grave:mat('grave'),bone:mat('bone'),bark:mat('bark'),iron:mat('iron'),
+    grave:mat('grave'),bone:mat('bone',{color:new THREE.Color(0xb2a68c).convertSRGBToLinear()}),bark:mat('bark'),iron:mat('iron'),   // (old bone: white, it burned to cream at noon and a skull had no eyes)
     leaf:leafMat(0x5b7e38),
   };
   shaded(M.grave);shaded(M.bark);shaded(M.leaf);shaded(M.bone);mossy(M.wall);mossy(M.grave);for(const m of[M.wall,M.grave,M.bone])m.userData.wide=true;
@@ -6479,7 +6469,7 @@ function buildWorld(){
     cathM.map.repeat.set(ASH.RU,ASH.RV);
     M.oss.map.repeat.set(1.6,.9);
     const glassM=new THREE.MeshBasicMaterial({map:texCache.glass,color:0x9aa4c4}); // lit: the moon full behind it
-    const woodM=mat('bark');
+    const woodM=shaded(mat('bark'));
     const cath=new THREE.Group();cath.name="cath";cath.position.y=PH;world.add(cath);
     const cbox=(w,h,d,m,x,y,z,ry)=>{const b=box(w,h,d,m,x,y,z,ry);cath.add(b);return b;};
     const carve=(k,x,y,z,ry,s,m)=>{const o=new THREE.Mesh(typeof k==='string'?wp(k):k,m||cathM);o.position.set(x,y,z);if(ry)o.rotation.y=ry;if(s)o.scale.setScalar(s);cath.add(o);return o;};   // (what a mason cut: see THE CARVING)
@@ -6826,11 +6816,12 @@ function buildWorld(){
     ruinWall(cx+lx*wLen/2,cz+lz*wLen/2,dLen,ry+Math.PI/2,rr(1.3,1.9));
   }
   function bonePile(px,pz){
-    const pile=new THREE.Group(),n=2+((rnd()*4)|0);
-    for(let k=0;k<n;k++)pile.add(box(rr(.3,.7),.09,.09,M.bone,rr(-.4,.4),.05+k*.02,rr(-.4,.4),rnd()*TAU));
-    if(rnd()<.6){const sk=new THREE.Mesh(new THREE.SphereGeometry(.14,6,5),M.bone);sk.position.set(rr(-.2,.2),.14,rr(-.2,.2));pile.add(sk);}
-    if(PATH.on)bakeStatic(pile);                         // (one draw a pile, not one a bone: on the path nothing else folds them; the field's and the Mire's go into bakeWorld's cells)
-    pile.position.set(px,heightAt(px,pz),pz);world.add(pile);
+    /* a heap out of props.py: crossed thigh bones, a basket of ribs, a hip, and in two of the three the skull. The boxes'
+       own draws are still drawn (a seed is a promise), and what they said is still heard: how many, how it lies, whose head */
+    const n=2+((rnd()*4)|0);let ry=0;for(let k=0;k<n;k++){rnd();rnd();rnd();ry=rnd()*TAU;}
+    const sk=rnd()<.6;if(sk){rnd();rnd();}
+    const o=new THREE.Mesh(wp(sk?(posHash(px,pz,43)<.5?'heap0':'heap1'):'heap2'),M.bone);
+    o.position.set(px,heightAt(px,pz)-.01,pz);o.rotation.y=ry;o.scale.setScalar(.92+n*.07);world.add(o);
   }
   /* WHAT LIES ABOUT (props.py): boulders, a broken arch, a column gone over in its drums, a woman of marble with no head.
      Set down LAST, when the seed has placed everything it is going to, and by `posHash` alone; what stands is `dress` in
@@ -8153,7 +8144,7 @@ function forkHost(w,t,budget){
   K.sow('hollow',q*rr(6,12),-37+rr(-12,4),{ambush:true});
 }   // (all at once: before the first frame, or for a probe)
 function teardownTile(t){
-  const shared=new Set(PATH.helpers.shared);if(PEW.geo)shared.add(PEW.geo);for(const g of CATH_KEEP.geos)shared.add(g);
+  const shared=new Set(PATH.helpers.shared);for(const g of CATH_KEEP.geos)shared.add(g);
   for(const o of t.objsW){world.remove(o);o.traverse(c=>{if(c.isMesh&&c.geometry&&!shared.has(c.geometry))c.geometry.dispose();const mp=c.material&&c.material.map;if(mp&&mp.bpOwn)mp.dispose();});}   // (and a texture cloned for this tile alone: a path cathedral's floor and plinth)
   for(const o of t.objsS)scene.remove(o);
   for(const o of t.hazes)hazeScene.remove(o);

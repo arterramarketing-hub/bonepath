@@ -607,6 +607,10 @@ them, and the causeway's standing stones are the same rock set on end. All but t
 smallest stop a body and a round. They are set down after everything the seed places and by a hash,
 so a run you knew is the run you knew. `?dress=0` takes them away, to compare.
 
+The pews have raised ends and a back of folded linen, and one in three has lost its
+seat. A bone pile is thigh bones crossed, a basket of ribs, a hip, and as often as not
+the skull.
+
 ## The weight of a horror
 
 The host swings with its whole body: it winds up on the back foot, leans on the load,
