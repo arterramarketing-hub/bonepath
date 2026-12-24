@@ -4188,6 +4188,44 @@ after `Two Flayed Men and Their Skeletons` (Met 358117) and Duerer's skull (3362
   painted material, iron and rust in the corners.
 - 111 kB of text. `sed`'s copies with one `make` forced are how each was judged.
 
+## What lies about, and what is in the house (24 December 2026)
+
+Sixth and seventh of `docs/blender/WORLD_AUDIT.md`, the last of it. `tools/blender/props.py`:
+18 pieces, 4,100 triangles, 59 kB of text, laid by hand with `cathedral.py`'s `K` and packed
+by its `pack` (which can now be told the piece stands on soil). Sources: Met 10383, 283626,
+265967 (rock), 471133 (arch), 252453 (column), 246994 (statue), 471240 and 467989 (pews),
+358117 (bones), 208966 (table), 471241 (fireplace), 3364 (hinge).
+
+- **No seed moves, and it was proved, not argued**: seeds 1 to 5, 7, 11, 23 and 31, on the field,
+  over ten hexes and more of the path and (1 and 2) in the Mire, old page against new: every obstacle, breakable, lantern
+  post, tile and queued horror the same to the millimetre. Two things make it so. The old boxes'
+  draws are still drawn (and what they said still used: how many bones, how they lie). And the
+  new stones are set down LAST and flagged `dress`, which `clearSpot` passes over: a boulder it
+  could see would refuse a place to a horror sown after it, and every draw after that would shift.
+  The price: a horror can be sown inside a stone. `pushOut` puts it beside it (one in seed 4, one
+  in seed 7, .4 and .8 m).
+- **On the path `posHash` of a place in the hex is the same in every hex** (a hex is built in the
+  origin's frame): `dress` hashes the hex's number and the seed.
+- **A boulder in `M.wall` is a ball of bricks**, and always had been; so were the standing stones.
+  The grave's sheet is the only plain stone, with an epitaph across its middle: `blankV` holds
+  every triangle inside the blank third that runs over the sheet's edge. Folding the uv back and
+  forth instead (the first try) streaked: a face longer than the fold is stretched between two
+  points of it.
+- **The arch's middle was clear of the road and its foot was not** (seed 2, hex 2: `road` caught
+  it). `flat` asks the road all round.
+- **Draws were paid for.** New stone in cells that had none was +7 on the field. The field's loose
+  stone and bone are one fold each now (`userData.wide`), the fallen bell's twelve draws are five,
+  and a path's graves fold with their hex and are unbaked as they break. Before to after: field at
+  noon 276 to 262 draws, 145k to 154k triangles; the nave 189 to 186, 122k to 131k; a hex of graves
+  60 to 37; nine hexes of seed 3's path 556 to 484; the Mire's house from within 50 to 47, 38k to
+  41k. One path view went 168 to 169.
+- `mathutils.noise` is another noise every time it is run, so `world.py` never makes the same tree
+  twice: run it and every tree in the game changes a little. `props.py` rolls its own.
+- A concave outline must be cut (`tessellate_polygon`), not fanned: the arch's end and the pew's
+  looked hollow. `props.py` prints `twisted`, the edges two faces walk the same way; keep it 0.
+- Bone burned to cream at noon and a skull had no eyes: `M.bone` has a colour. In the Mire oiled
+  wood was a hole in the dark: the table and doors wear `plainM`, brighter than white.
+
 ## The world's pieces, from Blender (23 December 2026)
 
 First of the list in `docs/blender/WORLD_AUDIT.md`: trees, lanterns, graves.

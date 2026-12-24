@@ -4,7 +4,7 @@ Eighteen set views and nine close ones (seed 7, noon, dusk, night; field, path,
 ravine, Mire). The question was which things are poor because of their SHAPE,
 which is what Blender mends, and which are poor for another reason.
 
-**Done since (23 December): 1, 2 and 3**, by `tools/blender/world.py`; **4**, by `tools/blender/bones.py`; **5**, by `tools/blender/cathedral.py`, and the plank walls, in code.
+**Done since (23 December): 1, 2 and 3**, by `tools/blender/world.py`; **4**, by `tools/blender/bones.py`; **5**, by `tools/blender/cathedral.py`, and the plank walls, in code; **6** and **7** (24 December), by `tools/blender/props.py`: the list is finished.
 
 The test (`world_test.png`) stands today's tree,
 cross and lantern beside ones modelled in Blender 5.3 in the game's own light.

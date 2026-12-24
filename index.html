@@ -5186,7 +5186,8 @@ function siegeTargets(){const t=houseStanding();for(const q of HOUSE.stakes)if(q
 function buildHouse(M){
   const ox=MIRE.hx,oz=MIRE.hz,oy=MIRE.pad;HOUSE.ox=ox;HOUSE.oz=oz;HOUSE.oy=oy;
   const g=new THREE.Group();g.position.set(ox,oy,oz);world.add(g);HOUSE.group=g;
-  const wood=mat('bark'),woodD=mat('bark',{color:new THREE.Color(0x8a8a8a).convertSRGBToLinear()});
+  const wood=mat('bark'),woodD=shaded(mat('bark',{color:new THREE.Color(0x8a8a8a).convertSRGBToLinear()})),stoneM=shaded(mat('cathedral')),plainM=shaded(mat('bark',{color:new THREE.Color(1,.93,.82).multiplyScalar(1.8)}));   // (`plainM`: scrubbed boards, or a table is a hole in the dark)
+  stoneM.map.repeat.set(ASH.RU,ASH.RV);                                     // (laid by the metre: see ASHLAR)
   const shingle=mat('grave',{color:new THREE.Color(0x6e6a66).convertSRGBToLinear()});
   const {HX,HZ,WH,RIDGE}=HOUSE;
   const put=(mesh)=>{g.add(mesh);return mesh;};
@@ -5198,6 +5199,14 @@ function buildHouse(M){
   for(const sx of[1,-1])for(let k=0;k<=4;k++)post(sx*HX,-HZ+k*5.5);
   for(const sz of[1,-1])for(const x of[-1.5,1.5])post(x,sz*HZ);
   for(const sz of[1,-1])lbox(3.4,.3,.36,woodD,0,WH-.2,sz*HZ);                 // the lintel over each door
+  /* what is in it (props.py): a braced frame over each pair of posts; three leaves of its two doors thrown back against
+     the wall, and the fourth on the floor; a table laid for somebody, one of its benches gone over */
+  const piece=(k,m,x,y,z,ry)=>{const o=new THREE.Mesh(wp(k),m);o.position.set(x,y,z);o.rotation.y=ry||0;return put(o);};
+  for(let k=1;k<4;k++)piece('beams',woodD,0,0,-HZ+k*5.5);
+  piece('door',plainM,1.36,.05,HZ-.24,.24);piece('door',plainM,-1.36,.05,HZ-.24,Math.PI-.17);piece('door',plainM,1.36,.05,-HZ+.24,-.2);
+  piece('door',plainM,-3.5,.12,-7.4).rotation.set(-Math.PI/2,0,.42);
+  const stop=(...a)=>{addWall(...a);obstacles[obstacles.length-1].dress=true;};                 // (the seed's own placing never hears of them: see `clearSpot`)
+  piece('board',plainM,3.5,.05,2.0,.07);stop(3.5+ox,.9+oz,3.6+ox,3.1+oz,.45,false,oy+.8);
   // ---- a wall segment: six planks between two posts, a hole knocked in it by stages
   const seg=(cx,cz,len,ry,nx,nz,win)=>{
     const sg=new THREE.Group();sg.position.set(cx,0,cz);sg.rotation.y=ry;g.add(sg);
@@ -5230,12 +5239,13 @@ function buildHouse(M){
       geo.setAttribute('position',new THREE.Float32BufferAttribute([-HX,WH,0, HX,WH,0, 0,WH+RIDGE,0],3));
       geo.setAttribute('uv',new THREE.Float32BufferAttribute([0,0,1,0,.5,1],2));geo.computeVertexNormals();
       const gm=mat('bark',{side:THREE.DoubleSide});const tri=new THREE.Mesh(geo,gm);tri.position.z=sz*(HZ-.02);g.add(tri);}
-    const ch=box(1.0,2.4,1.0,mat('cathedral'),-3.2,WH+RIDGE*.5+.9,-3.0);g.add(ch);
+    const ch=box(1.0,2.4,1.0,stoneM,-3.2,WH+RIDGE*.5+.9,-3.0);ashlar(ch);g.add(ch);
   }
   // ---- the hearth: a fire under the chimney, and the one place in the Mire that gives anything back
   {
     const hx=-3.2,hz=-2.1;
-    g.add(box(1.1,.5,.7,mat('cathedral'),hx,.25,hz));g.add(box(1.3,.12,.9,mat('cathedral'),hx,.56,hz));
+    piece('kHearth',stoneM,hx,0,hz);stop(hx-1+ox,hz-.55+oz,hx+1+ox,hz-.55+oz,.55,true,oy+2.2);      // (props.py: a bed, two jambs, corbels, and a hood that goes up into the chimney)
+    for(const [x,z,ry,y] of[[-.05,.08,.12,.70],[.04,-.12,-.2,.70],[0,0,.75,.80]]){const lg=cyl(.06,.075,.92,5,woodD,hx+x,y,hz+z);lg.rotation.set(0,ry,Math.PI/2);g.add(lg);}
     const fl=new THREE.Sprite(new THREE.SpriteMaterial({map:texCache.flame,color:0xffa040,transparent:true,opacity:.95,depthWrite:false,blending:THREE.AdditiveBlending}));
     fl.scale.set(.9,1.1,1);fl.position.set(hx,1.05,hz);g.add(fl);fl.userData.lodKeep=true;
     const wx=ox+hx,wz=oz+hz;
@@ -6336,7 +6346,7 @@ function bakeWorld(){
     const a=o.geometry&&o.geometry.attributes;
     if(!a||!a.position||!a.normal||!a.uv||a.position.count>5000)return;
     P.setFromMatrixPosition(o.matrixWorld);
-    const C=m.userData.wide?50:25,key=m.uuid+'|'+Math.floor((P.x+80)/C)+'|'+Math.floor((P.z+80)/C);   // (`wide`: loose stone and bone are few triangles thinly spread: a draw saved is worth more than what a smaller cell would cull)
+    const C=m.userData.wide?160:25,key=m.uuid+'|'+Math.floor((P.x+80)/C)+'|'+Math.floor((P.z+80)/C);   // (`wide`: the field's loose stone and bone, ten thousand triangles in all and thinly spread, are one fold each: a draw saved is worth more than what a cell would cull)
     let list=cells.get(key);if(!list)cells.set(key,list=[]);
     list.push(o);
   });
@@ -6829,7 +6839,7 @@ function buildWorld(){
   function dress(w){
     if(!LOOK.dress||w.rav||w.t&&w.t.special||w.kind==='cathedral')return;
     const K=BUILD.tile>=0?BUILD.tile*5.31+RUN.seed%997:w.cx*1.7+w.cz,h=i=>posHash(K,i*1.37,i),cx=w.cx,cz=w.cz;
-    const flat=(x,z,r)=>{const g=heightAt(x,z);for(let i=0;i<6;i++)if(Math.abs(heightAt(x+Math.cos(i/6*TAU)*r,z+Math.sin(i/6*TAU)*r)-g)>.12+r*.13)return false;return true;};
+    const flat=(x,z,r)=>{const g=heightAt(x,z);for(let i=0;i<8;i++){const X=x+Math.cos(i/8*TAU)*r,Z=z+Math.sin(i/8*TAU)*r;if(nearRoad(X,Z)||Math.abs(heightAt(X,Z)-g)>.12+r*.13)return false;}return true;};   // (and no part of it on a road)
     const spot=(r0,r1,pad,i)=>{for(let k=0;k<14;k++){const a=h(i+k*2)*TAU,d=r0+(r1-r0)*h(i+k*2+1),x=cx+Math.cos(a)*d,z=cz+Math.sin(a)*d;if(clearSpot(x,z,pad,true)&&(BUILD.tile<0||Math.abs(x)<19.5)&&flat(x,z,pad))return[x,z];}return null;};
     const put=(k,x,z,ry,s,dy)=>{const o=new THREE.Mesh(wp(k),M.grave);o.position.set(x,heightAt(x,z)+(dy||0),z);o.rotation.y=ry;if(s)o.scale.setScalar(s);world.add(o);return o;};
     const stop=(x,z,r,top)=>{addObstacle(x,z,r,true,top);obstacles[obstacles.length-1].dress=true;};

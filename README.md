@@ -2222,6 +2222,13 @@ the water. STAKES can be bought across any lane in the lull — a row of
 sharpened timber leaning at the swamp — and whatever comes up that lane
 meets it first; six blows and it is gone, and bought again.
 
+**Somebody lived here.** A braced frame stands over each pair of posts, up to a
+collar and a king post under the ridge; the hearth is stone, two splayed jambs and
+corbels under a hood that goes up into the chimney; a table is laid, one of its
+benches gone over; and of the four leaves of the two doors three are thrown back
+against the wall and the fourth is on the floor. The table and the chimney stand in
+your way. When the walls go the frames are what is left (`tools/blender/props.py`).
+
 **The house earns its keep.** Under the chimney a hearth burns, and
 standing by it brings the hearts back, slowly — the one thing in the
 Mire that gives anything back — for as long as it burns: the bay over it

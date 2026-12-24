@@ -85,7 +85,7 @@ is kept whole at the end of NOTES under "The long rules".)
 - **Host rigs are folded** by joint and material (`foldRig`, `RIGFOLD`),
   before any tint, skipping what the rig names in its own properties. The
   hero's body is never folded. A path's graves fold with their hex (`fold:true`)
-  and are unbaked as they break. `m.userData.wide`: a fold cell of 50 m, not 25.
+  and are unbaked as they break. `m.userData.wide` (loose stone, bone): one fold for the whole field.
 - The ground paint uploads its dirty box (`flushPaint`, `GP.box`); a wipe
   sets `GP.full`.
 - LOD (`lodUpdate`) goes by APPARENT size. Never swap the boss, a mini,
