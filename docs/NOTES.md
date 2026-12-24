@@ -4127,6 +4127,35 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The hands on the sword (24 December 2026)
+
+The owner: "the animations are getting better, but there's something off", and then, of the fencing books, "depictions are second source data;
+look up real data of professionals". Both were right.
+
+**What was off, measured.** The greatsword was held backwards: the right hand on the pommel, the left reaching up past it to the cross, 45 cm
+apart, and at rest the blade lay folded along the forearm at 169 degrees. The katana had its hands the right way round, but the left palm hung 11 cm
+off the handle, and up to 17 in a cut; the ultra's was off by up to 28. The host's swords ran out of the forearm like a spike and struck with the flat.
+
+**Measured people (the first authority).**
+- Murase et al. 2025, Archives of Budo 21, 285-296: ten eighth-dan kendo masters, a men strike, 250 Hz, 41 markers. The curves in the PDF are
+  vectors of 101 points, so the angles were read out exactly, not off a picture (`MEN`). The strike takes .76 s; the sword begins to rise halfway,
+  is highest at 85% and lands at 100%: a tenth of a second down. The shoulders are still RISING at the hit; the elbows and wrists open.
+- Nakata et al. 2014 (eight skilled batters): hips fastest 90 ms before contact, chest 71 ms, bat at it; the chest turns 126 degrees into the
+  ball and 55 to 85 more after it. Lim et al. 2015 (ISBS 6368): 389, 601 and 1953 degrees a second. Hirano (ISBS 1535): the front foot
+  lands 190 to 200 ms before contact.
+**Drawings (the second).** Meyer 1570 (Met 27568), only for where the hands sit on a longsword, which no motion study here covers.
+**Not found:** motion data for European two-handed swords, or for a slab like the ultra. Their overhead is the kendo sequence slowed down, which is a
+judgement. The video sites, and the CMU motion library, could not be reached from the build machine.
+
+**What was learned the hard way.**
+- The first flat cuts cocked the wrist upwards, like the overhead, and swung an upright blade round like an umbrella. A flat cut cocks sideways, which
+  the old Euler order could not say with a rolled blade: hence `XZY`.
+- `seg4` finishes at the hit. A batter does not: `swing` peaks there and spends the other half of its turn after.
+- Leads of the full measured gaps put the hips and chest too far ahead, because the springs already make the outer joints late.
+- An arm that cannot reach moves its shoulder up to 20 cm (`GIRDLE`), as a shoulder does; the hand no longer stops short in the air.
+- The Warden's heave took his sword across his own legs and through the floor: the sign was wrong. It goes round his sword side.
+- The floor guard jumped a metre and a half in a frame on first contact: it starts from where the blade is now.
+
 ## The weight of a blow (23 December 2026)
 
 Read off `tools/check/tip.js`, which follows the weapon's point a frame at a time.

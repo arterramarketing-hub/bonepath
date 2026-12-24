@@ -200,6 +200,14 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - Hitstop, shake and `camKick` go by the WEAPON (`HW` in `meleeHit`), never by `dmg` after the loop.
 - Stains go through `bloodDecal`/`boneDust`: painted on soil, a mesh only on stone.
 
+### The hands on a sword
+- **The strong hand is under the cross, the other at the pommel** (`REGRIP`, `gripLo`..`gripHi`). Never swap them;
+  a new two-handed weapon names its grip there. `node tools/check/grip.js`: left hand 0 cm off, wrist never past 110 degrees.
+- `weapon.rotation.order` is `XZY`: y ROLLS the blade (which edge leads), z cocks it sideways, x up and down.
+  A flat cut cocks by z; an overhead by x. The edge leads: a katana has one edge, so its roll is its own (`r.katana`).
+- Change a cut against the measured people in "THE MASTERS' CUT", `KIN` and `docs/NOTES.md`, not by eye or from a drawing.
+- A flat cut runs through `swing` (fastest at the hit, half its turn after it); an overhead through `seg4`.
+
 ### The pilgrimage (open country only)
 - Dealt damage goes through `heroDmg` → `relicDeal`, taken through `relicHurt`, a kill
   through `shedMarrow` → `relicKill`. A relic is never written into a horror.

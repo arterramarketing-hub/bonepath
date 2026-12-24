@@ -832,6 +832,7 @@ var THREE=(()=>{var Ka=Object.defineProperty;var wp=Object.getOwnPropertyDescrip
      HUD, third-person gun ............ updateGunHud, updateRigGun, poseGunCarry
    HUD and messages ................... updateHUD, toast
    offerings, marrow .................. "interaction & offerings", MARROW, shedMarrow
+   how a sword is held and swung ...... CARRY, REGRIP, MEN (the masters' cut), KIN, swing, poseCut, poseKatana, solveLeftHand
    how the host swings, walks, reels .. "THE WEIGHT OF A HORROR", BLOWS, poseBlow, SLACK, kickRig, hostGait, bladeFloor
    the path's altars, relics, guards ... "THE PILGRIMAGE", RELICS, RL, KIT, arenaTick, altarNear, pilgrimWon
    what is remembered across runs ..... "WHAT THE MARROW REMEMBERS", LORE, cxKeyOf, meetTick, loreBest
@@ -9990,7 +9991,7 @@ function buildHumanoid(o){
 
   /* weapon hangs from the right hand */
   if(o.weapon){
-    const w=new THREE.Group();w.position.y=-.34*AL*s;(o.weapon==='bow'?aL.el:aR.el).add(w);rig.weapon=w;
+    const w=new THREE.Group();w.position.y=-.34*AL*s;(o.weapon==='bow'?aL.el:aR.el).add(w);rig.weapon=w;w.rotation.order='XZY';   /* (y is always a ROLL about the blade, z cocks it sideways, x up and down) */
     const bladeM=o.bladeMat,gripM=o.gripMat;
     if(isGunKey(o.weapon)){
       /* A GUN. The same model the viewmodel uses (without its gloves),
@@ -10367,7 +10368,7 @@ function buildHumanoid(o){
   rig.hunch=o.hunch||0;
   rig.humanoid=true;rig.s=s;rig.AL=AL;rig.L=L;rig.skeletal=!!sk;   // the ragdoll and the gore read these
   rig.baseY=(0.92+((o.legLen||1)-1)*.8)*s;
-  o.makeCloth=makeCloth;if(o.dress)o.dress(rig,o);               // a figure with its own dressing: see THE DRESSINGS
+  o.makeCloth=makeCloth;if(o.dress)o.dress(rig,o);regrip(rig,o.weapon);               // a figure with its own dressing: see THE DRESSINGS
   if(o.sheet)sheetDress(rig,o);                                   // the sheet knight: lofted plate over the same bones
   rig.capeSway=0;rig._spNow=0;
   return rig;
@@ -10486,7 +10487,7 @@ function resetPose(r){
   }else{
     // sheathed (or a skeleton): arms hang natural
     r.armR.rotation.set(0,0,-.1);r.foreR.rotation.set(-.25,0,0);
-    if(r.weapon&&!r.backSocket)r.weapon.rotation.set(r.trail||0,0,0);
+    if(r.weapon&&!r.backSocket)r.weapon.rotation.set(r.trail||0,r.edge||0,0);
     r.armL.rotation.set(0,0,.1);r.foreL.rotation.set(-.35,0,0);
   }
   r.legR.rotation.set(0,0,0);r.kneeR.rotation.set(0,0,0);
@@ -10648,24 +10649,31 @@ function poseBackstab(r,p){
    point, straight in). Quicker than the greatsword; the trunk still does
    the work and both hands stay on the grip */
 function poseKatana(r,p,combo){
-  const W=.3,H=.55,C=(r.carry||CARRY);
+  const W=combo===0?.22:.20,H=combo===0?.66:.40,C=(r.carry||CARRY);
   if(combo===0){
-    const ty=seg4(p,W,H,0,.95,-1.15,.2);
-    r.torso.rotation.y=ty;r.body.rotation.y=ty*.45;r.torso.rotation.x+=seg4(p,W,H,0,-.05,.18,.05);
-    r.armR.rotation.x=seg4(p,W,H,C.aRx,-1.1,-1.35,C.aRx);r.armR.rotation.z=seg4(p,W,H,C.aRz,-.3,.25,C.aRz);
-    r.foreR.rotation.x=seg4(p,W,H,C.fRx,-.5,-.15,C.fRx);
-    r.weapon.rotation.x=seg4(p,W,H,C.wx,-.5,-.35,C.wx);r.weapon.rotation.y=0;r.weapon.rotation.z=seg4(p,W,H,C.wz,.25,-.15,C.wz);
+    const ty=segL(r,p,'chest',W,H,0,.95,-1.15,.2);
+    r.torso.rotation.y=ty;r.body.rotation.y=segL(r,p,'hip',W,H,0,.50,-.55,.10);r.torso.rotation.x+=seg4(p,W,H,0,-.05,.18,.05);
+    r.armR.rotation.x=seg4(p,W,H,C.aRx,-.80,-1.05,C.aRx);r.armR.rotation.z=seg4(p,W,H,C.aRz,-.42,-.30,C.aRz);
+    r.foreR.rotation.x=seg4(p,W,H,C.fRx,-1.20,-.45,C.fRx);
+    r.weapon.rotation.x=seg4(p,W,H,C.wx,.05,0,C.wx);r.weapon.rotation.y=seg4(p,W,H,0,-1.57,-1.57,0);r.weapon.rotation.z=segL(r,p,'blade',W,H,C.wz,1.15,-.45,C.wz);
     r.armL.rotation.x=seg4(p,W,H,C.aLx,-1.0,-1.25,C.aLx);r.armL.rotation.z=seg4(p,W,H,C.aLz,.1,.5,C.aLz);r.foreL.rotation.x=seg4(p,W,H,C.fLx,-.6,-.3,C.fLx);
-    r.legL.rotation.x=seg4(p,W,H,0,-.1,.3,.1);r.kneeL.rotation.x=seg4(p,W,H,0,.1,.4,.15);r.legR.rotation.x=seg4(p,W,H,0,.15,-.3,-.1);
-    r.head.rotation.y=-ty*.6;r.body.position.y=r.baseY-seg4(p,W,H,0,0,.08,.03)*r.s;
-  }else if(combo===1||combo===2){
-    const d=combo===1?1:-1;
+    r.legL.rotation.x=segL(r,p,'foot',W,H,.18,-.05,.55,.18);r.kneeL.rotation.x=segL(r,p,'foot',W,H,.24,.45,.14,.24);r.legR.rotation.x=segL(r,p,'foot',W,H,-.24,-.10,-.62,-.24);r.kneeR.rotation.x=segL(r,p,'foot',W,H,.34,.5,.7,.34);
+    r.head.rotation.y=-ty*.6;r.body.position.y=r.baseY-seg4(p,W,H,.05,.07,.16,.05)*r.s;
+  }else if(combo===1){                                    // THE MASTERS' CUT, as it was measured (see MEN): the damage is at .5, and the springs are a twentieth behind
+    const u=(p+.17)/.5,m=menAt(u),e=p>.41?easeOut(clamp((p-.41)/.12,0,1)):0,q=easeInOut(clamp((p-.60)/.40,0,1)),ty=seg4(p,W,H,0,.22,-.30,.05),mix=(x,thru,rest)=>{const y=x+(thru-x)*e;return y+(rest-y)*q;};
+    r.torso.rotation.y=ty;r.body.rotation.y=ty*.6;r.torso.rotation.x+=mix(m[3],.42,0);
+    r.armR.rotation.x=mix(m[0],-1.05,C.aRx);r.armR.rotation.z=C.aRz;r.foreR.rotation.x=mix(m[1],-.55,C.fRx);
+    r.weapon.rotation.set(mix(m[2],-.12,C.wx),0,seg4(p,W,H,C.wz,.22,-.10,C.wz));
+    r.legR.rotation.x=mix(m[4],-.78,-.24);r.kneeR.rotation.x=mix(m[5]*.8,.86,.34);r.legL.rotation.x=mix(m[6],.62,.18);r.kneeL.rotation.x=mix(m[7]*.7,.12,.24);
+    r.head.rotation.y=-ty*.5;r.body.position.y=r.baseY-mix(.05,.17,.05)*r.s;
+  }else if(combo===2){
+    const d=-1,RY=2.4;
     const ty=seg4(p,W,H,0,.5*d,-.55*d,.1*d);
     r.torso.rotation.y=ty;r.body.rotation.y=ty*.4;r.torso.rotation.x+=seg4(p,W,H,0,-.15*d,.3*d,.08*d);
     r.armR.rotation.x=seg4(p,W,H,C.aRx,d>0?-2.3:-.55,d>0?-.7:-2.1,C.aRx);
-    r.armR.rotation.z=seg4(p,W,H,C.aRz,-.45*d,.45*d,C.aRz);
-    r.foreR.rotation.x=seg4(p,W,H,C.fRx,-.45,-.15,C.fRx);
-    r.weapon.rotation.x=seg4(p,W,H,C.wx,d>0?-.9:-.2,d>0?-.1:-1.0,C.wx);r.weapon.rotation.y=0;r.weapon.rotation.z=seg4(p,W,H,C.wz,.6*d,-.3*d,C.wz);
+    r.armR.rotation.z=seg4(p,W,H,C.aRz,-.22,-.66,C.aRz);
+    r.foreR.rotation.x=seg4(p,W,H,C.fRx,-.95,-.55,C.fRx);
+    r.weapon.rotation.x=seg4(p,W,H,C.wx,d>0?-.9:-.2,d>0?-.1:-1.0,C.wx);r.weapon.rotation.y=seg4(p,W,H,0,RY,RY,0);r.weapon.rotation.z=seg4(p,W,H,C.wz,.6*d,-.3*d,C.wz);
     r.armL.rotation.x=seg4(p,W,H,C.aLx,d>0?-2.1:-.5,d>0?-.6:-1.9,C.aLx);r.armL.rotation.z=seg4(p,W,H,C.aLz,-.2*d+.2,.3*d+.2,C.aLz);r.foreL.rotation.x=seg4(p,W,H,C.fLx,-.5,-.2,C.fLx);
     r.legL.rotation.x=seg4(p,W,H,0,-.1,.25,.1);r.kneeL.rotation.x=seg4(p,W,H,0,.1,.35,.15);r.legR.rotation.x=seg4(p,W,H,0,.12,-.25,-.08);
     r.head.rotation.y=-ty*.5;r.head.rotation.x+=seg4(p,W,H,0,-.1*d,.15*d,0);
@@ -10673,8 +10681,8 @@ function poseKatana(r,p,combo){
   }else{
     const tw=seg4(p,W,H,0,.45,-.6,-.1);
     r.torso.rotation.y=tw;r.body.rotation.y=tw*.5;r.torso.rotation.x+=seg4(p,W,H,0,-.05,.28,.1);
-    r.armR.rotation.x=seg4(p,W,H,C.aRx,-.7,-1.55,C.aRx);r.armR.rotation.z=seg4(p,W,H,C.aRz,.1,.05,C.aRz);
-    r.foreR.rotation.x=seg4(p,W,H,C.fRx,-1.0,-.05,C.fRx);
+    r.armR.rotation.x=seg4(p,W,H,C.aRx,-.7,-1.55,C.aRx);r.armR.rotation.z=seg4(p,W,H,C.aRz,-.25,-.40,C.aRz);
+    r.foreR.rotation.x=seg4(p,W,H,C.fRx,-1.45,-.14,C.fRx);
     r.weapon.rotation.x=seg4(p,W,H,C.wx,-.3,0,C.wx);r.weapon.rotation.y=0;r.weapon.rotation.z=0;
     r.armL.rotation.x=seg4(p,W,H,C.aLx,-.8,-1.3,C.aLx);r.armL.rotation.z=seg4(p,W,H,C.aLz,.3,.2,C.aLz);r.foreL.rotation.x=seg4(p,W,H,C.fLx,-.9,-.2,C.fLx);
     r.legR.rotation.x=seg4(p,W,H,0,.2,-.5,-.1);r.legL.rotation.x=seg4(p,W,H,0,-.15,.4,.1);r.kneeL.rotation.x=seg4(p,W,H,0,.2,.5,.2);
@@ -10710,8 +10718,8 @@ function poseKThrust(r,p){
   // hips square and the shoulders with them: nothing turns, so the point
   // stays on its line — it is a poke, and only the arms and the lean move
   r.torso.rotation.y=seg4(p,W,H,0,.12,-.08,0);r.body.rotation.y=0;r.torso.rotation.x+=seg4(p,W,H,0,-.06,.4,.05);
-  r.armR.rotation.x=seg4(p,W,H,C.aRx,-.15,-1.6,C.aRx);r.armR.rotation.y=0;r.armR.rotation.z=seg4(p,W,H,C.aRz,.2,.05,C.aRz);
-  r.foreR.rotation.x=seg4(p,W,H,C.fRx,-1.5,-.1,C.fRx);                // the point chambered level at the hip, then driven straight out
+  r.armR.rotation.x=seg4(p,W,H,C.aRx,-.15,-1.6,C.aRx);r.armR.rotation.y=0;r.armR.rotation.z=seg4(p,W,H,C.aRz,-.18,-.36,C.aRz);
+  r.foreR.rotation.x=seg4(p,W,H,C.fRx,-1.65,-.16,C.fRx);                // the point chambered level at the hip, then driven straight out
   r.weapon.rotation.x=seg4(p,W,H,C.wx,-.08,.12,C.wx);r.weapon.rotation.y=0;r.weapon.rotation.z=0;
   r.armL.rotation.x=seg4(p,W,H,C.aLx,-.3,-1.45,C.aLx);r.armL.rotation.z=seg4(p,W,H,C.aLz,.4,.2,C.aLz);r.foreL.rotation.x=seg4(p,W,H,C.fLx,-1.4,-.15,C.fLx);
   r.legR.rotation.x=seg4(p,W,H,0,.25,-.9,-.1);r.kneeR.rotation.x=seg4(p,W,H,0,.1,.2,0);
@@ -10814,6 +10822,9 @@ function poseIdle(r,t){
   r.armL.rotation.x+=Math.sin(t*1.7+2)*.03;
   r.head.rotation.y=Math.sin(t*.5)*.12;
   r.head.rotation.x+=Math.sin(t*1.7+.5)*.015;
+  if(r.armed&&r.fighter){                               // knees bent, the right foot out, the hips off square: the masters' stance, in part
+    r.legR.rotation.x=-.24;r.kneeR.rotation.x=.34;r.legL.rotation.x=.18;r.kneeL.rotation.x=.24;r.legL.rotation.z=.05;r.legR.rotation.z=-.05;
+    r.body.position.y-=.052*r.s;r.body.rotation.y=.16;r.torso.rotation.y=-.10;r.torso.rotation.x+=.05;}
 }
 /* fwd and lat (optional) are the move direction in the walker's own frame:
    fwd +1 straight ahead, -1 straight back; lat +1 to its LEFT. Given them
@@ -10865,13 +10876,41 @@ function poseWalk(r,t,sp,shamble,fwd,lat){
    at the shoulder, blade rising ~30° over it toward the back, broad
    face showing from the side (wy twist). Swings haul it off the
    shoulder (seg4 blends from here) and settle back toward it. */
-const CARRY={aRx:-1.0,aRz:-.02,fRx:-.25,wx:-2.95,wy:1.4,wz:0,
-  aLx:-.6,aLz:-.45,fLx:-.85};
+/* THE GRIP, AND WHERE IT CAME FROM. The right hand held the POMMEL and the left reached up past it to the guard: backwards,
+   and at rest the blade lay folded back along the forearm (169 degrees: no wrist does that). It is a two-handed sword now
+   as a right-handed man holds one: the strong hand under the cross, the other at the pommel, a hand or so between them. The
+   weapon is slid along its own length in the fist (`regrip`); nothing else about it moved. */
+const REGRIP={claymore:[.24,.20,.36],sheetsword:[.24,.20,.36],ultra:[.40,.26,.46]};      // [how far, the left hand from, to]
+function regrip(rig,k){const G=REGRIP[k];if(!G||!rig.weapon)return;const s=rig.s;for(const c of rig.weapon.children)c.position.y+=G[0]*s;rig.gripLo=G[1];rig.gripHi=G[2];}
+/* On the right shoulder: the elbow down and bent, the fist before the collarbone, the blade over the shoulder and back. */
+const CARRY={aRx:-.35,aRz:-.25,fRx:-2.25,wx:-1.5,wy:1.4,wz:0,
+  aLx:-.7,aLz:-.45,fLx:-1.2};
+/* THE MASTERS' CUT. Ten eighth-dan kendo masters were filmed at 250 frames a second with forty-one
+   markers (Murase et al. 2025, Archives of Budo 21, 285-296). These are their mean joint angles from the middle of the
+   movement to the hit, every 5%, read out of the paper's own curves and turned into this rig: right arm, forearm, blade
+   on the forearm, trunk, then hip and knee, right and left. What it taught, and every cut here now keeps:
+     the arms never chop DOWN: the shoulder is still rising at the hit; the ELBOW and the WRISTS open, and they open last
+     (15 ms before it), after the back leg has driven off the floor (95 ms) and the left shoulder has lifted (228 ms);
+     the blade goes up for a third of a second and comes down in a tenth;
+     the wrist is never folded and never straight: 40 degrees at rest, 70 at the top, 20 at the hit. */
+const MEN=[[-.58,-.86,-.66,.00,.00,.98,.00,.79],
+  [-.63,-.89,-.65,.01,-.05,1.05,-.00,.88],
+  [-.69,-.95,-.68,.03,-.15,1.12,.02,.93],
+  [-.77,-1.03,-.77,.06,-.26,1.16,.05,.95],
+  [-.86,-1.14,-.88,.10,-.39,1.16,.10,.94],
+  [-.96,-1.26,-1.00,.13,-.50,1.16,.16,.89],
+  [-1.07,-1.31,-1.13,.17,-.59,1.15,.24,.79],
+  [-1.19,-1.27,-1.22,.21,-.65,1.17,.31,.67],
+  [-1.31,-1.19,-1.11,.24,-.66,1.21,.37,.55],
+  [-1.45,-1.00,-.81,.26,-.60,1.19,.39,.52],
+  [-1.62,-.69,-.38,.28,-.43,1.03,.39,.58]];
+const _mn=[0,0,0,0,0,0,0,0];
+function menAt(u){const x=clamp(u,0,1)*10,i=Math.min(9,Math.floor(x)),f=x-i,A=MEN[i],B=MEN[i+1];for(let k=0;k<8;k++)_mn[k]=A[k]+(B[k]-A[k])*f;return _mn;}
 /* chudan-no-kamae: both hands on the grip in front of the navel, the
    right hand nearest the guard, the blade angled up and forward with the
    point levelled at the enemy's throat */
-const KCARRY={aRx:-.42,aRz:.18,fRx:-1.05,wx:-.25,wy:0,wz:.05,
-  aLx:-.38,aLz:.42,fLx:-1.0};
+const KCARRY={aRx:-.49,aRz:-.52,fRx:-.88,wx:-.68,wy:0,wz:.05,       // (the masters' own guard, to the degree)
+  aLx:-.40,aLz:.42,fLx:-1.0};
 /* THE WAND AT REST. One hand only — the left hangs — and the rod is not
    shouldered or levelled but carried low and forward in a loose fist,
    the crooked head out ahead of the knuckles at about the hip, so the
@@ -10924,76 +10963,85 @@ function seg4(p,W,H,S,A,B,C){
 // light combo: 0 slash R->L, 1 backhand, 2 overhead, 3 thrust. p in [0,1]
 // Every swing hauls the blade OFF the shoulder carry (seg4 blends from
 // CARRY), both hands stay on the grip, and the trunk throws the weight.
+/* A SWING PASSES UP THE BODY, and the gaps are measured, not guessed: in skilled batters the front foot lands 190 to 200 ms
+   before contact (Hirano, ISBS 1535), the hips turn fastest 90 ms before it, the chest 71 ms before, the bat at it (Nakata et
+   al. 2014). A lead is in SECONDS, whatever the length of the swing. These are less than the measured gaps because the springs
+   add their own: a joint further out is already later. `r.cutDur` is the swing's length, handed over by whoever swings. */
+const KIN={foot:.110,sink:.075,hip:.050,chest:.030,arm:0,blade:-.012};
+/* And a flat cut goes THROUGH: it is fastest at the hit, not finished there. The chest turns another 55 to 85 degrees after contact and is
+   not still for a third of a second (Nakata), so `swing` spends half its turn after the blow and then lets it die away. */
+function swing(p,W,H,S,A,B,C){
+  if(p<W){const q=p/W;return S+(A-S)*q*q*(3-2*q);}
+  if(p<H){const q=(p-W)/(H-W);return A+(B-A)*q*q*(3-2*q);}
+  const q=(p-H)/(1-H);return B+(C-B)*q*q*(3-2*q);}
+const segL=(r,p,lead,W,H,S,A,B,C)=>swing(Math.min(1,p+KIN[lead]/(r.cutDur||.68)*Math.min(1,p/.28)),W,H,S,A,B,C);     // (the lead is grown into over the wind-up: nothing starts already turned)
 function poseLight(r,p,combo){
+  poseCut(r,p,combo);
+  if(p>.78){const C=r.carry||CARRY,k=sstep((p-.78)/.22)*.8,l=(j,ax,v)=>{j.rotation[ax]+=(v-j.rotation[ax])*k;};      // (the follow-through is where the weight went; only then is it hauled home)
+    l(r.armR,'x',C.aRx);l(r.armR,'z',C.aRz);l(r.foreR,'x',C.fRx);l(r.weapon,'x',C.wx);l(r.weapon,'y',C.wy);l(r.weapon,'z',C.wz);}
+}
+function poseCut(r,p,combo){
   // long deliberate windup, violent whip, dragging follow-through —
   // the mass of the blade lives in the timing contrast
-  const W=.36,H=.62;                                  // (the damage is at .58: at .42/.68 the overhead landed with the point still 3.8m up. tools/check/tip.js)
+  const flat=combo<2,W=flat?.32:.345,H=flat?.72:.565;                                  // (the damage is at .58: tools/check/tip.js)
   const C=(r.carry||CARRY),hv=r.heavyBlade?1.3:1;
-  if(combo===2){ // overhead: the blade lifts straight off the shoulder and falls
-    r.armR.rotation.x=seg4(p,W,H,C.aRx,-2.45,.55,-.4);
-    r.armR.rotation.z=seg4(p,W,H,C.aRz,-.2,-.1,C.aRz);
-    r.foreR.rotation.x=seg4(p,W,H,C.fRx,-.45,-.05,-.6);
-    r.weapon.rotation.x=seg4(p,W,H,C.wx,-.5,.3,-.8);
-    r.weapon.rotation.z=seg4(p,W,H,C.wz,.1,-.05,C.wz);
+  if(combo===2){ // overhead: up past the vertical with the elbows bent, and the wrists throw it down (see THE MASTERS' CUT)
+    r.armR.rotation.x=seg4(p,W,H,C.aRx,-1.95,-.85,-.62);
+    r.armR.rotation.z=seg4(p,W,H,C.aRz,-.38,-.40,C.aRz);
+    r.foreR.rotation.x=seg4(p,W,H,C.fRx,-1.35,-.30,-.55);
+    r.weapon.rotation.x=seg4(p,W,H,C.wx,-1.25,-.02,-.30);
+    r.weapon.rotation.z=seg4(p,W,H,C.wz,0,0,C.wz);
     // quarter twist so the chop falls edge-first, not flat-first
     r.weapon.rotation.y=seg4(p,W,H,C.wy,1.57,1.57,C.wy);
-    r.armL.rotation.x=seg4(p,W,H,C.aLx,-2.2,.4,-.4);
-    r.armL.rotation.z=seg4(p,W,H,C.aLz,-.3,-.25,C.aLz);
-    r.foreL.rotation.x=seg4(p,W,H,C.fLx,-.4,-.1,-.7);
-    r.torso.rotation.x+=seg4(p,W,H,0,-.32,.52,.14);
-    r.torso.rotation.y=seg4(p,W,H,0,.3,-.26,0);
-    r.body.rotation.y=seg4(p,W,H,0,.18,-.16,0);
-    r.head.rotation.x+=seg4(p,W,H,0,-.2,.24,.05);
-    r.legL.rotation.x=seg4(p,W,H,0,-.18,.50*hv,.12);
-    r.kneeL.rotation.x=seg4(p,W,H,0,.16,.44,.15);
-    r.legR.rotation.x=seg4(p,W,H,0,.18,-.52*hv,-.1);
-    r.kneeR.rotation.x=seg4(p,W,H,0,.1,.52*hv,.12);
-    r.body.position.y=r.baseY-seg4(p,W,H,0,-.07,.17*hv,.06)*r.s;
+    r.armL.rotation.x=seg4(p,W,H,C.aLx,-1.9,-.8,-.7);r.armL.rotation.z=seg4(p,W,H,C.aLz,-.3,-.25,C.aLz);r.foreL.rotation.x=seg4(p,W,H,C.fLx,-1.0,-.4,-.9);
+    r.torso.rotation.x+=segL(r,p,'chest',W,H,0,-.20,.52,.14);
+    r.torso.rotation.y=segL(r,p,'chest',W,H,0,.22,-.18,0);
+    r.body.rotation.y=segL(r,p,'hip',W,H,0,.18,-.16,0);
+    r.head.rotation.x+=seg4(p,W,H,0,.10,-.30,-.05);                                              // (he looks at what he hits)
+    r.legL.rotation.x=segL(r,p,'foot',W,H,0,-.10,.62*hv,.16);r.kneeL.rotation.x=segL(r,p,'foot',W,H,0,.42,.10,.18);       // the back leg loads bent and drives straight
+    r.legR.rotation.x=segL(r,p,'foot',W,H,0,-.42,-.68*hv,-.2);r.kneeR.rotation.x=segL(r,p,'foot',W,H,0,.62,.70*hv,.25);   // the front foot lifts, reaches and takes the weight
+    r.body.position.y=r.baseY-segL(r,p,'sink',W,H,0,.02,.19*hv,.06)*r.s;
     return;
   }
   if(combo===3){ // two-handed lunging thrust off the rear leg
     const tw=seg4(p,W,H,0,.6,-.85,-.22);
-    r.torso.rotation.y=tw;r.body.rotation.y=tw*.5;
-    r.torso.rotation.x+=seg4(p,W,H,0,-.06,.32,.12);
-    r.armR.rotation.x=seg4(p,W,H,C.aRx,-.75,-1.62,-1.0);
-    r.armR.rotation.z=seg4(p,W,H,C.aRz,-.15,.05,C.aRz);
-    r.foreR.rotation.x=seg4(p,W,H,C.fRx,-1.0,.05,-.5);
-    r.weapon.rotation.x=seg4(p,W,H,C.wx,.2,.45,-.9);
+    r.torso.rotation.y=tw;r.body.rotation.y=segL(r,p,'hip',W,H,0,.35,-.45,-.1);
+    r.torso.rotation.x+=seg4(p,W,H,0,-.06,.34,.12);
+    r.armR.rotation.x=seg4(p,W,H,C.aRx,.10,-1.45,-.8);
+    r.armR.rotation.z=seg4(p,W,H,C.aRz,-.10,-.34,C.aRz);
+    r.foreR.rotation.x=seg4(p,W,H,C.fRx,-1.75,-.12,-.75);                                          // chambered at the hip, the point already on its line
+    r.weapon.rotation.x=seg4(p,W,H,C.wx,.05,.18,-.35);
     r.weapon.rotation.z=seg4(p,W,H,C.wz,0,0,C.wz);
     r.weapon.rotation.y=seg4(p,W,H,C.wy,.5,0,C.wy);   // point leads the thrust
-    r.armL.rotation.x=seg4(p,W,H,C.aLx,-.9,-1.25,-.7);
+    r.armL.rotation.x=seg4(p,W,H,C.aLx,-.3,-1.25,-.7);
     r.armL.rotation.z=seg4(p,W,H,C.aLz,-.4,-.25,C.aLz);
-    r.foreL.rotation.x=seg4(p,W,H,C.fLx,-.8,-.2,-.6);
-    r.legR.rotation.x=seg4(p,W,H,0,.2,-.55,-.15);
-    r.legL.rotation.x=seg4(p,W,H,0,-.15,.4,.1);
-    r.kneeL.rotation.x=seg4(p,W,H,0,.2,.5,.2);
+    r.foreL.rotation.x=seg4(p,W,H,C.fLx,-1.4,-.3,-.9);
+    r.legR.rotation.x=segL(r,p,'foot',W,H,0,.1,-.80,-.18);r.kneeR.rotation.x=segL(r,p,'foot',W,H,0,.35,.72,.2);
+    r.legL.rotation.x=segL(r,p,'foot',W,H,0,-.1,.70,.14);r.kneeL.rotation.x=segL(r,p,'foot',W,H,0,.45,.10,.18);
     r.head.rotation.y=-tw*.6;
-    r.body.position.y=r.baseY-seg4(p,W,H,0,.02,.11,.05)*r.s;
+    r.body.position.y=r.baseY-segL(r,p,'sink',W,H,0,.06,.20,.06)*r.s;
     return;
   }
   const d=combo===0?1:-1;
-  const ty=seg4(p,W,H,0,-1.15*d,1.55*d,.3*d);         // the trunk carries the cut
+  r.body.rotation.y=segL(r,p,'hip',W,H,0,-.62*d,.74*d,.16*d);                                          // the hips coil and go first...
+  const ty=segL(r,p,'chest',W,H,0,-1.0*d,1.25*d,.3*d);                                                   // ...the trunk after them
   r.torso.rotation.y=ty;
-  r.body.rotation.y=seg4(p,W,H,0,-.5*d,.78*d,.16*d);   // hips coil and release first
-  r.torso.rotation.x+=seg4(p,W,H,0,-.12,.2,.06);
-  r.torso.rotation.z=seg4(p,W,H,0,.06*d,-.14*d,-.03*d);
-  r.armR.rotation.x=seg4(p,W,H,C.aRx,-1.05,-1.2,-.7);
-  r.armR.rotation.z=seg4(p,W,H,C.aRz,-.45*d-.1,.12*d-.15,C.aRz);
-  r.foreR.rotation.x=seg4(p,W,H,C.fRx,-.45,-.1,-.6);
-  r.weapon.rotation.x=seg4(p,W,H,C.wx,.35,-.1,-.9);   // blade out of guard, level, and back
-  // the wrist keeps the EDGE leading through the cut: near-zero bank and
-  // twist at the whip so the thin side, not the flat, meets the enemy
-  r.weapon.rotation.z=seg4(p,W,H,C.wz,.3*d,-.12*d,0);
+  r.torso.rotation.x+=seg4(p,W,H,0,-.06,.24,.08);
+  r.torso.rotation.z=segL(r,p,'arm',W,H,0,.08*d,-.16*d,-.03*d);
+  r.armR.rotation.x=segL(r,p,'arm',W,H,C.aRx,-.72,-1.12,-.85);
+  r.armR.rotation.z=segL(r,p,'arm',W,H,C.aRz,-.30-.25*d,-.30+.18*d,C.aRz);
+  r.foreR.rotation.x=segL(r,p,'arm',W,H,C.fRx,-1.20,-.34,-.70);                                            // the elbow bent in the coil, thrown open through the cut
+  r.weapon.rotation.x=segL(r,p,'arm',W,H,C.wx,.10,.02,-.45);                                               // the blade lies out FLAT behind the hands (cocked sideways, by z, not up) and the wrists open last
+  // the EDGE leads through the cut: near-zero bank and twist at the whip
+  r.weapon.rotation.z=segL(r,p,'blade',W,H,C.wz,-1.35*d,.45*d,0);
   r.weapon.rotation.y=seg4(p,W,H,C.wy,0,0,C.wy); // untwisted by the windup's end
   r.armL.rotation.x=seg4(p,W,H,C.aLx,-.95,-1.15,-.65); // left hand rides the grip
   r.armL.rotation.z=seg4(p,W,H,C.aLz,-.3-.15*d,-.2+.2*d,C.aLz);
-  r.foreL.rotation.x=seg4(p,W,H,C.fLx,-.6,-.2,-.75);
-  r.legL.rotation.x=seg4(p,W,H,0,-.16,.46*hv,.12);
-  r.kneeL.rotation.x=seg4(p,W,H,0,.16,.45,.15);
-  r.legR.rotation.x=seg4(p,W,H,0,.2,-.5*hv,-.12);
-  r.kneeR.rotation.x=seg4(p,W,H,0,.1,.42*hv,.1);     // (a step into it: he used to slide)
+  r.foreL.rotation.x=seg4(p,W,H,C.fLx,-1.0,-.4,-.9);
+  r.legL.rotation.x=segL(r,p,'foot',W,H,0,-.12,.60*hv,.15);r.kneeL.rotation.x=segL(r,p,'foot',W,H,0,.42,.14,.18);
+  r.legR.rotation.x=segL(r,p,'foot',W,H,0,.05,-.64*hv,-.16);r.kneeR.rotation.x=segL(r,p,'foot',W,H,0,.40,.62*hv,.2);
   r.head.rotation.y=-ty*.62;
-  r.body.position.y=r.baseY-seg4(p,W,H,0,-.02,.14*hv,.05)*r.s;
+  r.body.position.y=r.baseY-segL(r,p,'sink',W,H,0,.05,.18*hv,.06)*r.s;
 }
 /* THE EARTHSHAKER. It used to be the overhead slam with a bigger number
    on it, which read as a chop that happened to move the ground. It is a
@@ -11071,51 +11119,6 @@ function poseFall(r,t){
   r.legL.rotation.x=-.55*e;r.kneeL.rotation.x=-.8*e;       // the trailing one folding up after it
   r.body.position.y=r.baseY-.1*e*r.s;
 }
-function poseHeavy(r,p){
-  const wind=.52,hitT=.72,C=(r.carry||CARRY);
-  if(p<wind){const q=easeInOut(p/wind);
-    // the blade hauls up off the shoulder into a high two-handed guard
-    r.armR.rotation.x=C.aRx+(-2.8-C.aRx)*q;
-    r.armL.rotation.x=C.aLx+(-2.6-C.aLx)*q;
-    r.armL.rotation.z=C.aLz+(-.25-C.aLz)*q;
-    r.foreR.rotation.x=C.fRx+(-.4-C.fRx)*q;
-    r.foreL.rotation.x=C.fLx+(-.4-C.fLx)*q;
-    r.weapon.rotation.x=C.wx+(-.45-C.wx)*q;
-    r.weapon.rotation.z=C.wz*(1-q);
-    r.weapon.rotation.y=C.wy+(1.57-C.wy)*q;           // roll to edge-first
-    r.torso.rotation.x-=.28*q;
-    r.torso.rotation.y=.3*q;r.body.rotation.y=.2*q;   // whole trunk coils
-    r.head.rotation.x-=.2*q;
-    r.body.position.y=r.baseY+.1*q*r.s;
-    r.legR.rotation.x=-.2*q;r.kneeR.rotation.x=.3*q;  // coiled stance
-  }else if(p<hitT){const q=easeIn(Math.min(1,(p-wind)/(hitT-wind)));
-    r.armR.rotation.x=-2.8+3.6*q;r.armL.rotation.x=-2.6+3.4*q;
-    r.armL.rotation.z=-.25;
-    r.foreR.rotation.x=-.4;r.foreL.rotation.x=-.4;
-    r.weapon.rotation.x=-.45+1.0*q;                   // blade whips over the top
-    r.weapon.rotation.y=1.57;                         // edge falls first
-    r.torso.rotation.x=-.28+.75*q;
-    r.torso.rotation.y=.3-.55*q;r.body.rotation.y=.2-.35*q; // hips release through
-    r.head.rotation.x=-.2+.5*q;
-    r.body.position.y=r.baseY+(.1-.24*q)*r.s;
-    r.legR.rotation.x=-.2-.5*q;r.kneeR.rotation.x=.3+.8*q;
-    r.legL.rotation.x=.3*q;
-  }else{const q=(p-hitT)/(1-hitT);
-    const e=easeOut(q);
-    r.armR.rotation.x=.8-1.0*e;r.armL.rotation.x=.8-1.0*e;
-    r.armL.rotation.z=-.25+( C.aLz+.25)*e;
-    r.foreR.rotation.x=-.4+(-.7+.4)*e;r.foreL.rotation.x=-.4+(-.7+.4)*e;
-    r.weapon.rotation.x=.55+(-.9-.55)*e;              // and eases back toward the guard
-    r.weapon.rotation.y=1.57+(C.wy-1.57)*e;
-    r.weapon.rotation.z=C.wz*e;
-    r.torso.rotation.x=.47-.45*e;
-    r.torso.rotation.y=-.25+.25*e;r.body.rotation.y=-.15+.15*e;
-    r.head.rotation.x=.3-.3*e;
-    r.body.position.y=r.baseY-(.14-.14*e)*r.s;
-    r.legR.rotation.x=-.7+.7*e;r.kneeR.rotation.x=1.1-1.1*e;
-    r.legL.rotation.x=.3-.3*e;
-  }
-}
 // enemy overhead chop; windT fraction of anim spent winding
 /* ======================= THE WEIGHT OF A HORROR =======================
    THE HOST'S BLOWS, on a clock of their own. A blow is four keys of the whole
@@ -11130,17 +11133,17 @@ function poseHeavy(r,p){
 const BLOW_AT={chop:.081,sweep:.081,sweep2:.081,slam:.081,bash:.081,throw:.117,lunge:.10};
 const BLOWS={
   chop:{S:.17,hold:.12,
-    W:{y:.03,body:[0,-.15,0],torso:[-.28,-.35,0],head:[-.12,.25,0],armR:[-2.6,0,-.1],foreR:[-.7,0,0],weapon:[-.5,0,0],armL:[-.75,0,.45],foreL:[-.9,0,0],legR:[-.32,0,0],kneeR:[.5,0,0],legL:[.16,0,0],kneeL:[.12,0,0]},
-    H:{y:-.10,body:[0,.12,0],torso:[.32,.24,0],head:[-.08,-.16,0],armR:[-1.5,0,-.05],foreR:[-.15,0,0],weapon:[-.05,0,0],armL:[.25,0,.5],foreL:[-.5,0,0],legR:[-.58,0,0],kneeR:[.55,0,0],legL:[.48,0,0],kneeL:[.2,0,0]},
-    T:{y:-.16,body:[0,.2,0],torso:[.60,.42,.05],head:[-.34,-.26,0],armR:[-.45,0,.05],foreR:[-.28,0,0],weapon:[.35,0,0],armL:[.5,0,.55],foreL:[-.4,0,0],legR:[-.66,0,0],kneeR:[.72,0,0],legL:[.55,0,0],kneeL:[.28,0,0]}},
+    W:{y:.03,body:[0,-.15,0],torso:[-.28,-.35,0],head:[-.12,.25,0],armR:[-2.05,0,-.1],foreR:[-1.35,0,0],weapon:[-1.05,1.57,0],armL:[-.75,0,.45],foreL:[-.9,0,0],legR:[-.32,0,0],kneeR:[.5,0,0],legL:[.16,0,0],kneeL:[.35,0,0]},
+    H:{y:-.10,body:[0,.12,0],torso:[.32,.24,0],head:[-.08,-.16,0],armR:[-1.42,0,-.05],foreR:[-.45,0,0],weapon:[-.22,1.57,0],armL:[.25,0,.5],foreL:[-.5,0,0],legR:[-.58,0,0],kneeR:[.55,0,0],legL:[.48,0,0],kneeL:[.2,0,0]},
+    T:{y:-.16,body:[0,.2,0],torso:[.60,.42,.05],head:[-.34,-.26,0],armR:[-.55,0,.05],foreR:[-.40,0,0],weapon:[.12,1.57,0],armL:[.5,0,.55],foreL:[-.4,0,0],legR:[-.66,0,0],kneeR:[.72,0,0],legL:[.55,0,0],kneeL:[.28,0,0]}},
   sweep:{S:.22,hold:.08,turn:1,
-    W:{y:-.07,body:[0,-.35,0],torso:[.05,-1.15,0],head:[0,.7,0],armR:[-1.15,0,-1.45],foreR:[-.4,0,0],weapon:[-.3,0,0],armL:[-.4,0,.3],foreL:[-.5,0,0],legR:[-.1,0,0],kneeR:[.35,0,0],legL:[.12,0,0],kneeL:[.38,0,0]},
-    H:{y:-.13,body:[0,.05,0],torso:[.16,.15,0],head:[0,-.05,0],armR:[-1.3,0,-.15],foreR:[-.1,0,0],weapon:[0,0,0],armL:[0,0,.5],foreL:[-.4,0,0],legR:[-.38,0,0],kneeR:[.45,0,0],legL:[.36,0,0],kneeL:[.3,0,0]},
+    W:{y:-.07,body:[0,-.35,0],torso:[.05,-1.15,0],head:[0,.7,0],armR:[-1.05,0,-1.25],foreR:[-1.15,0,0],weapon:[-.95,0,0],armL:[-.4,0,.3],foreL:[-.5,0,0],legR:[-.1,0,0],kneeR:[.35,0,0],legL:[.12,0,0],kneeL:[.38,0,0]},
+    H:{y:-.13,body:[0,.05,0],torso:[.16,.15,0],head:[0,-.05,0],armR:[-1.35,0,-.15],foreR:[-.35,0,0],weapon:[-.18,0,0],armL:[0,0,.5],foreL:[-.4,0,0],legR:[-.38,0,0],kneeR:[.45,0,0],legL:[.36,0,0],kneeL:[.3,0,0]},
     T:{y:-.10,body:[0,.4,0],torso:[.22,1.3,-.06],head:[0,-.55,0],armR:[-1.0,0,1.05],foreR:[-.35,0,0],weapon:[.2,0,0],armL:[.3,0,.6],foreL:[-.3,0,0],legR:[-.45,0,0],kneeR:[.6,0,0],legL:[.4,0,0],kneeL:[.3,0,0]}},
-  slam:{S:.24,hold:.30,both:1,
-    W:{y:.06,body:[0,.2,0],torso:[-.30,.3,0],head:[-.2,0,0],armR:[-2.85,0,-.1],foreR:[-.5,0,0],weapon:[-.6,1.57,0],legR:[-.4,0,0],kneeR:[.6,0,0],legL:[.1,0,0],kneeL:[.1,0,0]},
-    H:{y:-.15,body:[0,-.12,0],torso:[.60,-.18,0],head:[-.1,0,0],armR:[-1.28,0,-.05],foreR:[-.12,0,0],weapon:[.12,1.57,0],legR:[-.78,0,0],kneeR:[.92,0,0],legL:[.45,0,0],kneeL:[.35,0,0]},
-    T:{y:-.19,body:[0,-.14,0],torso:[.68,-.2,0],head:[-.35,0,0],armR:[-1.26,0,-.05],foreR:[-.16,0,0],weapon:[.12,1.57,0],legR:[-.84,0,0],kneeR:[1.02,0,0],legL:[.5,0,0],kneeL:[.42,0,0]}},
+  slam:{S:.24,hold:.30,
+    W:{y:.06,body:[0,.2,0],torso:[-.30,.3,0],head:[-.2,0,0],armR:[-2.25,0,-.30],foreR:[-1.25,0,0],weapon:[-1.0,1.57,0],legR:[-.4,0,0],kneeR:[.6,0,0],legL:[.1,0,0],kneeL:[.1,0,0]},
+    H:{y:-.15,body:[0,-.12,0],torso:[.60,-.18,0],head:[-.1,0,0],armR:[-1.35,0,-.38],foreR:[-.36,0,0],weapon:[.26,1.57,.36],legR:[-.78,0,0],kneeR:[.92,0,0],legL:[.45,0,0],kneeL:[.35,0,0]},
+    T:{y:-.19,body:[0,-.14,0],torso:[.68,-.2,0],head:[-.35,0,0],armR:[-1.30,0,-.38],foreR:[-.36,0,0],weapon:[.28,1.57,.36],legR:[-.84,0,0],kneeR:[1.02,0,0],legL:[.5,0,0],kneeL:[.42,0,0]}},
   lunge:{S:.14,hold:.16,
     W:{y:-.14,body:[0,-.35,0],torso:[.12,-.6,0],head:[-.12,.7,0],armR:[.35,0,-.2],foreR:[-2.12,0,0],weapon:[.05,0,0],armL:[-1.1,0,.2],foreL:[-.4,0,0],legR:[.35,0,0],kneeR:[.55,0,0],legL:[-.55,0,0],kneeL:[.75,0,0]},
     H:{y:-.28,body:[0,.25,0],torso:[.46,.55,0],head:[-.35,-.55,0],armR:[-1.38,0,-.05],foreR:[-.05,0,0],weapon:[.18,0,0],armL:[.7,0,.4],foreL:[-.3,0,0],legR:[-.95,0,0],kneeR:[.75,0,0],legL:[.85,0,0],kneeL:[.2,0,0]},
@@ -11173,7 +11176,7 @@ function poseBlow(r,atk,t,wd,sd,rd,lead,big,quick){
       a=a===null?rest:a+add;z=z===null?rest:z+add;_bw[ax]=a+(z-a)*k;}
     R.set(_bw[0],_bw[1],_bw[2]);}
   const y=K=>K?B[K==='T1'?'T':K].y:0;r.body.position.y+=(y(A)+(y(Z)-y(A))*k)*r.s;
-  if((A==='T'&&!Z||Z==='W'&&!A&&k<1)&&r.trail>.3&&r.weapon)r.weapon.rotation.z+=Math.sin(Math.PI*k)*Math.min(1.3,r.trail)*(r.mirrorArms?-1:1);   // (a blade too long to come back under him is heaved round his side)
+  if((A==='T'&&!Z||Z==='W'&&!A&&k<1)&&r.trail>.3&&r.weapon){const u=Math.sin(Math.PI*k);if(A==='T'&&B.turn){r.foreR.rotation.x-=u*.9;r.weapon.rotation.x-=u*.7;}else r.weapon.rotation.z-=u*Math.min(1.5,r.trail*1.15)*(r.mirrorArms?-1:1);}   // (a blade too long to come back under him is heaved round his side)
   if(big&&Z==='W'&&k>=1){r.torso.rotation.z+=Math.sin(t*41)*.012;r.armR.rotation.x+=Math.sin(t*37)*.016;}   // (what it holds up is heavy)
 }
 /* THE HOST ON SPRINGS. The pilgrim had them and the horrors did not, so they
@@ -11182,7 +11185,7 @@ function poseBlow(r,atk,t,wd,sd,rd,lead,big,quick){
    body is up out of its grave, on its back or in the physics' hands the
    springs only remember where the joints are (`sprung` false), so what comes
    next starts from there. */
-const SLACK={small:[.80,.80,.040],big:[.52,.68,.055],boss:[.44,.62,.062]};
+const SLACK={small:[.80,.80,.058],big:[.52,.68,.080],boss:[.44,.62,.086]};
 /* A BLOW TAKEN, given to the springs as SPEED: hips, trunk, head and the arm on
    the side it came from. `fwd`/`lat` are the way it drives the body, in the
    body's own frame; `w` how hard. Nothing about poise or state. */
@@ -11205,7 +11208,7 @@ function hostGait(e,r,dt,sham){
 }
 /* WHAT IS TOO LONG TO HANG IS DRAGGED: the angle that lays the point on the soil behind him (the Warden's stood two metres into it). */
 function trailWeapon(r){
-  r.trail=0;if(!r.weapon||r.armed||r.flail)return;let m=0;const v=new THREE.Vector3(),M=new THREE.Matrix4();r.root.updateMatrixWorld(true);const I=new THREE.Matrix4().copy(r.weapon.matrixWorld).invert();
+  r.trail=0;if(!r.weapon||r.armed||r.flail)return;r.edge=1.57;let m=0;const v=new THREE.Vector3(),M=new THREE.Matrix4();r.root.updateMatrixWorld(true);const I=new THREE.Matrix4().copy(r.weapon.matrixWorld).invert();
   r.weapon.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position)return;M.multiplyMatrices(I,o.matrixWorld);const p=o.geometry.attributes.position;for(let i=0;i<p.count;i+=2)m=Math.max(m,-v.fromBufferAttribute(p,i).applyMatrix4(M).y);});
   const h=.80*r.s;r.wlen=m;r.floorBlade=m>1.2;r.trail=m>h*.96?Math.acos(clamp(h*.96/m,0,1))+.22:0;
 }
@@ -11221,7 +11224,7 @@ function bladeFloor(r,dt){
   if(!low)r._bs=(_bf.x-e[12])*sf+(_bf.z-e[14])*cf>0?-1:1;                                     // (before him or behind: it stays on the side it came from)
   else{const d=r._bs||1;let n=0;while(at(x)<y0&&n++<40)x+=d*.09;let lo=x-d*.09,hi=x;for(let i=0;i<5;i++){const m=(lo+hi)/2;if(at(m)<y0)lo=m;else hi=m;}x=hi;}
   // and it goes from one side to the other no faster than a wrist can take it
-  if(low||r._bo!==undefined){const was=r._bo===undefined?x:r._bo,mx=dt*(r.wlen>2.4?14:17),g=clamp(x-was,-mx,mx);x=was+g;r._bo=!low&&Math.abs(R.x-x)<.02?undefined:x;}
+  if(low||r._bo!==undefined){const was=r._bo===undefined?R.x:r._bo,mx=dt*(low?1.7:1)*(r.wlen>2.4?14:17),g=clamp(x-was,-mx,mx);x=was+g;r._bo=!low&&Math.abs(R.x-x)<.02?undefined:x;}
   R.x=x;
 }
 /* ---- end of THE WEIGHT OF A HORROR ---- */
@@ -11284,7 +11287,7 @@ function poseRollAtk(r,p){
   r.weapon.rotation.x=seg4(p,W,H,C.wx,.6,-.1,-.9);    // blade sweeps up out of the rise
   // rising diagonal cut leads with the edge: quarter twist through the hit
   r.weapon.rotation.z=seg4(p,W,H,C.wz,.3,-.15,0);
-  r.weapon.rotation.y=seg4(p,W,H,C.wy,1.57,1.57,C.wy);
+  r.weapon.rotation.y=seg4(p,W,H,C.wy,r.katana?2.6:1.57,r.katana?2.6:1.57,C.wy);
   r.armL.rotation.x=seg4(p,W,H,-1.2,-.9,-1.2,-.65);   // left hand stays on the grip
   r.armL.rotation.z=seg4(p,W,H,C.aLz,-.35,-.2,C.aLz);
   r.foreL.rotation.x=seg4(p,W,H,-1.4,-.6,-.2,-.75);
@@ -11307,11 +11310,12 @@ function poseRun(r,t,fwd,lat){
   r.head.rotation.x-=.3;
   r.head.rotation.y=s*.06;
   // the blade rides low and back, pumping with the stride
-  r.armR.rotation.x=C.aRx+.55+s*.08;
-  r.foreR.rotation.x=C.fRx-.2+c*.06;
+  const sh=C===CARRY;                                    // (the big swords stay where they are on the shoulder)
+  r.armR.rotation.x=C.aRx+(sh?.10:.55)+s*.08;
+  r.foreR.rotation.x=C.fRx-(sh?0:.2)+c*.06;
   r.armL.rotation.x=C.aLx+.3+(r.oneHand?-s*.8:0);       // one-handed: the free arm drives the run
   if(r.oneHand)r.foreL.rotation.x=C.fLx-.5-Math.max(0,-s)*.5;
-  r.weapon.rotation.x=C.wx+.35;
+  r.weapon.rotation.x=C.wx+(sh?-.08:.35);
   const strike=Math.pow(Math.abs(s),10);
   r.body.position.y=r.baseY+(Math.abs(c)*.1-strike*.05)*r.s;
   r._heel=strike;
@@ -11481,7 +11485,7 @@ function poseUppercut(r,p){
   const set=(j,ax,v,rest)=>{j.rotation[ax]=v*(1-e)+rest*e;};
   set(r.armR,'x',L(C.aRx+(.35-C.aRx)*a,-2.5),C.aRx);set(r.armR,'z',L(C.aRz+(-.35-C.aRz)*a,-.25),C.aRz);
   set(r.foreR,'x',L(C.fRx+(-.2-C.fRx)*a,-.4),C.fRx);
-  set(r.weapon,'x',L(C.wx+(.9-C.wx)*a,-.7),C.wx);set(r.weapon,'y',L(C.wy*(1-a),1.57),C.wy);r.weapon.rotation.z=C.wz*e;
+  set(r.weapon,'x',L(C.wx+(.9-C.wx)*a,-.7),C.wx);set(r.weapon,'y',L(C.wy*(1-a),r.katana?3.0:1.57),C.wy);r.weapon.rotation.z=C.wz*e;
   set(r.armL,'x',L(C.aLx+(.2-C.aLx)*a,-2.3),C.aLx);set(r.armL,'z',L(C.aLz,-.3),C.aLz);
   set(r.foreL,'x',L(C.fLx+(-.4-C.fLx)*a,-.4),C.fLx);
   r.torso.rotation.x+=L(.45*a,-.3)*(1-e);r.torso.rotation.y=L(.5*a,-.35)*(1-e);r.body.rotation.y=L(.3*a,-.2)*(1-e);
@@ -11496,21 +11500,21 @@ function poseUppercut(r,p){
 function poseCharge(r,q,t){
   const C=(r.carry||CARRY),e=easeOut(Math.min(1,q));
   const tr=Math.sin(t*38)*.012*e;                       // strain tremor at full coil
-  r.torso.rotation.y=.6*e;r.body.rotation.y=.3*e;
+  r.torso.rotation.y=-.9*e;r.body.rotation.y=-.5*e;
   r.torso.rotation.x+=.12*e;
-  r.armR.rotation.x=C.aRx+(-.55-C.aRx)*e+tr;
-  r.armR.rotation.z=C.aRz+(-.2-C.aRz)*e;
-  r.foreR.rotation.x=C.fRx+(-1.05-C.fRx)*e;
-  r.weapon.rotation.x=C.wx+(.15-C.wx)*e;
-  r.weapon.rotation.y=C.wy+(.5-C.wy)*e;
-  r.weapon.rotation.z=C.wz;
-  r.armL.rotation.x=C.aLx+(-.85-C.aLx)*e;
+  r.armR.rotation.x=C.aRx+(-.72-C.aRx)*e+tr;
+  r.armR.rotation.z=C.aRz+(-.50-C.aRz)*e;
+  r.foreR.rotation.x=C.fRx+(-1.30-C.fRx)*e;
+  r.weapon.rotation.x=C.wx+(-.15-C.wx)*e;
+  r.weapon.rotation.y=C.wy*(1-e);
+  r.weapon.rotation.z=C.wz-1.0*e;
+  r.armL.rotation.x=C.aLx+(-.95-C.aLx)*e;
   r.armL.rotation.z=C.aLz;
-  r.foreL.rotation.x=C.fLx+(-.75-C.fLx)*e;
+  r.foreL.rotation.x=C.fLx+(-1.0-C.fLx)*e;
   r.legR.rotation.x=.25*e;r.kneeR.rotation.x=.35*e;    // weight sunk onto the rear leg
   r.legL.rotation.x=-.2*e;r.kneeL.rotation.x=.25*e;
-  r.head.rotation.y=-.35*e;
-  r.body.position.y=r.baseY-.08*e*r.s;
+  r.head.rotation.y=.8*e;
+  r.body.position.y=r.baseY-.12*e*r.s;
 }
 /* the running thrust: straight out of a sprint, the blade is drawn
    back along the hip mid-stride and driven forward, point first, the
@@ -11520,10 +11524,10 @@ function poseSprintAtk(r,p){
   const tw=seg4(p,W,H,.3,.65,-.9,-.2);                  // hips coil back, then open behind the point
   r.torso.rotation.y=tw;r.body.rotation.y=tw*.5;
   r.torso.rotation.x+=seg4(p,W,H,.42,.2,.45,.15);       // low out of the run, leaning into the thrust
-  r.armR.rotation.x=seg4(p,W,H,C.aRx+.55,-.55,-1.7,-1.0);
+  const sh=C===CARRY;r.armR.rotation.x=seg4(p,W,H,C.aRx+(sh?.1:.55),-.25,-1.7,-1.0);
   r.armR.rotation.z=seg4(p,W,H,C.aRz,-.2,.05,C.aRz);
-  r.foreR.rotation.x=seg4(p,W,H,C.fRx-.2,-1.05,.05,-.5);
-  r.weapon.rotation.x=seg4(p,W,H,C.wx+.35,.15,.5,-.9);
+  r.foreR.rotation.x=seg4(p,W,H,C.fRx-(sh?0:.2),-1.55,-.08,-.8);
+  r.weapon.rotation.x=seg4(p,W,H,C.wx+(sh?-.08:.35),.05,.22,-.9);
   r.weapon.rotation.y=seg4(p,W,H,C.wy,.5,0,C.wy);       // the point leads
   r.weapon.rotation.z=C.wz;
   r.armL.rotation.x=seg4(p,W,H,C.aLx+.3,-.85,-1.35,-.7);
@@ -11977,6 +11981,7 @@ const IK={T:new THREE.Vector3(),D:new THREE.Vector3(),H:new THREE.Vector3(),
   E:new THREE.Vector3(),F:new THREE.Vector3(),N:new THREE.Vector3(),
   Y:new THREE.Vector3(),Z:new THREE.Vector3(),
   M:new THREE.Matrix4(),Mi:new THREE.Matrix4()};
+const GIRDLE=.20,_qa=new THREE.Quaternion(),_qf=new THREE.Quaternion();
 function solveLeftHand(r){
   const s=r.s,S=r.armL.position;
   r.root.updateMatrixWorld(true);
@@ -11992,6 +11997,10 @@ function solveLeftHand(r){
     const u=Math.max(0,Math.min(1,IK.D.dot(IK.Z)/(gl*gl)));
     IK.T.addScaledVector(IK.Z,u);
   }
+  /* AND THE SHOULDER GOES WITH IT. A hand that cannot reach does not stop short in the air: the whole girdle rolls round after
+     it, a hand or two. The joint is moved, never further than `GIRDLE`, and put back when it is not asked for. */
+  if(!r._aL0)r._aL0=S.clone();S.copy(r._aL0);
+  {const l=((r.l1||.34)+(r.l2||.37))*s*.985;IK.D.subVectors(IK.T,S);const over=IK.D.length()-l;if(over>0)S.addScaledVector(IK.D.normalize(),Math.min(over,GIRDLE*s));}
   solveArm(r,'L');
 }
 /* either hand to a point on some object: a hilt sitting in the saya, the
@@ -12177,7 +12186,11 @@ function updateRigExtras(r,dt){
   }else if(r.lodFar)r._sm=null;
   if(r.floorBlade&&!r.lodFar&&r.sprung!==false&&!r.deep)bladeFloor(r,dt);else r._bo=undefined;
   if(ikR)solveHandTo(r,'R',ikR);
+  if(r._aL0&&!ik&&!(r.twoHand>.01))r.armL.position.copy(r._aL0);
   if(ikL)solveHandTo(r,'L',ikL);else if(ik)solveLeftHand(r);
+  else if(r.twoHand>.01&&r.weapon&&r.weapon.parent===r.foreR){                                    // (a host that takes the hilt in both hands for a blow, and lets go after: `twoHand` 0 to 1)
+    _qa.copy(r.armL.quaternion);_qf.copy(r.foreL.quaternion);solveLeftHand(r);const w=sstep(Math.min(1,r.twoHand));
+    if(w<1){r.armL.quaternion.copy(_qa.slerp(r.armL.quaternion.clone(),w));r.foreL.quaternion.copy(_qf.slerp(r.foreL.quaternion.clone(),w));}}
   updateRigCloth(r,dt);
   if(r.heart&&r.heartOn){
     const p=1+Math.sin(G.time*7)*.25;
@@ -15401,7 +15414,7 @@ const player={
     if(this.rig){scene.remove(this.rig.root);for(const c of this.rig.snowCuff||[])scene.remove(c.m);}   // (the snow's collars live in the world, not on the leg)
     this.rig=makeKnightRig(LOADOUT);
     if(this.rig.weapon&&!this.rig.gun&&!this.rig.bat&&LOADOUT.weapon!=='bow'&&LOADOUT.weapon!=='wand')foldRig(this.rig,this.rig.weapon);   // (the blade's furniture only: never his body)
-    this.rig.smoothPose=true;{const L={sword:1,ultra:1,katana:1,bat:1}[LOADOUT.weapon];if(L){const r=this.rig;r.armedWas=r.armed;r.armed=false;trailWeapon(r);r.armed=r.armedWas;r.trail=0;r.floorBlade=true;}}   // (its length, for `bladeFloor`)
+    this.rig.fighter=true;this.rig.smoothPose=true;{const L={sword:1,ultra:1,katana:1,bat:1}[LOADOUT.weapon];if(L){const r=this.rig;r.armedWas=r.armed;r.armed=false;trailWeapon(r);r.armed=r.armedWas;r.trail=0;r.floorBlade=true;}}   // (its length, for `bladeFloor`)
     if(this.rig.gunModel&&this.rig.gunModel.warhead&&gunAmmo().mag<=0)this.rig.gunModel.warhead.visible=false;
     scene.add(this.rig.root);
     if(FPS.on&&this.state!=='dead'&&gunHeld()){this.rig.root.visible=false;FPS.hidRig=true;}   // (a gun puts the body away; a blade is masked by syncFpsRig)
@@ -17097,7 +17110,7 @@ const player={
       r.foreL.rotation.x=-1.4*tuck+C.fLx*(e+pw*(1-e));
       }
     }
-    else if(this.state==='attack'){if(kat)poseKatana(r,Math.min(1,this.t/(this.atkDur||.68)),this.combo);else poseLight(r,Math.min(1,this.t/(this.atkDur||.68)),this.combo);}
+    else if(this.state==='attack'){r.cutDur=this.atkDur||.68;if(kat)poseKatana(r,Math.min(1,this.t/(this.atkDur||.68)),this.combo);else poseLight(r,Math.min(1,this.t/(this.atkDur||.68)),this.combo);}
     else if(this.state==='rollatk')poseRollAtk(r,Math.min(1,this.t/(.44*this.swing())));
     else if(this.state==='hurt')poseStagger(r,this.t/(this.hurtDur||.38));
     else if(this.state==='floored')poseFloored(r,this.t);
@@ -17954,6 +17967,7 @@ class Enemy{
       this.flinchT-=dt;
     }
     {const sl=this.boss?SLACK.boss:this.big?SLACK.big:SLACK.small;r.smoothPose=!r.lodFar;r.slack=sl;
+      if(this.boss&&!this.rider){r.gripLo=.10;r.gripHi=.22;const on=(this.state==='windup'||this.state==='strike'||(this.state==='recover'&&this.t<.4))&&this.attack==='slam';r.twoHand=clamp((r.twoHand||0)+(on?6:-4)*dt,0,1);}
       r.sprung=!frozenPose&&!['rise','dormant','dead','scatter'].includes(this.state);r.limp=this.state==='down'?.16:1;}
     updateRigExtras(r,dt);
   }
@@ -26503,7 +26517,7 @@ if(/[?&]go=1/.test(location.search)&&!CODEX.on){try{const u=new URL(location.hre
 // debug/testing handle
 const WX_WHITE=new THREE.Color(0xd8e0ee);
 window.codexShowX=(c,i)=>codexShow(c,i);window.CX_N=()=>CODEX_CATS.map(c=>c.items.length);
-window.BP={wp,boneGeo,Enemy,LOADOUT,startRagdoll,ragdolls,bloodDecal,boneDust,kickRig,CK,RL,RELICS,relicTake,altarOffer,altarBuy,setAltar,altarNear,altarPrice,KIT,kitOpen,LORE,guardAt,arenaTick,LOOK,MOSS,PLANT,sowField,sowTile,SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
+window.BP={CARRY,wp,boneGeo,Enemy,LOADOUT,startRagdoll,ragdolls,bloodDecal,boneDust,kickRig,CK,RL,RELICS,relicTake,altarOffer,altarBuy,setAltar,altarNear,altarPrice,KIT,kitOpen,LORE,guardAt,arenaTick,LOOK,MOSS,PLANT,sowField,sowTile,SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
   summonGhoul:(x,z)=>{const e=new GraveGhoul(x,z);enemies.push(e);return e;},summonBellHorror,CUT,cutPlay,cutEnd,cutWarden,cutAngel,cutGhoul,cutBell,lockReach,splitEnemy,effects,scars,slashArc,groundWave,breakables,breakPew,ragdolls,obstacles,LOADOUT,cycleLoadout,fillHero,setPaused,FPS,GUNS,CALIBRES,ATTACH,setPov,fireGun,hitscan,gunSpheres,gunAimBase,shootable,RELOAD,reloadPlan,cancelReload,reloadMotion,rlW,MAGDROPS,cycleGun,cycleAtt,attOf,applyAttachment,gunAmmo,resOf,startReload,gunRay,coneNow,gunHeld,gunOf,SHELLS,ejectShell,VIEW,applyFov,adsFovOf,saveView,fillView,dashGhost,rocketBurst,HOLES,punchHole,woundEnemy,clearWounds,popHead,calOf,surfaceHit,holeTargets,lanternLights,applyTime,setWeather,cycleField,snowStamp,TROD,TRAIL,printSnow,snowDeep,lodUpdate,lodSet,lodParts,snowSink,onStone,cathDist,snowPuff,SHADOW,shadeRigs,poseRise,poseBatCharge,poseHomerun,poseLight,homeRun,homeRunOK,resetPose,riseUp,poseWalk,poseWandCast,poseRun,plantHand,riseTip,GP,fireBite,setAblaze,tickBurn,markTree,get treeMarkCount(){return treeMarkCount;},get stoneMarkCount(){return stoneMarkCount;},MARKABLE,markStone,worldLights,texCache,wrapA,GP,paintScar,overBrink,brinkOut,groundGone,groundSurfaceY,fellTree,seamGrab,markY,foeY,lockMarker:()=>lockMarker,thorStrike,throwKatana,recallKatana,BUB:()=>BUBBLES,castBubble,camStone,updateCamera,LPOOL,PATH,buildTile,cathZ,pathHeightAt,constrain,endGame,cath:()=>{let c=null;scene.traverse(o=>{if(o.name==="cath")c=o;});return c;}};
 
 })(); /* end BONEPATH */

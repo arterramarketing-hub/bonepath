@@ -2300,6 +2300,22 @@ the blade still travelling after the swing is nominally over.
 
 None of the poses changed. They did not need to.
 
+## The hands on the sword
+
+A two-handed sword is held the way a right-handed fighter holds one: the
+strong hand under the cross, the other at the pommel, the blade resting
+back over the shoulder. The left palm is on the handle through every move
+the pilgrim has. The edge leads a cut, never the flat, for him and for the
+host.
+
+The cuts follow measured people rather than pictures of them. The katana's
+second cut *is* the mean of ten eighth-dan kendo masters, joint by joint:
+a long rise, a tenth of a second down, the shoulders still climbing while
+the elbows and wrists open. The flat cuts take their order from skilled
+batters: the front foot lands, the hips turn, then the chest, then the
+hands, and the blade last. It is fastest at the hit and turns on through.
+The sources, and what could not be found, are in `docs/NOTES.md`.
+
 ## The chain
 
 **A chained swing does not start from rest.** Every attack pose in the game

@@ -8,7 +8,7 @@ const {chromium,ARGS,start,pump,snap}=require('../three-parity/lib');const fs=re
 const FILE=require('path').resolve(process.argv[2]||__dirname+'/../../index.html'),STRIP=process.argv[3];
 const OUT=process.env.OUT||require('os').tmpdir();
 (async()=>{const b=await chromium.launch({args:ARGS});
-const J=[['hollow','chop'],['big','chop'],['big','sweep'],['boss','slam'],['boss','sweep'],['boss','lunge'],['zombie','chop'],['me:sword','0'],['me:sword','2'],['me:ultra','0'],['me:ultra','2'],['me:katana','0']];
+const J=[['hollow','chop'],['big','chop'],['big','sweep'],['boss','slam'],['boss','sweep'],['boss','lunge'],['zombie','chop'],['me:sword','0'],['me:sword','2'],['me:ultra','0'],['me:ultra','2'],['me:katana','0'],['me:katana','1'],['me:sword','3']];
 const run=async L=>{const {pg,errs}=await start(b,FILE,'seed=7&wx=clear&time=noon&res=390',{});await pump(pg,20);
 await pg.evaluate(STRIP=>{const B=BP,P=B.player;for(const e of B.enemies.slice())B.scene.remove(e.rig.root);B.enemies.length=0;P.x=30;P.z=40;P.facing=Math.PI;if(!STRIP)B._renderer.render=()=>{};
  window.__tip=r=>{if(!r.weapon){r.root.updateMatrixWorld(true);return r.foreR.localToWorld(new THREE.Vector3(0,-.5,0));}if(!r._tl){let m=.5;r.weapon.updateMatrixWorld(true);const inv=new THREE.Matrix4().copy(r.weapon.matrixWorld).invert(),v=new THREE.Vector3(),mm=new THREE.Matrix4();r.weapon.traverse(o=>{if(!o.isMesh||!o.geometry.attributes.position)return;mm.multiplyMatrices(inv,o.matrixWorld);const p=o.geometry.attributes.position;for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(mm);m=Math.max(m,-v.y);}});r._tl=m;}
@@ -29,4 +29,4 @@ for(const [k,a] of L){const me=k.startsWith('me:');
  if(STRIP){const nm=(k+'_'+a).replace(/[^a-z0-9_]/g,''),A=[];shots.forEach(f=>A.push('-i',f.replace('!','')));cp.execFileSync('ffmpeg',['-v','error','-y',...A,'-filter_complex',shots.map((f,i)=>`[${i}]crop=ih*.95:ih,scale=230:-1:flags=neighbor${f.endsWith('!')?',drawbox=c=red:t=5':''}[v${i}];`).join('')+shots.map((f,i)=>`[v${i}]`).join('')+`xstack=inputs=${shots.length}:layout=${shots.map((f,i)=>`${(i%8)*230}_${Math.floor(i/8)*242}`).join('|')}:fill=black[o]`,'-map','[o]',`${OUT}/film_${STRIP}_${nm}.png`]);shots.forEach(f=>fs.unlinkSync(f.replace('!','')));}
 }
 if(errs.length)console.log('ERR',errs.slice(0,2));await pg.close();};
-if(STRIP)await run(J.filter(j=>!process.argv[4]||process.argv[4].split(',').includes(j[0]+'-'+j[1])));else await Promise.all([run(J.slice(0,6)),run(J.slice(6))]);await b.close();})();
+if(STRIP)await run(J.filter(j=>!process.argv[4]||process.argv[4].split(',').includes(j[0]+'-'+j[1])));else{const Q=process.env.ONLY?J.filter(j=>process.env.ONLY.split(',').includes(j[0]+'-'+j[1])):J,h=Math.ceil(Q.length/2);await Promise.all([run(Q.slice(0,h)),run(Q.slice(h))]);}await b.close();})();
