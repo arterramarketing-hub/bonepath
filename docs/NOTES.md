@@ -4127,6 +4127,29 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The Drover, and two of the four (24 December 2026)
+
+Last of the four, and the one marked riskiest: a boss who wants you off a road is a boss who can end a run with one shove.
+
+- **The fall is a price, not an end.** Two hearts at the lip, and back on the road, while there are more than two to pay with. The rule belongs to the drove alone (`lipCatch` asks `PATH.drove`):
+  everywhere else an edge is what it was.
+- **The cheapest death on the road was his own roll.** The first bots went over five and eight times, and most of it was dodging: the ground stopped being there before the roll did. Now only a THROW
+  takes a man over (`floored` or `grabbed`), and not the last drifting half metre of one either (`vx` under 1.6). The careful bot has not gone over since; the masher does two to eight times.
+- **Why the whirl slows.** At one speed of the head a longer radius turns slower. Hammer throwers enter the turns at no more than about 1.9 a second
+  (Frontiers in Bioengineering and Biotechnology 2024, 12:1449465); he keeps the head at 13 m/s and lets the chain from 1.1 m to 2.6, so it goes 1.9 a second, then .8. The slowing is the tell.
+- **The hook went through whoever stood close.** It was asked at the hook, which starts over his hat and comes down. It is asked along its line on the ground now, and takes a man at 2.6 m and at 9.
+- He almost never threw it at a pressing player. Having thrown you off him he follows with it three times in five (`thrown`).
+- **The rope held the man who had been hit.** The follower's leash pulled him back into line as he flew: a man with `kx` over 1.5 is off it until he lands. A light cut from the crown of the road does not
+  reach the edge; from halfway out it does.
+- The pull of the five on him was counted before the line that cleared his state, so he shrugged it off. It is asked first.
+- Real swings at him on his back, from three sides at 1.2 to 2.3 m: greatsword 4 of 4, katana 5, ultra 2, M4 up to 13. (The film had shown none, and the film was wrong: its pilgrim stood too far off.)
+- Greatsword, a bot: mashing 17 to 31 hearts in 65 to 82 s, careful 5 to 8 in 54 to 63. Katana careful 0 in 32; M4 35 s, none. Life 760 (began at 640), rounds at half.
+- The parapet is one mesh (`parSet` folds a slot to nothing), twenty-seven stones at seed 7, and is what shows the edge in fog and at night.
+- **The draw.** One of 9 and 15, one of 21 and 27 (`SITES` is two pairs now), so a run always has one early and one late; each stands one run in two. Seeds draw afresh: a seed that had the
+  anchorhold may have the lych-yard now. `road` holds the pairs on every seed it walks and the odds over three thousand.
+- The relic doubles the knock in `meleeHit` and `gunHit`, before a horror hears of it.
+- Cost at noon, seed 7: 80 draws and 27,000 triangles from the gate, 103 and 36,000 in the player's own view with the hex before it in sight.
+
 ## Two of the three (24 December 2026)
 
 With all three built a run had seven fights nobody could walk round between the ninth hex and the thirtieth (9, 12, 15, 18, 21, 24, 30), the same seven every time. `siteOut` leaves one of the three out by

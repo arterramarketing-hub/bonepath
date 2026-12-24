@@ -6,6 +6,7 @@
 **`burial.py` is wired into the game**: the Long Burial, its coffin, its four and its arm (`BURIAL_BLOCK`).
 **`plough.py` is wired into the game**: the Ploughman, his yoke and his plough (`PLOUGH_BLOCK`).
 **`anchoress.py` is wired into the game**: the Anchoress, her cell and its sixteen stones (`ANCHOR_BLOCK`).
+**`drover.py` is wired into the game**: the Drover, his crook, his hook and his five (`DROVE_BLOCK`).
 **`props.py` is wired into the game**: rock, the broken arch, the column, the statue, pews, bones, the inside of the Mire's house (`PROP_BLOCK`).
 **`world.py` is wired into the game**: trees, trunks, crowns, graves and the lantern.
 `python world.py` rebuilds the WORLD BLOCK in `index.html` in about four seconds

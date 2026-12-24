@@ -228,8 +228,8 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
   with `guardOf`, never `G.bossActive`; `onBossDead` is the field's alone.
 - The win is the Rider's fall (`pilgrimWon`), not marrow; the ravines keep `PATH.goal`.
 - An arena need not be a nave: `arenaHalf(t)` says how far it lets you go, `t.guard` what keeps it, `e.men` its other bodies
-  (healed together from the porch). A fixed hex answers in `specialAt` AND stops `ravineStart` (`isLych`, `isTilth`, `isAnchor`).
-  **Only two of the three stand in a run** (`siteOut(k)`, by seed and by lap): a new one joins `SITES`; one named in the address always stands.
+  (healed together from the porch). A fixed hex answers in `specialAt` AND stops `ravineStart` (`isLych`, `isTilth`, `isAnchor`, `isDrove`).
+  **Only two of the four stand in a run**, one of each pair in `SITES` (`siteOut(k)` gives the two left out, by seed and by lap); one named in the address always stands.
 - **The Long Burial**: `LongBurial` is the load and owns the state, the blow and where each man stands; a `Bearer` only
   walks. Its own blow is the coffin on a curve: never pose a man into a hit. `cutSubject` makes them mark time.
   `BURIAL_BLOCK` is GENERATED (`tools/blender/burial.py`). `?lych=3` raises the yard at hex 3; `play.js burial` fights it.
@@ -239,6 +239,9 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - **The Anchoress**: her wall is ONE mesh of sixteen slots (`ANW`, `wallSet`, `lose`), her heaps another (`heap`); `takeHit` asks `sideOf` first. Her
   four limbs go in crossed pairs (`limbs`, `anLimb`); a hand with work to do is `free`. `ANCHOR_BLOCK` is GENERATED (`tools/blender/anchoress.py`).
   `?anchor=3` puts the church at hex 3; `play.js anchor` fights her.
+- **The Drover**: THE EDGE is the drove's own (`droveEdge`, `lipCatch`, `lipClimb`): only a man THROWN goes over it (`floored`, `vx` over 1.6), a stone of `t.dr.par` holds
+  once, the lip is two hearts. A throw of his goes through `heave(dmg,vx,vz)`. The taut chain is a body (`DroveLink`); the five are `Drovee`s on `lineTick`'s rope, and a man flying
+  is not held by it. `DROVE_BLOCK` is GENERATED (`tools/blender/drover.py`). `?drove=3` puts the road at hex 3; `play.js drove` fights him.
 - A relic with `given:true` is never on an altar.
 - `KIT` locks weapons on the path only. A new weapon or armour is free unless listed there.
 
@@ -503,7 +506,7 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 cd tools/check && npm install     # once
 node run.js                       # everything, ~8 minutes
 node run.js parse boot            # the quick pass, ~1 minute
-node play.js                      # the game PLAYED: blows, greed, the Long Burial, the Ploughman, the Anchoress, walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
+node play.js                      # the game PLAYED: blows, greed, the Long Burial, the Ploughman, the Anchoress, the Drover, walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
 ```
 
 `parse` (scripts compile; the three line carries every name), `pilgrim` (altar,

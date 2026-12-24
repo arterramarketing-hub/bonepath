@@ -199,10 +199,10 @@ async function checkRoad(){
           if(o.seg){d=1e9;for(let u=0;u<=1;u+=.1)d=Math.min(d,near(o.ax+(o.bx-o.ax)*u,o.az+(o.bz-o.az)*u));}else d=near(o.x,o.z);
           if(d-o.r<1.55){const b=B.breakables.find(b=>b.obs===o);hits.push(t.kind+' hex '+k+': '+(b?b.kind:o.seg?'wall':'obstacle')+' at x '+(o.seg?o.ax:o.x).toFixed(1));}}}};
       let z=P.z;for(let i=0;i<4000&&PA.far<32;i++){z-=3;P.x=0;P.z=z;P.hp=P.maxHp;for(const e of B.enemies)if(Math.abs(e.z-P.z)<60&&e.kind!=='arm')e.x=300;await f();if(i%4===0)scan();}
-      const at=[9,15,21].filter(k=>PA.tiles[k]&&['anchor','lych','tilth'].includes(PA.tiles[k].kind)),out=[0,0,0],S0=B.RUN&&B.RUN.seed;
-      if(S0!==undefined){for(let q=1;q<=3000;q++){B.RUN.seed=q;out[['anchor','lych','tilth'].indexOf(B.siteOut(9))]++;}B.RUN.seed=S0;}
+      const S=[['anchor',9],['lych',15],['tilth',21],['drove',27]],at=S.map(([k,h])=>PA.tiles[h]&&PA.tiles[h].kind===k?1:0),out={},S0=B.RUN.seed;
+      for(let q=1;q<=3000;q++){B.RUN.seed=q;for(const o of B.siteOut(9))out[o]=(out[o]||0)+1;}B.RUN.seed=S0;
       return {n,hits,at,out};});
-    if(r.at.length!==2)bad.push('seed '+seed+' keeps '+r.at.length+' of the three (hexes '+r.at+')');if(r.out.some(v=>v<900||v>1100))bad.push('the three are not left out alike: '+r.out);
+    if(r.at[0]+r.at[1]!==1||r.at[2]+r.at[3]!==1)bad.push('seed '+seed+' keeps '+r.at+' of the four');if(Object.keys(r.out).length!==4||Object.values(r.out).some(v=>v<1380||v>1620))bad.push('the four are not left out alike: '+JSON.stringify(r.out));
     n+=r.n;for(const h of r.hits)bad.push('seed '+seed+' '+h);
     if(errs.length)bad.push('seed '+seed+' errors: '+errs.slice(0,2).join(' | '));
     await pg.close();

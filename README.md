@@ -611,20 +611,21 @@ The pews have raised ends and a back of folded linen, and one in three has lost 
 seat. A bone pile is thigh bones crossed, a basket of ribs, a hip, and as often as not
 the skull.
 
-## Two of the three
+## Two of the four
 
-Three places on the open road are kept by something of their own: the
+Four places on the open road are kept by something of their own: the
 anchorhold at the ninth hex, the lych-yard at the fifteenth, the tilth at the
-twenty-first. **A run walks past only two of them.** The seed says which is
-not there, and the road goes on as if it never had been. Past the castle the
-next thirty hexes draw again. So no two runs have to meet the same dead, and a
-seed always gives the same road.
+twenty-first, the drove at the twenty-seventh. **A run walks past only two of
+them**: one of the first pair, and one of the second. The seed says which, and
+where one is left out the road goes on as if it never had been. Past the
+castle the next thirty hexes draw again. So no two runs have to meet the same
+dead, and a seed always gives the same road.
 
 ## The Long Burial
 
 *Nobody told them to set it down.*
 
-At the fifteenth hex, two runs in three, stands the **lych-yard**:
+At the fifteenth hex, one run in two, stands the **lych-yard**:
 an oval churchyard in a low ring wall, a roofed gate at either end, four yews
 too thick to fell, and in the middle one grave, open, dug long ago and never
 filled. Four dead men have been carrying a stone coffin round it since the
@@ -661,7 +662,7 @@ over a minute.
 
 *He sows what the war left.*
 
-At the twenty-first hex, two runs in three, stands the **tilth**:
+At the twenty-first hex, one run in two, stands the **tilth**:
 one long strip field in a dry stone wall, a gate at either end, and six stones
 that were always too big to shift. The oxen were eaten the first winter, so he
 put himself in the yoke. You see him from the road, ploughing. Step in, and
@@ -701,7 +702,7 @@ seconds with the greatsword, and with the stones used well it can be none.
 
 *Walled in living; she took the wall with her.*
 
-At the ninth hex, two runs in three, stands the **anchorhold**: a
+At the ninth hex, one run in two, stands the **anchorhold**: a
 small church with no roof, four round piers holding up nothing, and in the
 north wall a cell, bricked up on every side, with a slit in it and a light
 behind the slit. That is the only way on, and it is full. Walk up the nave and
@@ -733,6 +734,50 @@ She sheds seven hundred marrow, two hearts, and **the squint**: a horror's eyes
 flare a tenth of a second sooner. Mashing at her costs about seventeen hearts;
 fought with care it is four or five, in a minute and a quarter or less with the
 greatsword.
+
+## The Drover
+
+*He never lost one of the flock.*
+
+At the twenty-seventh hex, one run in two, stands the **drove**: a causeway
+ten metres wide and forty-six long, with nothing on either side of it. The man
+who brought the host here is still bringing it: a wide hat, a crook, a hook on
+a chain, and five dead men on one rope behind him. A cattle gate shuts at
+either end.
+
+**He hardly hurts you. He wants you off the road.** Your own feet will not take
+you over, and nor will a roll. Being thrown will.
+
+- **A stone of the parapet** holds whoever is thrown at it, once, and goes.
+- **Where there is none** you go over, and catch the lip: two hearts, and you
+  climb back. Only with two hearts or fewer is the drop a death.
+
+What he does to get you there:
+
+- **The hook** goes round over his hat, slower and slower as he lets out the
+  chain, and comes. Caught, you are hauled in: five presses. Missed, it bites
+  the road, and **one blow on the taut chain** pulls him over on his back,
+  where every blow is doubled.
+- **The crook** comes round low, hardly hurts, and carries you five metres
+  toward whichever side you stood nearer.
+- **The goad**, straight at you, and **the heel**, for whoever stays on his
+  toes. Thrown off him, expect the hook.
+- **The whistle**: the five come down the road at a run. Knock one off the
+  edge and the rope takes the next, and the next, and when the last has gone it
+  takes him off his feet.
+
+It works both ways. Strike him hard while he is open near the edge, and he
+goes over and hangs on by his elbows.
+
+**At two fifths he ties the chain round his waist, and you are on the other end
+of it.** Eight metres. He yanks; roll as he does, and he goes over backwards.
+When he goes off the road at last the chain takes you to the lip after him:
+five presses to break it.
+
+He sheds nine hundred marrow, two hearts, and **the long crook**: what you
+strike is thrown twice as far. Mashing at him costs seventeen to thirty hearts,
+most of it over the side; fought with care it is six to eight, in about a
+minute with the greatsword.
 
 ## The weight of a horror
 
