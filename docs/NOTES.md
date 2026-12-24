@@ -4127,6 +4127,28 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## The shore (24 December 2026)
+
+The test was played and called fun, so hexes 31 to 60 are a country now. What the test had as one hex is one system.
+
+- **One function, no joins.** The ground asks the world's x and z (`shoreShape`), and a hex's own shapes die away six metres inside each end, so there is nothing to match where two meet. The first draft of the test
+  banked the sea inside its hex; the whole look of the thing is that it is not banked.
+- **It lies 3.6 m under the castle.** The road goes down to it over twenty-two metres and up off it over twenty, and the sea is cut off (`SEA_CUT`) across the land at both ends but goes round the sides of it.
+- **The cathedrals did not need changing.** Lifted `EB.ISLE` (.95) over the sand they are islands, at the first try the best thing in it. The rock has to be back down to sand within 7.2 m of the plinth, where the
+  hex ends: it was not, and there was a 25 cm step.
+- **Salt pans are laid on the ground mesh's own rows and columns** (`PAN`, 2 m by 1.57). A dyke between two of them would be walked on and not drawn.
+- **The groynes were a trap.** Chest-high planking in runs of fourteen metres: a hollow with no notion of going round, a man on the other side, and both beating on the wood. One bot stood there nine minutes and lost 422
+  hearts to what else came. Ankle deep now, and only the stumps stop a body.
+- **It was easier than the country before it.** The same purse over sixty metres in place of thirty. A bot (greatsword, no relics, dodges blades and not bones): 4.6 hearts a hex; inland, hexes 19 to 23, about 14, and it fell off
+  twice in six. At 1.6 times the purse, 10.7. It stands at 1.4, 1.1 on the first.
+- **Sprinting the causeway still works**: five hexes in 29 s, as on any road in the game. What stops a runner is the nave at the end of it, and he comes to it with no marrow.
+- **`PATH.from`.** The castle could not be hex nought (hex nought is a cathedral, built before the path is). So a run that begins past it counts its own hexes from nought and says thirty more, with `castleK` 0. The guards,
+  the purse, the altar's prices, the milepost, the helm and the record all ask the number a player sees.
+- Bosses: the four sites and the ravines keep off the shore. The naves at 36, 42, 48, 54 and 60 are guarded as before.
+- Cost at noon, seed 7: 225 to 468 draws and 51 to 312 thousand triangles, the highest looking at a cathedral.
+- `?ebb=2` still answers, and lays the shore from hex 2.
+- Not done: nothing new lives there yet, it is in no codex, and hex sixty is an ordinary cathedral.
+
 ## The Ebb, a test (24 December 2026)
 
 Past the castle the path is the same country again: hexes 31 to 60 are 1 to 30 drawn afresh. The plan is a shore, and the risk written against it was that waiting for a tide is dull. One hex, to find out.

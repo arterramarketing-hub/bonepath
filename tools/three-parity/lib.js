@@ -50,7 +50,7 @@ async function start(browser,file,query,opt){
   const bootMs=Date.now()-t0;
   await pump(pg,30);
   if(!opt.stay&&!/mode=codex/.test(query)){
-    await press(pg,/mode=(path|ravine)/.test(query)?'modePath':/mode=defend/.test(query)?'modeDefend':'modeField');
+    await press(pg,/mode=(path|ravine|shore)/.test(query)?'modePath':/mode=defend/.test(query)?'modeDefend':'modeField');
     if(await pg.evaluate(()=>window.BP.G.mode==='title'))await press(pg,'menuGo');
     await pump(pg,60);
   }

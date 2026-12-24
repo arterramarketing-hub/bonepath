@@ -242,8 +242,10 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - **The Drover**: THE EDGE is the drove's own (`droveEdge`, `lipCatch`, `lipClimb`): only a man THROWN goes over it (`floored`, `vx` over 1.6), a stone of `t.dr.par` holds
   once, the lip is two hearts. A throw of his goes through `heave(dmg,vx,vz)`. The taut chain is a body (`DroveLink`); the five are `Drovee`s on `lineTick`'s rope, and a man flying
   is not held by it. `DROVE_BLOCK` is GENERATED (`tools/blender/drover.py`). `?drove=3` puts the road at hex 3; `play.js drove` fights him.
-- **The Ebb** (`?ebb=2`, a test: no run has it): the level is ONE number, `PATH.ebb.eb.f.level`, and `wading` follows it; the ground is `ebbShape`, the sand is `EBB_GROUND` in the
-  ground's own shader (off by `EBB.on`), the sea one mesh with a dark bed under it. A rule of the tide asks `PATH.ebb` first. `play.js ebb` tests it.
+- **The Ebb** (hexes 31 to 60, `inShore(k)`): the level is ONE number, `PATH.sea.level`; `seaAt(z)` is null off the shore and `wading` follows it. The ground is one function of world x and z, `shoreShape`:
+  what is a hex's own (`t.sh`, `SHORE[kind]`) must die away by its ends. Sand is `EBB_GROUND` in the ground's shader (off by `EBB.on`), and `aTrail` there means salt (+) or turf (-). One sea mesh, made and moved by `seaTick`, never in a hex.
+  A rule of the tide asks `PATH.sea` first. A cathedral's base there is `S+EB.ISLE`. Nothing chest high across the sand: the host cannot walk round it. `play.js ebb` walks it; `?mode=shore`, `?shore=2`.
+- **A run can begin at thirty** (`PATH.from`): `t.k` counts from its own nought, and whatever a player READS or the save keeps goes through `hexNo()` or `+PATH.from`.
 - A relic with `given:true` is never on an altar.
 - `KIT` locks weapons on the path only. A new weapon or armour is free unless listed there.
 

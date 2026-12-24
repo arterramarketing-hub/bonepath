@@ -618,7 +618,7 @@ anchorhold at the ninth hex, the lych-yard at the fifteenth, the tilth at the
 twenty-first, the drove at the twenty-seventh. **A run walks past only two of
 them**: one of the first pair, and one of the second. The seed says which, and
 where one is left out the road goes on as if it never had been. Past the
-castle the next thirty hexes draw again. So no two runs have to meet the same
+shore, from the sixty-first hex, the next thirty draw again. So no two runs have to meet the same
 dead, and a seed always gives the same road.
 
 ## The Long Burial
@@ -779,26 +779,48 @@ strike is thrown twice as far. Mashing at him costs seventeen to thirty hearts,
 most of it over the side; fought with care it is six to eight, in about a
 minute with the greatsword.
 
-## The Ebb (a test, in no run)
+## The Ebb
 
-`?mode=path&ebb=2` lays one hex of a shore at that number. Without the address there
-is none: it is there to answer whether a tide is worth fighting in, before a region
-is built on it.
+*Where the host came ashore.*
 
-Flat sand, a causeway along the middle that dips twice, four hards that stay dry, a
-creek, and the sea on both sides. Nobody falls off this hex: the deep hands you back.
-A **bell** goes three times, eight seconds before the water turns.
+Past the castle's back gate the green cliffs stop, and the road goes down to the sea.
+**Hexes thirty-one to sixty are one shore, with one tide through all of it.** The road
+runs along a causeway with a dip or two in every hex; either side is flat sand, shelving
+into deep water that hands you back. Nobody falls off this country. The cathedrals
+stand in it on rocks of their own, and at high water the sea comes round them.
 
-- **Tide out** (36 seconds): the sand is quick, and marrow lies on it off the road.
-  What the sea covers it takes.
-- **Tide in** (nine seconds rising, 25 in, nine falling): whoever stands in it is slow.
-  You also roll short and get your breath back at half the pace. Fire goes out;
-  lightning goes twice as far, and into three.
-- **The whole hex comes to the ground you hold**, wading.
-- **High ground:** what you strike from dry sand while it stands in the water takes
-  half again, and is put off its feet.
-- **The tide-dead** get up round you for as long as you stand in it: quick in the
-  water, and slow once it leaves them.
+Every five hexes between two cathedrals hold **all five kinds of shore**, in an order the
+seed gives:
+
+- **the flats:** open sand, a creek, a wreck's ribs, and three hards that stay dry
+- **the groynes:** rows of old stumps with the sand heaped on one side of each
+- **the salt pans:** white floors in a grid of narrow dykes. At high tide the dykes are
+  all there is to stand on
+- **the village on stilts:** huts four metres up, a light still on in some, and you
+  underneath
+- **the dunes:** high ground, turf and grass, and things lying in wait behind them
+
+**The tide.** Bells go three times, eight seconds before the water turns.
+
+- **Out** (36 seconds): the sand is quick, and marrow lies in the wrack off the road. What
+  the sea covers it takes.
+- **In** (nine seconds rising, 25 in, nine falling): whoever stands in it is slow. You also
+  roll short and get your breath back at half the pace. Fire goes out; lightning goes
+  twice as far, and into three.
+- **Whatever is near comes to the ground you hold**, wading.
+- **High ground:** what you strike from dry sand while it stands in the water takes half
+  again, and is put off its feet.
+- **The tide-dead** get up round you for as long as you stand in it: quick in the water,
+  and slow once it leaves them.
+
+A long way up the coast a light goes round. Nobody has reached it yet: the sixtieth hex
+is a cathedral for now, and past it the old country begins again.
+
+**Beginning there.** Once the Rider has been put down, the title offers a third route,
+*the shore*: a run from the thirtieth hex, with three relics for nothing on the first
+altar in place of the thirty hexes of altars behind you. It keeps its own best.
+`?mode=shore` begins there whatever has been done; `?shore=2` lays the shore from hex two
+of an ordinary run.
 
 ## The weight of a horror
 
@@ -818,7 +840,8 @@ and blood and bone dust soak into the ground and stay.
 
 Open country on the path is a run with an end. **Thirty hexes north stands the
 castle, and the Rider in its yard: put him down and the pilgrimage is walked.** You
-may end it there, or go on past the castle for as long as you last.
+may end it there, or go on past the castle, down to the shore (see *The Ebb*), for as
+long as you last.
 
 **The altar.** Every cathedral has one in its east aisle. When nothing hunts you,
 kneel at it: three relics lie there, and marrow buys them. A relic lasts the run. The

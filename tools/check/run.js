@@ -282,11 +282,12 @@ async function checkLeak(){
   const snap=()=>pg.evaluate(async()=>{const B=window.BP,f=()=>new Promise(q=>requestAnimationFrame(q));
     for(let i=0;i<30;i++)await f();if(window.gc)window.gc();
     return {far:B.PATH.far,heap:Math.round(performance.memory.usedJSHeapSize/1e6),
-      geoms:B._renderer.info.memory.geometries,texs:B._renderer.info.memory.textures,...B._reg(),live:B.PATH.tiles.filter(t=>t&&!t.dead).length,lostObs:B.obstacles.filter(o=>{const t=B.PATH.tiles[o.tile];return !t||t.dead;}).length};});
+      geoms:B._renderer.info.memory.geometries,texs:B._renderer.info.memory.textures,...B._reg(),live:B.PATH.tiles.filter(t=>t&&!t.dead).length,loose:(()=>{const T=B.PATH.tiles.filter(t=>t&&!t.dead),W=T.find(t=>t.ground).ground.parent,own=new Set();for(const t of T)for(const o of t.objsW)own.add(o);return W.children.filter(o=>!own.has(o)).length;})(),lostObs:B.obstacles.filter(o=>{const t=B.PATH.tiles[o.tile];return !t||t.dead;}).length};});
   const go=goal=>pg.evaluate(async goal=>{const B=window.BP,P=B.player,PA=B.PATH,f=()=>new Promise(q=>requestAnimationFrame(q));
     let z=P.z;for(let i=0;i<20000&&PA.far<goal;i++){z-=3;P.x=0;P.z=z;P.hp=P.maxHp;P.state='free';
       for(const e of B.enemies)if(Math.abs(e.z-P.z)<60&&e.kind!=='arm')e.x=300;await f();}},goal);
-  await go(40);const a=await snap();
+  // (land against land: from 31 to 60 it is shore, a quarter of the pieces, and hex 80 measured against it read as a leak. The shore answers to the rule under it.)
+  await go(26);const a=await snap();await go(45);const sh=await snap();
   await go(80);const b=await snap();
   console.log('       hex '+a.far+': '+JSON.stringify(a));
   console.log('       hex '+b.far+': '+JSON.stringify(b));
@@ -295,7 +296,8 @@ async function checkLeak(){
   // heap 45–70 MB, geoCache ~550, textures ~54 over 120 hexes.
   const lim=[['heap',b.heap,140],['geoCache',b.geoCache,1000],['texs',b.texs,110]];
   for(const [k,v,m] of lim)if(v>m)fail('leak',k+' '+v+' over its ceiling of '+m);
-  // Growth from hex 40 to hex 80: a leak doubles, a live stretch wobbles.
+  for(const q of[a,sh,b])if(q.loose>3)fail('leak',q.loose+' pieces of the world at hex '+q.far+' belong to no hex that stands');
+  // Growth from hex 26 to hex 80: a leak doubles, a live stretch wobbles.
   for(const k of ['geoms','geoCache','roads','roadMeshes','breakables','terrain','garg','world']){
     const x=a[k],y=b[k];if(y>x*1.5+40)fail('leak',k+' grew '+x+' -> '+y+' between hex '+a.far+' and '+b.far);}
   // obstacles follow what the hexes ARE (a wood 40, a cathedral 57, a church 25): what may never be is one that outlived its hex, or a hex with a hundred

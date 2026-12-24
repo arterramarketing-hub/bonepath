@@ -626,6 +626,7 @@
       <div class="note" id="rcNote" style="margin-top:4px"></div>
       <div class="stat"><span>the path</span><b id="rcPath">—</b></div>
       <div class="stat"><span>the ravine</span><b id="rcRav">—</b></div>
+      <div class="stat"><span>the shore</span><b id="rcShore">—</b></div>
       <div class="stat"><span>the Warden</span><b id="rcField">—</b></div>
       <div class="stat"><span>the house</span><b id="rcDef">—</b></div>
       <div class="stat"><span>horrors felled, ever</span><b id="rcFelled">0</b></div>
@@ -711,7 +712,7 @@
     <section id="menuCard">
       <div class="ep" id="mcEp"></div>
       <p id="mcText"></p>
-      <div id="mcRoute"><span>route</span><div class="seg"><div class="opt" id="routeOpen" data-r="open">open country</div><div class="opt" id="modeRavine" data-r="ravines">the ravines</div></div></div>
+      <div id="mcRoute"><span>route</span><div class="seg"><div class="opt" id="routeOpen" data-r="open">open country</div><div class="opt" id="modeRavine" data-r="ravines">the ravines</div><div class="opt" id="routeShore" data-r="shore" style="display:none">the shore</div></div></div>
       <div id="mcRec"></div>
       <div id="menuGo">begin</div>
     </section>
@@ -821,7 +822,7 @@ var THREE=(()=>{var Ka=Object.defineProperty;var wp=Object.getOwnPropertyDescrip
    the Ploughman, and his field ....... "THE PLOUGHMAN", Ploughman, PM, TILTH, CHUNKS.tilth, tilthTick, cutPloughman (tools/blender/plough.py)
    the Anchoress, and her church ...... "THE ANCHORESS", Anchoress, AN, ANW, AH, CHUNKS.anchor, anchorTick, cutAnchoress (tools/blender/anchoress.py)
    the Drover, his five and the edge .. "THE DROVER", Drover, Drovee, DroveLink, DV, DR, CHUNKS.drove, droveEdge, lipCatch, droveTick, cutDrover (tools/blender/drover.py)
-   the Ebb, a test hex with a tide ..... "THE EBB", EB, EBB, ebbShape, ebbLevel, ebbHold, ebbTick, CHUNKS.ebb (`?ebb=2` only)
+   the Ebb, the shore past the castle .. "THE EBB", EB, EBB, PATH.sea, SHORE, shoreShape, shoreKind, shoreBegin, seaAt, seaTick, ebbHold, ebbAbove, shoreHost, CHUNKS.strand/flats/groynes/pans/stilts/dunes
    the Shade .......................... "THE SHADE", SHADE, makeShadeRig, shadeCall (Enemy.shade)
    the Bell-Called .................... "THE BELL-CALLED", BoneHand, GiantSkull
    the wand's bubbles ................. "THE BUBBLES", castBubble
@@ -3749,6 +3750,8 @@ const AudioSys=(()=>{
     // THE EBB: a long wave let down on sand, and drawn off it
     surf(k){if(!ac||ac.state!=='running')return;const t=now();
       noise(t,{peak:.17*k,att:.9,dec:2.2,f0:900,f1:260,white:true});noise(t+.7,{peak:.09*k,att:.5,dec:1.7,f0:3400,f1:900,type:'bandpass',Q:.7,white:true});},
+    // a gull or two, a long way off: the same cry falling, three or four times
+    gull(k){if(!ac||ac.state!=='running')return;const t=now(),n=2+((Math.random()*3)|0),f=rr2(1250,1600);for(let i=0;i<n;i++){const u=t+i*rr2(.26,.36);tone(u,{f:f*1.1,f2:f*.62,type:'sawtooth',peak:.012*k,att:.03,dec:.26});tone(u,{f:f*1.12,f2:f*.64,type:'triangle',peak:.020*k,att:.03,dec:.24});}},
     brideWail(){if(!ac)return;const t=now();
       tone(t,{f:520,f2:340,type:'triangle',peak:.06,att:.12,dec:1.2});tone(t+.05,{f:530,f2:330,type:'sine',peak:.04,att:.12,dec:1.2});
       noise(t,{peak:.04,att:.1,dec:1.1,f0:2400,f1:600,type:'bandpass',Q:2,white:true});},
@@ -4480,10 +4483,11 @@ const GUARD={12:'warden',18:'king',24:'shade'};
 const LYCH={AX:16.5,AZ:20.5,HZ:18.9,GX:1.45,GZ:2.8,flat:27,YEW:[[-9.5,9.5],[10,-8.5],[-10.5,-9.5],[9.8,10.5]]};   // the lych-yard (see THE LONG BURIAL): the oval's two half-lengths, how far a sealed yard lets you go, the open grave, the level ground, the yews
 const TILTH={HX:17.4,HZ:22,LET:20.3,flat:28,ST:[[-9,6.6],[5.2,8],[11.2,-1.2],[-3.6,-1.6],[3.4,-8],[-11.4,-7.2]]};   // the tilth (see THE PLOUGHMAN): the strip field's two half-lengths, how far a shut one lets you go, the level ground, the six stones
 const AH={HX:11,HZ:17,LET:15.7,flat:22,PIER:[[-5,6.2],[5,6.2],[-5,-5.4],[5,-5.4]]};   // the anchorhold (see THE ANCHORESS): the church's two half-lengths, how far a shut one lets you go, the level ground, the four piers
-const EB={OUT:36,RISE:9,IN:25,FALL:9,ALL:79,BELL:8,START:26,LOW:-.78,HIGH:.55,WAIST:.98,ABOVE:1.5,CZ:-19,DIPS:[17,-19],DEAD:2,WADE:2.8,ALIVE:5,DEADALL:14,   // the tide (see THE EBB): its clock, how low and how high, how deep he will stand, the creek, the causeway's two dips, how many get up as it comes in, how long a man may stand in it before the next does, how many at once and in all
-  HARDS:[[-12.5,27,5.2,1.15],[13,7,4.8,1.05],[-13,-6,4.6,1.1],[12.5,-33,5.4,1.2]]};                                          // the four hards: x, z, half their width, their height
-const EBB={on:{value:0},a:{value:{x:0,y:1,z:-9,w:-9,set(x,y,z,w){this.x=x;this.y=y;this.z=z;this.w=w;}}},t:{value:0}};
-function guardAt(k){return PATH.only||PATH.codex?null:GUARD[k]||(k>PATH.castleK&&k%PATH.cathEvery===0?['warden','king','shade'][(k/PATH.cathEvery)%3]:null);}
+const EB={OUT:36,RISE:9,IN:25,FALL:9,ALL:79,BELL:8,START:22,LOW:-.78,HIGH:.55,WAIST:.98,ABOVE:1.5,DEAD:2,WADE:2.8,ALIVE:5,CYC:7,DEADALL:8,   // the tide (see THE EBB): its clock, how low and how high, how deep he will stand; how many get up as it comes in, how long a man may stand in it before the next does, how many at once, in a tide, and out of one hex
+  SPAN:30,DROP:3.6,ISLE:.95};                                          // how many hexes of shore, how far under the castle's crag it lies, how high the rock is that a cathedral stands on
+const EBB={on:{value:0},a:{value:{x:-1e7,y:-1e7,z:-9,w:-9,set(x,y,z,w){this.x=x;this.y=y;this.z=z;this.w=w;}}},t:{value:0}};
+function guardAt(k){return PATH.only||PATH.codex?null:!PATH.from&&GUARD[k]||(k>PATH.castleK&&k%PATH.cathEvery===0?['warden','king','shade'][((k+PATH.from)/PATH.cathEvery)%3]:null);}
+const hexNo=()=>(G.hexAt||0)+PATH.from;                                    // (the hex as he counts it: a run that begins past the castle begins at thirty)
 const START=[0,50];
 
 /* ---------------- THE RUN ----------------
@@ -4502,7 +4506,7 @@ const RUN={seed:0,time:'night',weather:'clear',wedges:[],terrain:[],landmarkWedg
    front, its host waiting inside. Ten thousand marrow wins; death ends
    it. Every tile is built in the ORIGIN'S frame (the same chunk code the
    field uses, as the north wedge) and then shifted into place. */
-const PATH={on:false,tiles:[],terrain:[],goal:6000,TILE:30,cathEvery:6,castleK:30,lychK:15,tilthK:21,anchorK:9,droveK:27,castle:null,lych:null,tilth:null,anchor:null,drove:null,ebb:null,ebbK:-1,far:0,M:null,chunks:null,buildCath:null,helpers:null,job:null,spawnQ:[]};
+const PATH={on:false,tiles:[],terrain:[],goal:6000,TILE:30,cathEvery:6,castleK:30,lychK:15,tilthK:21,anchorK:9,droveK:27,castle:null,lych:null,tilth:null,anchor:null,drove:null,sea:null,shoreK:31,from:0,far:0,M:null,chunks:null,buildCath:null,helpers:null,job:null,spawnQ:[]};
 /* THE CASTLE'S MEASURE, in the tile's own frame (x across, zl along it,
    +zl the side you come in by). One table, read by the build, the ground,
    the edge, the camera and the Rider, so none of them can disagree. */
@@ -4565,7 +4569,8 @@ function seedRun(){
   RUN.lamp={night:1,dusk:.9,sunrise:.7,noon:.35}[RUN.time];      // how much a lantern shows, by the hour
   try{const m=new URLSearchParams(location.search).get('mode');if(m==='path')PATH.on=true;
     if(m==='ravine'){PATH.on=true;PATH.only='ravine';PATH.cathEvery=Infinity;PATH.castleK=-1;}
-    {const ck=parseInt(new URLSearchParams(location.search).get('castle'),10);if(ck>=3)PATH.castleK=ck;const lk=parseInt(new URLSearchParams(location.search).get('lych'),10);if(lk>=3){PATH.lychK=lk;PATH.named='lych';}const tk=parseInt(new URLSearchParams(location.search).get('tilth'),10);if(tk>=3){PATH.tilthK=tk;PATH.named='tilth';}const ak=parseInt(new URLSearchParams(location.search).get('anchor'),10);if(ak>=3){PATH.anchorK=ak;PATH.named='anchor';}const dk=parseInt(new URLSearchParams(location.search).get('drove'),10);if(dk>=3){PATH.droveK=dk;PATH.named='drove';}const ek=parseInt(new URLSearchParams(location.search).get('ebb'),10);if(ek>=2&&ek%6)PATH.ebbK=ek;}   // (testing: ?castle=4 raises it sooner)
+    {const ck=parseInt(new URLSearchParams(location.search).get('castle'),10);if(ck>=3)PATH.castleK=ck;const lk=parseInt(new URLSearchParams(location.search).get('lych'),10);if(lk>=3){PATH.lychK=lk;PATH.named='lych';}const tk=parseInt(new URLSearchParams(location.search).get('tilth'),10);if(tk>=3){PATH.tilthK=tk;PATH.named='tilth';}const ak=parseInt(new URLSearchParams(location.search).get('anchor'),10);if(ak>=3){PATH.anchorK=ak;PATH.named='anchor';}const dk=parseInt(new URLSearchParams(location.search).get('drove'),10);if(dk>=3){PATH.droveK=dk;PATH.named='drove';}const sq=new URLSearchParams(location.search),ek=parseInt(sq.get('shore')||sq.get('ebb'),10);
+      if(m==='shore'){PATH.on=true;PATH.from=30;PATH.castleK=0;}PATH.shoreK=ek>=1&&ek%6?ek:PATH.castleK+1;}   // (testing: ?castle=4 raises it sooner)
     if(m==='codex'){PATH.on=true;PATH.codex=true;PATH.cathEvery=Infinity;PATH.castleK=-1;const q=new URLSearchParams(location.search);if(!q.get('time'))RUN.time='noon';if(!q.get('wx'))RUN.weather='clear';RUN.lamp=.35;}}catch(e){}   // THE RAVINE: the path with nothing but its cuts (see ravineStart)
   RUN.village=pick(['Ashmere','Gallowmoor','Hollowfen','Wrenhallow','Carrowdene','Blackwold','Sallow Cross','Marrowgate']);
   // the six wedges: a chunk each, no kind more than twice; the south
@@ -4616,7 +4621,6 @@ function terrainAt(x,z){
       h+=f.h*(x<0?f.aL:f.aR)*sm*lump*ee;
       if(f.stream)h-=streamCarve(f,x,z)*ee;}                                 // the stream's bed (see STREAM)
     else if(f.t==='river'){const u=Math.abs(z-f.zr)/f.w;if(u<1)h-=f.d*sstep(clamp((1-u)/.4,0,1));}   // THE RIVER: a channel straight across the hex (see RIVERS)
-    else if(f.t==='ebb')continue;                                            // (its own ground: see ebbShape)
     else if(f.t==='pond'){const d=Math.hypot(x-f.cx,z-f.cz)/f.r;if(d<1)h-=f.d*sstep(clamp((1-d)/.45,0,1));   // THE POND, and the crag its fall comes over
       h+=f.H*sstep(clamp((f.sd*x-f.cragX)/3,0,1))*sstep(clamp((12-Math.abs(z-f.cz))/5,0,1));}
     else{const px=x-f.cx,pz=z-f.cz,along=px*f.dx+pz*f.dz;let across=px*(-f.dz)+pz*f.dx;
@@ -4704,7 +4708,7 @@ function pathGround(x,z){
     const dl=PATH.drove;if(dl&&!dl.dead){const u=clamp((Math.abs(z-dl.zc)-DR.flat)/7,0,1);lvl=Math.min(lvl,u*u*(3-2*u));}}   // (the castle stands on a levelled crag: under its walls nothing rolls, not even a neighbour's shapes)
   const c=pathCath(z);let inFade=1;
   if(c){const pd=Math.max(0,rectSD(x,z-c.czc,PW,PL));inFade=Math.min(1,pd/6);}
-  const eb=ebbTile(z);if(eb){const w=ebbW(eb,z);return lerp(inFade*lvl*(sw+terrainAt(x,z)),ebbShape(x,z-eb.zc),w)+4*w*(1-w)*clamp((21-Math.abs(x))/6,0,1)+pathBase(z);}   // (a bank at either end keeps the sea in its own hex)
+  const wS=shoreW(z);if(wS>0){const h=PATH.sea.S+shoreShape(x,z);return wS>=1?h:lerp(inFade*lvl*(sw+terrainAt(x,z))+pathBase(z),h,wS);}   // (the shore is its own ground: see THE EBB)
   return inFade*lvl*(sw+terrainAt(x,z))+pathBase(z);
 }
 /* THE HEIGHT CARRIED FORWARD. Every tile has a base height at each end
@@ -4937,7 +4941,7 @@ function constrain(p,arenaOnly,offEdge){
     const t=pathTileAt(p.z),lim=offEdge?33:t?pathEdge(t,p.z-t.zc)-.9:20;   // the shorn sides: held a stride short of the drop, as the field's rim holds — all but the pilgrim, who can walk off it
     p.x=clamp(p.x,-lim,lim);if(p.z>57)p.z=57;             // ...and its beginning
     if(PATH.backZ!=null){const bz=PATH.backZ-(offEdge?-8:1.9);if(p.z>bz)p.z=bz;}   // ...and the drop where the path behind has gone (see teardownTile)
-    riverHold(p,offEdge);if(PATH.ebb)ebbHold(p);
+    riverHold(p,offEdge);if(PATH.sea)ebbHold(p);
     const cz=cathZ(p.z);if(cz>1e8)return;
     p.z-=cz;constrainCath(p);p.z+=cz;return;              // the cathedral's rim and walls, in that cathedral's own frame
   }
@@ -5912,11 +5916,11 @@ function sowField(){
     ok:(x,z)=>{for(let e=0;e<6;e++){const a=Math.PI/6+e*Math.PI/3;if(x*Math.cos(a)+z*Math.sin(a)>HEX_AP-1.2)return false;}return rectSD(x,z,PW,PL)>.5&&!inStairsL(x,z);}}))world.add(m);
 }
 function sowTile(t){
-  if(t.kind==='castle'||t.kind==='narrows'||t.kind==='drove'||t.kind==='ebb'||t.kind==='lych'||(PATH.codex&&t.k<1))return;
+  if(t.kind==='castle'||t.kind==='narrows'||t.kind==='drove'||(t.sh&&t.kind!=='dunes')||t.kind==='lych'||(PATH.codex&&t.k<1))return;
   const f=t.rav&&t.rav.f,E=pathEdge(t,0);
   for(const m of sowPlants({x0:-E,x1:E,z0:t.z1+.3,z1:t.z0-.3,obs:t.obs,thick:t.rav?.85:1,
-    ok:(x,z)=>Math.abs(x)<pathEdge(t,z-t.zc)-1.1&&!(PATH.decks.length&&deckAt(x,z)!==null)&&(t.kind!=='anchor'||Math.abs(x)>AH.HX+1.2||Math.abs(z-t.zc)>AH.HZ+1.6)&&(t.kind!=='tilth'||Math.abs(z-t.zc)>TILTH.HZ+1||Math.max(Math.abs(x)-TILTH.HX,Math.abs(z-t.zc)-TILTH.HZ)>-2.6&&Math.max(Math.abs(x)-TILTH.HX,Math.abs(z-t.zc)-TILTH.HZ)<-.9)&&(!t.cath||(rectSD(x,z-t.zc,PW,PL)>.5&&!inStairsL(x,z-t.zc))),
-    water:(x,z)=>{if(f&&f.stream){if(streamNear(f,x,z,.25))return 2;if(streamNear(f,x,z,1.3))return 1;}const w=pathWaterAt(x,z);return w===null?0:2;}}))world.add(m);
+    ok:(x,z)=>Math.abs(x)<pathEdge(t,z-t.zc)-1.1&&(shoreW(z)<.3||pathHeightAt(x,z)-PATH.sea.S>(t.cath?.8:1.35))&&!(PATH.decks.length&&deckAt(x,z)!==null)&&(t.kind!=='anchor'||Math.abs(x)>AH.HX+1.2||Math.abs(z-t.zc)>AH.HZ+1.6)&&(t.kind!=='tilth'||Math.abs(z-t.zc)>TILTH.HZ+1||Math.max(Math.abs(x)-TILTH.HX,Math.abs(z-t.zc)-TILTH.HZ)>-2.6&&Math.max(Math.abs(x)-TILTH.HX,Math.abs(z-t.zc)-TILTH.HZ)<-.9)&&(!t.cath||(rectSD(x,z-t.zc,PW,PL)>.5&&!inStairsL(x,z-t.zc))),
+    water:(x,z)=>{if(f&&f.stream){if(streamNear(f,x,z,.25))return 2;if(streamNear(f,x,z,1.3))return 1;}const w=pathWaterAt(x,z);return w===null||shoreW(z)>.3?0:2;}}))world.add(m);
 }
 function wornTick(dt){
   const a=PLANT.BY[RUN.weather]||PLANT.BY.clear,U=PLANT.u,k=PLANT.set?1-Math.exp(-dt*.7):1;PLANT.set=true;
@@ -7192,25 +7196,85 @@ function buildWorld(){
       bakeStatic(G);
       for(const e of[1,-1])for(const sd of[1,-1]){const x=sd*rr(8,12),z=zc+e*(t.len/2-3.2);if(clearSpot(x,z,1.2))tree(x,z,true);}
     },
-    /* THE EBB (see its section): poles along the causeway to say where it is when it is under, the bell on it, what is left of a boat, and two lines
-       of old posts going down into the water. The sea is one mesh that is moved up and down: it is built here and never folded. */
-    ebb(w){
-      const t=w.t,E=t.eb,zc=t.zc-BUILD.offZ,G=new THREE.Group(),gy=(x,zl)=>heightAt(x,zc+zl);world.add(G);const add=m=>{G.add(m);return m;},L=t.len/2;
-      const pole=(x,zl,h,r,i)=>{const o=add(cyl(r*.7,r,h,5,M.bark,x,gy(x,zl)+h/2-.35,zc+zl));o.rotation.set((posHash(i,x,3)-.5)*.22,0,(posHash(x,i,4)-.5)*.22);return o;};
-      for(let i=0;i<13;i++)for(const sd of[1,-1]){const zl=L-12-i*7.4,x=sd*(2.75+posHash(i,sd,2)*.35);if(posHash(i,sd,t.k)<.14)continue;pole(x,zl,2.5+posHash(i,sd,5)*.7,.055,i);}                     // the withies
-      // the bell: two timbers and a bar, and the sea's height burned into them
-      {const x=3.9,zl=1.5,y=gy(x,zl);for(const s of[1,-1])add(box(.20,3.7,.20,M.bark,x+s*.62,y+1.6,zc+zl));add(box(1.75,.18,.24,M.bark,x,y+3.35,zc+zl));for(const s of[1,-1])add(box(.215,.10,.215,M.bone,x+s*.62,EB.HIGH+(t.b0||0)+.05,zc+zl));addObstacle(x,zc+zl,.75,true,y+3.2);
-        const b=new THREE.Group();b.position.set(x,y+3.22,zc+zl);world.add(b);const g=new THREE.LatheGeometry([[.05,0],[.13,-.03],[.20,-.14],[.23,-.38],[.30,-.58],[.36,-.66]].map(p=>new THREE.Vector2(p[0],p[1])),9),bm=lam({color:new THREE.Color(0x6e6238).convertSRGBToLinear(),side:THREE.DoubleSide});t.disp.push(bm);b.add(new THREE.Mesh(g,bm));b.add(cyl(.035,.05,.62,5,M.iron,0,-.42,0));E.bell=b;}
-      // the boat: its ribs, on the second hard
-      {const[hx,hz]=EB.HARDS[1],ry=.5,c=Math.cos(ry),s=Math.sin(ry);for(let i=-4;i<=4;i++){const wd=1.55*Math.sqrt(1-(i/5.2)**2),H=.75+1.3*Math.abs(i/4)**1.6*.5,lz=i*.92;for(const sd of[1,-1]){if(posHash(i,sd,9)<.18)continue;const X=(u,v)=>[hx+u*c+v*s,hz-u*s+v*c];
-            let p=null;for(const[u,h]of[[.1,.05],[.55,.16],[.88,.55],[1,.95]]){const q=X(sd*wd*u,lz),y=gy(hx,hz)+h*H*1.25;if(p){const dx=q[0]-p[0],dz=q[1]-p[2],dy=y-p[1],l=Math.hypot(dx,dy,dz),m=box(.13,l+.05,.17,M.bark,(p[0]+q[0])/2,(p[1]+y)/2,zc+(p[2]+q[1])/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/l,dy/l,dz/l));add(m);}p=[q[0],y,q[1]];}}}
-        const k=box(.24,.26,8.6,M.bark,hx,gy(hx,hz)+.10,zc+hz);k.rotation.y=ry;add(k);for(const v of[-2.6,0,2.6])addObstacle(hx+v*s,zc+hz+v*c,1.15,true,gy(hx,hz)+1.0);}
-      // groynes: posts going down into it
-      for(const[sd,zl]of[[1,22],[-1,-28]])for(let i=0;i<10;i++){const x=sd*(7.5+i*1.55),h=1.9-.05*i;pole(x,zl+i*.25*sd,h+.5,.13,i+20);if(i%2===0)addObstacle(x,zc+zl+i*.25*sd,.26,true,gy(x,zl)+h);}
-      bakeStatic(G);
-      for(const[x,zl]of[[-3.3,1.5],[EB.HARDS[0][0]+1,EB.HARDS[0][1]],[EB.HARDS[3][0]-1,EB.HARDS[3][1]]])makeLantern(x,zc+zl);
-      {const P=[],I=[],rect=(x0,x1,z0,z1)=>{const o=P.length/3;P.push(x0,0,z0,x1,0,z0,x0,0,z1,x1,0,z1);I.push(o,o+2,o+1,o+1,o+2,o+3);};const N=6;for(let i=0;i<N;i++)rect(-150,150,zc-L+6.5+i*(t.len-13)/N,zc-L+6.5+(i+1)*(t.len-13)/N);for(const sd of[1,-1])for(const e of[1,-1]){const a=sd*21,b=sd*150,z0=zc+e*(L-6.5),z1=zc+e*(L+90);rect(Math.min(a,b),Math.max(a,b),Math.min(z0,z1),Math.max(z0,z1));}
-        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();const m=new THREE.Mesh(g,ebbSea());m.position.y=E.y0+EB.LOW;m.renderOrder=1;m.frustumCulled=false;const bed=new THREE.Mesh(g,ebbBed());bed.position.y=-3;bed.frustumCulled=false;m.add(bed);world.add(m);E.sea=m;}
+    /* THE SHORE (see THE EBB): five kinds of it. What they share is `strand`: poles along the causeway to say where it is when it is under, a lantern,
+       the wrack the marrow lies in, and on some of them a bell. The sea is not built here: there is one, and it goes where he goes. */
+    strand(w,G){
+      const t=w.t,q=t.sh,zc=t.zc-BUILD.offZ,gy=(x,zl)=>heightAt(x,zc+zl),L=t.len/2,h=q.h,add=m=>{G.add(m);return m;},S=PATH.sea.S;
+      const o={t,q,zc,gy,L,h,add,S,G,pole:(x,zl,H,r,i)=>{const m=add(cyl(r*.7,r,H,5,M.bark,x,gy(x,zl)+H/2-.35,zc+zl));m.rotation.set((posHash(i,x,3)-.5)*.22,0,(posHash(x,i,4)-.5)*.22);return m;},
+        beam:(a,b,r1,r2)=>{const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],l=Math.hypot(dx,dy,dz)||1,m=box(r1,l+.05,r2||r1,M.bark,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2);m.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/l,dy/l,dz/l));add(m);return m;}};
+      for(let i=0;i<8;i++)for(const sd of[1,-1]){const zl=L-4-i*7.4,x=sd*(2.8+h(i+sd*20+60)*.35);if(h(i*2+sd+90)<.22||Math.abs(zl)>L-3)continue;o.pole(x,zl,2.3+h(i+sd+120)*.8,.055,i);}
+      const first=(t.k+PATH.from)%6===1||t.k===PATH.shoreK;
+      if(first||h(130)<.34){const x=3.9,zl=t.k===PATH.shoreK?-14:(h(131)-.5)*8,y=gy(x,zl);for(const s of[1,-1])add(box(.20,3.7,.20,M.bark,x+s*.62,y+1.6,zc+zl));add(box(1.75,.18,.24,M.bark,x,y+3.35,zc+zl));for(const s of[1,-1])add(box(.215,.10,.215,M.bone,x+s*.62,S+EB.HIGH+.05,zc+zl));addObstacle(x,zc+zl,.75,true,y+3.2);
+        const b=new THREE.Group();b.position.set(x,y+3.22,zc+zl);world.add(b);const g=new THREE.LatheGeometry([[.05,0],[.13,-.03],[.20,-.14],[.23,-.38],[.30,-.58],[.36,-.66]].map(p=>new THREE.Vector2(p[0],p[1])),9),bm=lam({color:new THREE.Color(0x6e6238).convertSRGBToLinear(),side:THREE.DoubleSide});t.disp.push(bm);b.add(new THREE.Mesh(g,bm));b.add(cyl(.035,.05,.62,5,M.iron,0,-.42,0));PATH.sea.bells.push({o:b,t});}
+      return o;
+    },
+    // ...and what is done last, when the hex's own things are standing: the wrack goes where nothing else is
+    strandEnd(w,o){
+      const{t,q,zc,gy,h,add}=o,wm=o.weed||(o.weed=lam({color:new THREE.Color(0x2b2f1c).convertSRGBToLinear()}));t.disp.push(wm);
+      for(let i=0,n=0;i<60&&n<3;i++){const sd=(n+(h(140)<.5?0:1))%2?1:-1,x=sd*(7.5+h(141+i)*8),zl=(h(201+i)-.5)*46,H=gy(x,zl)-o.S;if(H>.12||H<-.5||q.wrack.some(p=>Math.hypot(p[0]-x,p[1]-t.zc-zl)<9)||obstacles.some(b=>b.tile===t.k&&!b.seg&&Math.hypot(b.x-x,b.z-zc-zl)<b.r+1.1))continue;n++;q.wrack.push([x,t.zc+zl]);
+        for(let k=0;k<4;k++){const a=k/4*TAU+x,m=new THREE.Mesh(wpPick('boulder',x+k,zl,3),wm),X=x+Math.cos(a)*.45,Z=zl+Math.sin(a)*.45;m.position.set(X,gy(X,Z)+.02,zc+Z);m.scale.set(.55+h(k+i)*.3,.16,.5);m.rotation.y=a*2;add(m);}}
+      bakeStatic(o.G);const lz=(h(150)-.5)*40,ls=h(151)<.5?1:-1;makeLantern(ls*3.35,zc+(Math.abs(lz-q.dips[0])<5?lz+9:lz));
+    },
+    // a boat: seven frames of it, planked; on its keel, or (`up`) turned over
+    boat(o,x,zl,ry,s,up){const P=[],I=[],n=7,g=new THREE.BufferGeometry();for(let i=0;i<n;i++){const u=i/(n-1)*2-1,wd=.95*Math.pow(1-Math.abs(u)**2.4,.7)+.03,k=.14*u*u;for(const[a,b]of[[-1,.62],[-.72,.16],[0,0],[.72,.16],[1,.62]])P.push(wd*a,b+k*(b>.5?2:1),u*2.35);}
+      for(let i=0;i<n-1;i++)for(let j=0;j<4;j++){const a=i*5+j;I.push(a,a+5,a+1,a+1,a+5,a+6);}g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);const f=g.toNonIndexed();f.computeVertexNormals();{const u=[],p=f.attributes.position;for(let i=0;i<p.count;i++)u.push(p.getX(i)*.6,p.getZ(i)*.5);f.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));}
+      const bm=o.hull||(o.hull=lam({map:M.bark.map,side:THREE.DoubleSide,color:new THREE.Color(0xb9ad98).convertSRGBToLinear()}));if(!o.t.disp.includes(bm))o.t.disp.push(bm);const m=new THREE.Mesh(f,bm),y=o.gy(x,zl);m.scale.setScalar(s);m.rotation.set(up?Math.PI:0,ry,up?.06:.16,'YXZ');m.position.set(x,y+(up?.70*s:-.05),o.zc+zl);o.add(m);addObstacle(x,o.zc+zl,1.15*s,true,y+.75*s);return m;},
+    flats(w){
+      const G=new THREE.Group();world.add(G);const o=this.strand(w,G),{q,zc,gy,h}=o;
+      // the ribs of something bigger, on the second hard, and a boat nobody has come back for
+      {const[hx,hz]=q.hards[1],ry=h(40)*TAU,c=Math.cos(ry),s=Math.sin(ry),X=(u,v)=>[hx+u*c+v*s,hz-u*s+v*c];for(let i=-4;i<=4;i++){const wd=1.55*Math.sqrt(1-(i/5.2)**2),H=.75+.65*Math.abs(i/4)**1.6,lz=i*.92;for(const sd of[1,-1]){if(h(50+i*2+sd)<.18)continue;let p=null;for(const[u,v]of[[.1,.05],[.55,.16],[.88,.55],[1,.95]]){const k=X(sd*wd*u,lz),n=[k[0],gy(hx,hz)+v*H*1.25,zc+k[1]];if(p)o.beam(p,n,.13,.17);p=n;}}}
+        const k=box(.24,.26,8.6,M.bark,hx,gy(hx,hz)+.10,zc+hz);k.rotation.y=ry;o.add(k);for(const v of[-2.6,0,2.6])addObstacle(hx+v*s,zc+hz+v*c,1.15,true,gy(hx,hz)+1.0);}
+      this.boat(o,q.hards[0][0]+.5,q.hards[0][1]-1,h(41)*TAU,1,h(42)<.5);
+      this.strandEnd(w,o);
+    },
+    groynes(w){
+      const G=new THREE.Group();world.add(G);const o=this.strand(w,G),{zc,gy,h}=o;
+      /* (Stumps, and what is left of the planking, ankle deep: it is stepped over. It stood chest high at first, in runs of fourteen metres, and a man and a
+         hollow stood either side of it and beat on the wood: nothing of the host knows how to go round.) */
+      for(const sd of[1,-1])for(let g=0;g<5;g++){const zl=-27+g*12+(sd<0?-6:0);if(Math.abs(zl)>25.5)continue;
+        for(let i=0;i<8;i++){const x=5.3+i*1.72,a=h(300+g*11+i+(sd<0?70:0)),H=1.0+a*1.5;o.pole(sd*x,zl,H+.45,.15,i+g*9);addObstacle(sd*x,zc+zl,.20,true,gy(sd*x,zl)+H);if(i===7||a<.18)continue;
+          const y=Math.min(gy(sd*x,zl+.8),gy(sd*(x+1.7),zl+.8));o.add(box(1.8,.30,.09,M.bark,sd*(x+.86),y+.02,zc+zl+.12));if(a>.72){const b=box(1.8,.26,.08,M.bark,sd*(x+.86),y+.34,zc+zl+.12);b.rotation.z=(a-.86)*.5;o.add(b);}}}
+      this.boat(o,o.q.hards[0][0],o.q.hards[0][1],h(43)*TAU,1.05,true);
+      this.strandEnd(w,o);
+    },
+    pans(w){
+      const G=new THREE.Group();world.add(G);const o=this.strand(w,G),{t,q,zc,gy,h}=o,sm=lam({color:new THREE.Color(0xd9d8cf).convertSRGBToLinear()});t.disp.push(sm);
+      // the heaps, raked up at the corners of the pans
+      for(let i=0,n=0;i<24&&n<8;i++){const sd=h(400+i)<.5?1:-1,x=sd*(PAN.X[(h(430+i)*2)|0]+3),zl=PAN.Z[(h(460+i)*6)|0]+PAN.Z[1]/2-PAN.Z[0]/2,r=.75+h(490+i)*.55;if(obstacles.some(b=>b.tile===t.k&&!b.seg&&Math.hypot(b.x-x,b.z-zc-zl)<b.r+r+1)||Math.hypot(x-q.stack[0],zl-q.stack[1])<6)continue;n++;
+        const m=new THREE.Mesh(new THREE.ConeGeometry(r*1.35,r*1.25,7,1),sm);m.position.set(x,gy(x,zl)+r*.55,zc+zl);m.rotation.y=i;o.add(m);addObstacle(x,zc+zl,r*1.05,true,gy(x,zl)+r);if(n%2)o.pole(x+r*1.3,zl+.3,1.9,.035,i);}
+      // the sluices, and the boiling-house: two walls of it and the stack
+      for(let i=0;i<5;i++){const sd=i%2?1:-1,x=sd*PAN.X[0],zl=PAN.Z[i+1]-3.9,y=gy(x,zl);for(const s of[1,-1])o.add(box(.16,1.5,.16,M.bark,x,y+.4,zc+zl+s*.5));o.add(box(.12,.16,1.3,M.bark,x,y+1.1,zc+zl));o.add(box(.08,.75,.85,M.bark,x,y+.15,zc+zl));}
+      {const[hx,hz]=q.stack,y=gy(hx,hz),sd=Math.sign(hx);const st=cyl(.62,1.05,6.2,8,M.wall,hx+sd*1.4,y+2.9,zc+hz);o.add(st);addObstacle(hx+sd*1.4,zc+hz,1.0,false,y+6);o.add(cyl(.74,.70,.35,8,M.wall,hx+sd*1.4,y+6.0,zc+hz));
+        o.add(box(4.6,2.0,.5,M.wall,hx-sd*.4,y+.85,zc+hz-2.3));addWall(hx-sd*.4-2.3,zc+hz-2.3,hx-sd*.4+2.3,zc+hz-2.3,.3,false,y+1.8);o.add(box(.5,1.3,3.2,M.wall,hx-sd*2.6,y+.5,zc+hz-.8));addWall(hx-sd*2.6,zc+hz-2.4,hx-sd*2.6,zc+hz+.8,.3,true,y+1.1);
+        o.add(box(2.3,.14,1.5,M.iron,hx-sd*.7,y+.62,zc+hz+.2));for(const a of[1,-1])o.add(box(.3,.6,1.4,M.wall,hx-sd*.7+a*.9,y+.25,zc+hz+.2));addObstacle(hx-sd*.7,zc+hz+.2,.95,true,y+.7);}
+      this.strandEnd(w,o);
+    },
+    stilts(w){
+      const G=new THREE.Group();world.add(G);const o=this.strand(w,G),{t,q,zc,gy,h,S,add}=o,glass=new THREE.MeshBasicMaterial({color:0xd8963c});t.disp.push(glass);
+      const F=S+2.45,place=[];for(let i=0;i<30&&place.length<6;i++){const sd=place.length%2?1:-1,x=sd*(8.2+h(500+i)*5.6),zl=(h(540+i)-.5)*46;if(place.some(p=>Math.hypot(p[0]-x,p[1]-zl)<7.4)||q.hards.some(p=>Math.hypot(p[0]-x,p[1]-zl)<5.5))continue;place.push([x,zl]);}
+      place.forEach(([x,zl],i)=>{
+        const wd=3.5+h(580+i)*.9,dp=3.1+h(590+i)*.7,ry=(h(600+i)-.5)*.5+(x>0?-Math.PI/2:Math.PI/2),lean=(h(610+i)-.5)*.10,g=new THREE.Group();g.position.set(x,0,zc+zl);g.rotation.set(0,ry,0);G.add(g);const A=m=>{g.add(m);return m;},c=Math.cos(ry),s=Math.sin(ry),gone=h(620+i)<.28;
+        for(const a of[1,0,-1])for(const b of[1,-1]){const px=a*wd*.46,pz=b*dp*.44,X=x+px*c+pz*s,Z=zl-px*s+pz*c,y0=gy(X,Z);A(cyl(.10,.13,F-y0+.5,5,M.bark,px,(F+y0)/2-.25,pz));addObstacle(X,zc+Z,.17,false,F);}
+        A(box(wd+.5,.16,dp+1.5,M.bark,0,F+.05,.55));for(const b of[1,-1])A(box(wd+.7,.14,.14,M.bark,0,F-.10,b*dp*.44));
+        if(!gone){const H=1.95;A(box(wd,H,.12,M.bark,0,F+H/2,-dp/2));for(const a of[1,-1])A(box(.12,H,dp,M.bark,a*wd/2,F+H/2,0));for(const a of[1,-1])A(box(wd/2-.45,H,.12,M.bark,a*(wd/4+.22),F+H/2,dp/2));A(box(.95,.35,.12,M.bark,0,F+H-.17,dp/2));
+          for(const a of[1,-1]){const r=A(box(wd/2+.62,.11,dp+.7,M.bark,a*(wd/4+.02),F+H+.52,0));r.rotation.z=-a*.52;}for(const b of[1,-1])A(box(wd*.55,.62,.10,M.bark,0,F+H+.22,b*dp/2));
+          if(h(630+i)<.4){const l=new THREE.Mesh(new THREE.BoxGeometry(.42,.42,.05),glass);l.position.set(wd/2*.52,F+1.15,dp/2+.05);A(l);addWisp(x+wd*.26*c+(dp/2+.3)*s,F+1.15,zc+zl-wd*.26*s+(dp/2+.3)*c,0xf0a648,.8);}}
+        else{for(const a of[1,-1])A(box(.12,1.1+h(640+i)*.8,dp*.7,M.bark,a*wd/2,F+.6,-dp*.1));const r=A(box(wd*.8,.11,dp*.8,M.bark,wd*.1,F+.35,.2));r.rotation.z=.32;}
+        for(const a of[-.25,.25])A(box(.07,F-gy(x,zl)+.3,.07,M.bark,wd*.28+a,(F+gy(x,zl))/2,dp/2+1.35)).rotation.x=-.12;for(let k=0;k<5;k++)A(box(.56,.06,.06,M.bark,wd*.28,gy(x,zl)+.35+k*.48,dp/2+1.40-k*.06));
+        g.rotation.z=gone?.05:lean*.5;});
+      // racks for the nets, and what is left on them; the boats
+      for(let i=0;i<3;i++){const[hx,hz]=q.hards[i%2],a=h(650+i)*TAU,x=hx+Math.cos(a)*3.4,zl=hz+Math.sin(a)*3,y=gy(x,zl);for(const s of[1,-1])o.pole(x+s*1.3,zl,2.3,.06,i*3+s);o.beam([x-1.4,y+1.75,zc+zl],[x+1.4,y+1.8,zc+zl],.06);for(let k=0;k<9;k++){const u=-1.2+k*.3,l=.5+h(660+i*9+k)*.8;add(box(.03,l,.03,M.bone,x+u,y+1.75-l/2,zc+zl));}}
+      this.boat(o,q.hards[0][0],q.hards[0][1],h(44)*TAU,1,true);this.boat(o,q.hards[1][0],q.hards[1][1],h(45)*TAU,1.1,false);
+      this.strandEnd(w,o);
+    },
+    dunes(w){
+      const G=new THREE.Group();world.add(G);const o=this.strand(w,G),{t,zc,gy,h,add}=o;
+      // sand fences, half under; a cart to the axles; old bones of something that was stranded
+      for(let f=0;f<4;f++){const sd=f%2?1:-1,x0=sd*(6.5+h(700+f)*3),z0=-22+f*13+h(710+f)*4;let p=null;for(let i=0;i<8;i++){const x=x0+sd*i*.95,zl=z0+Math.sin(i*.7+f)*.6,H=.5+h(720+f*8+i)*.75;if(Math.abs(x)>16)break;o.pole(x,zl,H+.5,.045,i+f*5);const n=[x,gy(x,zl)+H*.6,zc+zl];if(p&&h(760+f*8+i)>.25)o.beam(p,n,.035);p=n;}}
+      {let bx=0,bz=0,bh=-9;for(let i=0;i<20;i++){const x=(h(800+i)<.5?1:-1)*(8+h(820+i)*6),zl=(h(840+i)-.5)*36,H=gy(x,zl)-o.S;if(H>.5&&H<1.4&&H>bh){bh=H;bx=x;bz=zl;}}
+        if(bh>0){const y=gy(bx,bz),a=h(860)*TAU,c=Math.cos(a),s=Math.sin(a);for(let i=0;i<7;i++){const v=(i-3)*.75,X=bx+v*s,Z=bz+v*c,R=1.15-Math.abs(i-3)*.17;for(const sd of[1,-1]){let p=null;for(const[u,k]of[[.15,0],[.75,.45],[.95,1.05],[.62,1.6]]){const n=[X+sd*R*u*c,y+k*R-.15,zc+Z-sd*R*u*s],m=null;if(p){const dx=n[0]-p[0],dy=n[1]-p[1],dz=n[2]-p[2],l=Math.hypot(dx,dy,dz),b=box(.13,l+.05,.09,M.bone,(p[0]+n[0])/2,(p[1]+n[1])/2,(p[2]+n[2])/2);b.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(dx/l,dy/l,dz/l));add(b);}p=n;}}}
+          for(const v of[-1.6,0,1.6])addObstacle(bx+v*s,zc+bz+v*c,.8,true,y+1.4);}}
+      this.strandEnd(w,o);
     },
     /* THE ANCHORHOLD (see THE ANCHORESS): a small church with no roof: walls down to their windows, a door in the south, and in the north a hole
        the size of a cell, which has a cell in it. Four round piers, a group each, that take two stones and go over. Beside the fold: what
@@ -7779,8 +7843,8 @@ function pathEdge(t,zl){
      every join and at both ends of every run, and from the trench you saw
      the sky through it. The neighbour's ground is rebuilt when a run begins
      after it (see regroundTile), so the two always agree. */
-  if(t.rav)return 26;
-  const nb=PATH.tiles[zl>0?t.k-1:t.k+1];
+  if(t.rav||inShore(t.k))return 26;
+  const nb=PATH.tiles[zl>0?t.k-1:t.k+1];if(t.k>=0&&inShore(zl>0?t.k-1:t.k+1)&&t.kind!=='castle')return 26;
   if(t.kind==='castle'){const e0=nb&&nb.rav&&!nb.dead?26:21;return e0+(CASTLE.edge-e0)*sstep(clamp((t.len/2-Math.abs(zl))/14,0,1));}   // (the crag widens under the walls: see THE CASTLE)
   if(t.k>=0&&nb&&nb.rav&&!nb.dead)return 26;
   return 21+5*(1-Math.min(1,Math.abs(zl)/(t.len/2)));
@@ -7808,12 +7872,12 @@ function tileGround(t){
   const geo=new THREE.PlaneGeometry(W,L,sx,sz);geo.rotateX(-Math.PI/2);
   const pos=geo.attributes.position;
   const tr=new Float32Array(pos.count);
-  for(let i=0;i<pos.count;i++){pos.setY(i,pathVertY(t,pos.getX(i),pos.getZ(i)));tr[i]=PATH.on&&t.k>=0?trailAt(t,pos.getZ(i)+t.zc):0;}
+  for(let i=0;i<pos.count;i++){pos.setY(i,pathVertY(t,pos.getX(i),pos.getZ(i)));tr[i]=PATH.on&&t.k>=0?(shoreW(pos.getZ(i)+t.zc)>.5?shoreSkin(t,pos.getX(i),pos.getZ(i)):trailAt(t,pos.getZ(i)+t.zc)):0;}
   geo.setAttribute('aTrail',new THREE.BufferAttribute(tr,1));   // (see THE TRAIL IS IN THE GROUND)
   geo.computeVertexNormals();
   const m=new THREE.Mesh(geo,groundMat);m.position.z=t.zc;world.add(m);t.ground=m;
 }
-function tileBudget(k){return k%PATH.cathEvery===0?Math.min(420,220+16*k):Math.min(300,110+9*k);}
+function tileBudget(k){k+=PATH.from;return k%PATH.cathEvery===0?Math.min(420,220+16*k):Math.min(300,110+9*k);}
 /* A TILE IS BUILT OVER FRAMES, not in one: the hitch the pilgrim felt at
    every new hex was all of it — the chunk's ruin or wood, the ground, the
    road, the lanterns and a dozen horrors' rigs — landing in a single
@@ -7828,7 +7892,7 @@ function startTile(k){
   const len=cath?2*(PL+STAIR_L)+8:special?SPECIAL[special].len:PATH.TILE;
   const z0=prev.z1,z1=z0-len,zc=(z0+z1)/2;
   const t={k,cath,special,z0,z1,zc,czc:zc,len,b0:prev.b1||0,b1:prev.b1||0,kind:cath?'cathedral':special,disp:[],objsW:[],objsS:[],hazes:[],obs:[],brk:[],lamps:[],wisps:[],foes:[],terrain:[],ground:null,dead:false,step:0,guard:cath?guardAt(k):special==='lych'?'burial':special==='tilth'?'plough':special==='anchor'?'anchoress':special==='drove'?'drover':null};
-  PATH.tiles[k]=t;PATH.far=k;
+  PATH.tiles[k]=t;PATH.far=k;if(inShore(k))shoreBegin(t,prev);
   if(k>=10&&!cath&&!PATH.codex&&posHash(k,RUN.seed%991,73)<.045)PATH.spawnQ.push({kind:'hollow',x:0,z:zc,o:{shade:true,plain:true},roam:false,tile:k});   // THE SHADE (see its section): its own hash, no draw moves
   tileSeed(k,0);
   if(!cath){
@@ -7856,7 +7920,7 @@ function startTile(k){
       /* an ordinary hex climbs or falls a little (see pathBase), on a hashed
          stream of its own so no other roll moves; pulled back toward level
          the further the land has wandered from it. The codex stays level. */
-      if(!PATH.codex){srand(hash32(RUN.seed^hash32(Math.imul(k+1,0x27d4eb2d)^0x1b87)));t.b1=t.b0+rr(-2.6,2.6)-clamp(t.b0/12,-1,1)*1.3;}}
+      if(!PATH.codex){srand(hash32(RUN.seed^hash32(Math.imul(k+1,0x27d4eb2d)^0x1b87)));t.b1=t.b0+rr(-2.6,2.6)-clamp(t.b0/12,-1,1)*1.3+(inShore(k-1)?3:0);}}   // (and up off the shore: see THE EBB)
     }
   }
   PATH.job=t;return t;
@@ -7969,10 +8033,9 @@ function streamAt(x,z){
    over the crag into it; it is shallow, and wading. Each feature carries
    its own `level`, computed when the hex is begun. */
 function deckAt(x,z){for(const d of PATH.decks){if(Math.abs(x)<d.hw&&z<=d.za&&z>=d.zb){const u=(d.za-z)/(d.za-d.zb);return d.ya+(d.yb-d.ya)*u+d.arch*Math.sin(Math.PI*u)+.12;}}return null;}
-function pathWaterAt(x,z){if(!PATH.terrain)return null;
+function pathWaterAt(x,z){if(PATH.sea){const L=seaAt(z);if(L!==null)return L;}if(!PATH.terrain)return null;
   for(const f of PATH.terrain){if(f.level==null)continue;
     if(f.t==='river'&&Math.abs(z-f.zr)<f.w)return f.level;
-    if(f.t==='ebb'&&Math.abs(z-f.zc)<f.half)return f.level;
     if(f.t==='pond'&&Math.hypot(x-f.cx,z-f.cz)<f.r)return f.level;}
   return null;}
 /* A HORROR HELD AT THE BANK GOES TO THE BRIDGE. The hold alone left every
@@ -8021,7 +8084,6 @@ function specialTerrain(t){   // (world frame; called from startTile, on the til
   if(t.special==='castle'){PATH.castle=t;t.cs={turns:0,open:0,lift:0,rearLift:0,rider:null};}   // (level: see THE CASTLE)
   if(t.special==='lych'){PATH.lych=t;t.ly={gates:[],yews:[],shut:0};}
   if(t.special==='drove'){PATH.drove=t;t.dr={gates:[],par:null,mesh:null,shut:0};}
-  if(t.special==='ebb'){PATH.ebb=t;f={t:'ebb',zc,half:t.len/2-6.5,b:t.b0||0,level:EB.LOW+(t.b0||0)};PATH.terrain.push(f);t.eb={f,on:false,T:0,wet:EB.LOW+.2+(t.b0||0),toll:0,tollT:0,swing:0,washT:0,due:0,dead:0,up:[],sea:null,bell:null,y0:t.b0||0};EBB.on.value=1;EBB.a.value.set(zc,t.len/2,f.level,t.eb.wet);}
   if(t.special==='anchor'){PATH.anchor=t;t.an={south:null,north:null,piers:[],door:0,fall:0,over:false};}
   if(t.special==='tilth'){PATH.tilth=t;t.tl={gates:[],stones:[],shut:0};}
   if(t.special==='stairs'){
@@ -8099,7 +8161,7 @@ function waterMats(){if(RIVER_MAT)return;
    that knocks a horror sideways is a kill. Rolled on a hashed stream of
    their own (the ravine's lesson), never two running, never inside a
    ravine, and never on the ravine-only path. */
-const SPECIAL={fork:{len:54,p:.08},narrows:{len:42,p:.06},river:{len:60,p:.05},pond:{len:48,p:.05},stairs:{len:66,p:.07},barrow:{len:54,p:.06},castle:{len:100,p:0},lych:{len:66,p:0},tilth:{len:68,p:0},anchor:{len:58,p:0},drove:{len:66,p:0},ebb:{len:112,p:0}};
+const SPECIAL={fork:{len:54,p:.08},narrows:{len:42,p:.06},river:{len:60,p:.05},pond:{len:48,p:.05},stairs:{len:66,p:.07},barrow:{len:54,p:.06},castle:{len:100,p:0},lych:{len:66,p:0},tilth:{len:68,p:0},anchor:{len:58,p:0},drove:{len:66,p:0},flats:{len:60,p:0},groynes:{len:60,p:0},pans:{len:60,p:0},stilts:{len:60,p:0},dunes:{len:60,p:0}};
 /* TWO OF THE FOUR. The anchorhold (9), the lych-yard (15), the tilth (21) and the drove (27) each have their hex, and every thirtieth after, but a
    run walks past only two of them: the seed says which of the first pair is there and which of the second, and each thirty hexes it says again.
    Where one is left out the road is whatever it would have been. One named in the address (`?lych=3`) always stands. */
@@ -8114,7 +8176,7 @@ const isDrove=k=>!PATH.only&&!PATH.codex&&k>0&&k%30===PATH.droveK%30&&k>=PATH.dr
    // (the castle is never rolled: it stands at PATH.castleK — see THE CASTLE)
 function specialAt(k,prev){
   if(PATH.codex){const c=CODEX_TILES[k];return typeof c==='string'&&SPECIAL[c]?c:null;}
-  if(k===PATH.castleK&&!PATH.only)return 'castle';if(k===PATH.ebbK&&!PATH.only)return 'ebb';
+  if(k===PATH.castleK&&!PATH.only)return 'castle';if(inShore(k))return shoreKind(k);
   if(isLych(k))return 'lych';if(isTilth(k))return 'tilth';if(isAnchor(k))return 'anchor';if(isDrove(k))return 'drove';
   if(PATH.only||k<3||(prev&&(prev.special||prev.rav)))return null;          // (never beside a ravine: a narrows or a river against its walls opens them onto the sky)
   srand(hash32(RUN.seed^hash32(Math.imul(k+1,0x85ebca6b)^0x5f0b)));let r=rnd();
@@ -8126,7 +8188,7 @@ function ravineStart(k,z0,force){   // (`force` is the codex's: {v,n,via} named 
   if(!force&&(PATH.only?k<1:(k<2||rnd()>=RAV_CHANCE)))return null;
   if(!force&&PATH.tiles[k-1]&&PATH.tiles[k-1].special)return null;          // (nor straight after a special hex: see specialAt)
   let n=force?force.n:PATH.only?3+((rnd()*3)|0):2+((rnd()*4)|0),room=0;
-  for(let j=k;j<k+n&&j%PATH.cathEvery!==0&&j!==PATH.castleK&&!isLych(j)&&!isTilth(j)&&!isAnchor(j)&&!isDrove(j)&&j!==PATH.ebbK;j++)room++;   // (stop short of the next cathedral, of the castle and of the lych-yard)
+  for(let j=k;j<k+n&&j%PATH.cathEvery!==0&&j!==PATH.castleK&&!isLych(j)&&!isTilth(j)&&!isAnchor(j)&&!isDrove(j)&&!inShore(j);j++)room++;   // (stop short of the next cathedral, of the castle and of the lych-yard)
   n=Math.min(n,room);if(n<2)return null;
   let v=force?force.v:['maple','shale','birch'][(rnd()*3)|0];
   if(!force&&PATH.only&&v===PATH.ravLast)v=['maple','shale','birch'].filter(x=>x!==v)[(rnd()*2)|0];   // (the ravine-only path never runs one kind into the same kind)
@@ -8177,11 +8239,11 @@ function stepTile(){
       if(rnd()<.5&&!t.rav){const p=PATH.helpers.inWedge(w,26,48,.4,2.4);if(p&&clearSpot(p[0],p[1],2.4))PATH.helpers.tree(p[0],p[1],true);}}}   // (a ravine has its own wood; a fork and the narrows build their own ground)
     PATH.helpers.dress(w);
     for(const s of plan){const i=roads.indexOf(s);if(i>=0)roads.splice(i,1);}BUILD.plan=false;
-    if(t.kind!=='castle'&&t.kind!=='lych'&&t.kind!=='tilth'&&t.kind!=='anchor'&&t.kind!=='drove'&&t.kind!=='ebb'&&!t.rav)bakeHex(c.W);
+    if(t.kind!=='castle'&&t.kind!=='lych'&&t.kind!=='tilth'&&t.kind!=='anchor'&&t.kind!=='drove'&&!t.sh&&!t.rav)bakeHex(c.W);
     BUILD.offZ=0;tileCommit(t,c,offZ,cath?(t.b0||0):0);
   }else if(t.step===1){
     // the host, sown into the queue (still in the origin's frame)...
-    BUILD.offZ=offZ;{const c=tileCapture();if(!PATH.codex){if(t.kind==='fork')forkHost(w,t,tileBudget(k));else if(t.kind==='castle')castleHost();else if(t.kind==='ebb')ebbHost(t);else if(t.guard)PATH.spawnQ.push({kind:'guard',x:0,z:t.zc-13,tile:k});else pathHost(w,tileBudget(k)*(t.kind==='barrow'?.35:1),cath);}BUILD.offZ=0;tileCommit(t,c,offZ);}
+    BUILD.offZ=offZ;{const c=tileCapture();if(!PATH.codex){if(t.kind==='fork')forkHost(w,t,tileBudget(k));else if(t.kind==='castle')castleHost();else if(t.sh)shoreHost(t,tileBudget(k)*(t.k===PATH.shoreK?1.1:1.4));else if(t.guard)PATH.spawnQ.push({kind:'guard',x:0,z:t.zc-13,tile:k});else pathHost(w,tileBudget(k)*(t.kind==='barrow'?.35:1),cath);}BUILD.offZ=0;tileCommit(t,c,offZ);}
     // ...and in the world's own frame: the ground, the road through, a lantern or two
     const c=tileCapture(),{z0,z1,zc,len}=t;
     tileGround(t);
@@ -8198,7 +8260,7 @@ function stepTile(){
       else layRoad(0,z0,0,z1,1.5);
       if(t.kind==='castle')for(const sd of[1,-1]){makeLantern(sd*2.6,zc+CASTLE.FZ+CASTLE.GD+3.6);makeLantern(sd*3.3,zc+CASTLE.KZ0+3);}   // (at the gate, and at the keep's)
       if(t.kind==='lych'||t.kind==='tilth'||t.kind==='anchor'||t.kind==='drove')for(const sd of[1,-1])for(const ez of[1,-1])makeLantern(sd*3.4,zc+ez*((t.ly?LYCH.AZ:t.tl?TILTH.HZ:t.an?AH.HZ:DR.HZ)+3.4));   // (two outside either gate: the yard's middle is kept clear)
-      const n=t.kind==='stairs'||t.kind==='castle'||t.kind==='lych'||t.kind==='tilth'||t.kind==='anchor'||t.kind==='drove'||t.kind==='ebb'?0:1+(rnd()<.5?1:0);for(let i=0;i<n;i++){const lx=(rnd()<.5?1:-1)*2.3;let lz=z0-rr(5,len-5);if(t.kind==='fork'&&Math.abs(lz-zc)<24)lz=zc+(lz>zc?1:-1)*25.5;if(!streamNear(f,lx,lz,.4)&&pathWaterAt(lx,lz)===null&&!(PATH.decks.length&&deckAt(0,lz)!==null))makeLantern(lx,lz);}   // (never in the water, nor on a bridge) — and a fork's goes on its trunk, since at x 2.3 it stood on a branch
+      const n=t.kind==='stairs'||t.kind==='castle'||t.kind==='lych'||t.kind==='tilth'||t.kind==='anchor'||t.kind==='drove'||t.sh?0:1+(rnd()<.5?1:0);for(let i=0;i<n;i++){const lx=(rnd()<.5?1:-1)*2.3;let lz=z0-rr(5,len-5);if(t.kind==='fork'&&Math.abs(lz-zc)<24)lz=zc+(lz>zc?1:-1)*25.5;if(!streamNear(f,lx,lz,.4)&&pathWaterAt(lx,lz)===null&&!(PATH.decks.length&&deckAt(0,lz)!==null))makeLantern(lx,lz);}   // (never in the water, nor on a bridge) — and a fork's goes on its trunk, since at x 2.3 it stood on a branch
       if(f&&f.stream)buildStream(t,f);
       milepost(t);}
     bakeHex(c.W);
@@ -8291,7 +8353,7 @@ function milepost(t){
   c.fillStyle='#77746a';c.fillRect(0,0,64,64);
   for(let i=0;i<220;i++){const v=(90+Math.random()*50)|0;c.fillStyle=`rgba(${v},${v-4},${v-12},.5)`;c.fillRect((Math.random()*64)|0,(Math.random()*64)|0,2,2);}
   for(let i=0;i<5;i++){c.fillStyle='rgba(70,88,52,.55)';c.beginPath();c.ellipse(Math.random()*64,50+Math.random()*14,4+Math.random()*6,2+Math.random()*3,0,0,TAU);c.fill();}   // moss at the foot
-  const n=String(t.k);c.textAlign='center';c.textBaseline='middle';c.font='bold '+(n.length>2?26:34)+'px Georgia,serif';
+  const n=String(t.k+PATH.from);c.textAlign='center';c.textBaseline='middle';c.font='bold '+(n.length>2?26:34)+'px Georgia,serif';
   c.fillStyle='rgba(220,214,196,.55)';c.fillText(n,33,31);c.fillStyle='#24211d';c.fillText(n,32,30);   // cut in: the lip catches the light, the cut is dark
   const tex=new THREE.CanvasTexture(cv);tex.magFilter=THREE.NearestFilter;tex.minFilter=THREE.NearestFilter;tex.generateMipmaps=false;tex.colorSpace=THREE.SRGBColorSpace;
   const face=lam({map:tex}),stone=PATH.M.grave;const mg=new THREE.BoxGeometry(.46,1.0,.3);{const ix=mg.index.array,f4=ix.slice(24,30);ix.copyWithin(24,30,36);ix.set(f4,30);mg.clearGroups();mg.addGroup(0,30,0);mg.addGroup(30,6,1);}t.disp.push(tex,face);
@@ -8333,7 +8395,7 @@ function teardownTile(t){
   for(const d of t.disp||[])d.dispose();                                          // (a milepost's carved face)
   if(t.decks)PATH.decks=PATH.decks.filter(d=>!t.decks.includes(d));
   if(t.stairsF)PATH.stairs=PATH.stairs.filter(S=>S!==t.stairsF);
-  if(PATH.castle===t)PATH.castle=null;if(PATH.lych===t)PATH.lych=null;if(PATH.tilth===t)PATH.tilth=null;if(PATH.anchor===t)PATH.anchor=null;if(PATH.drove===t)PATH.drove=null;if(PATH.ebb===t){PATH.ebb=null;EBB.on.value=0;for(const e of enemies)if(e.sp0!==undefined)e.speed=e.sp0;}
+  if(PATH.castle===t)PATH.castle=null;if(PATH.lych===t)PATH.lych=null;if(PATH.tilth===t)PATH.tilth=null;if(PATH.anchor===t)PATH.anchor=null;if(PATH.drove===t)PATH.drove=null;
   {const gone=new Set(t.objsW);for(const [o,r] of BAKED){let p=r.mesh;while(p&&p.parent&&p.parent!==world)p=p.parent;if(gone.has(p))BAKED.delete(o);}}   // (a ravine's folded bushes)
   for(let i=MARKABLE.length-1;i>=0;i--){let o=MARKABLE[i];while(o.parent)o=o.parent;if(o!==scene){if(MARKABLE[i].markTex)MARKABLE[i].markTex.dispose();MARKABLE.splice(i,1);}}
   /* AND LET GO OF IT. A torn-down tile used to keep every list it was
@@ -8377,7 +8439,7 @@ function updatePath(dt){
   for(let k=PATH.lo||0;k<PATH.tiles.length;k++){const t=PATH.tiles[k];if(t&&!t.dead&&t.z1>pz+50&&t!==PATH.job)teardownTile(t);}   // what is fifty metres behind is gone — the first cathedral too, and the ground falls away where it stood
   if(Math.abs(pz-GP.oz)>48)movePaint(Math.round(pz/30)*30);                     // the paint sheet keeps up
   if(!PATH.codex){arenaTick(dt);helmTick();if(RL.n)relicTick(dt);}
-  if(PATH.ebb)ebbTick(PATH.ebb,dt);                                                // the tide
+  if(PATH.sea)seaTick(dt);                                                          // the tide
   if(PATH.castle)castleTick(PATH.castle,dt);                                        // the castle's gates
   if(STREAM_MAT)STREAM_MAT.map.offset.y-=dt*.32;                                   // the streams run
   if(RIVER_MAT){RIVER_MAT.map.offset.x+=dt*.1;FALL_MAT.map.offset.y+=dt*1.4;}       // the river runs, and the falls fall
@@ -15742,7 +15804,7 @@ function breathTick(dt){
   const P=player,st=P.state;P.brT-=dt;P.puffed=false;
   if((P.nearT=(P.nearT||0)-dt)<=0){P.nearT=.25;P.nearFoe=enemies.some(e=>e.hp>0&&e.state!=='dormant'&&!e.untouchable&&Math.hypot(e.x-P.x,e.z-P.z)<BR.NEAR);}
   if(st==='free'&&P.sprinting&&P.nearFoe){P.br=Math.max(Math.min(P.br,BR.KEEP),P.br-BR.SPRINT*dt);P.brT=Math.max(P.brT,.15);P.puffed=P.br<=BR.KEEP;}   // (the road is a run and a run is free: only a run under their eyes is not)
-  else if(P.brT<=0&&P.br<BR.MAX){const k=st==='free'?(FPS.reloading&&gunHeld()?BR.RELOAD:1):st==='hurt'||st==='recoil'||st==='floored'||st==='grabbed'||(st==='attack'&&P.slack)?.5:0;P.br=Math.min(BR.MAX,P.br+BR.BACK*k*(PATH.ebb&&wading(P.x,P.z)?.5:1)*dt);}
+  else if(P.brT<=0&&P.br<BR.MAX){const k=st==='free'?(FPS.reloading&&gunHeld()?BR.RELOAD:1):st==='hurt'||st==='recoil'||st==='floored'||st==='grabbed'||(st==='attack'&&P.slack)?.5:0;P.br=Math.min(BR.MAX,P.br+BR.BACK*k*(PATH.sea&&seaAt(P.z)!==null&&wading(P.x,P.z)?.5:1)*dt);}
   breathHud(dt);
 }
 /* It is drawn as a SPINE: ten small bones under the hearts, there only while it is not whole. The last two are the roll he keeps:
@@ -15785,15 +15847,15 @@ function helmRead(){
 }
 // he falls on the path: what he carried is laid by for the next one. Whatever was still waiting is lost
 function helmKeep(P){
-  if(G.pilgrimWon)return;const t=pathTileAt(P.z),k=Math.max(1,t?t.k:G.hexAt||1),has=RELICS.filter(r=>RL.on[r.k]===true),r=has.length?has[(Math.random()*has.length)|0].k:null,m=Math.floor(P.marrow/2);
+  if(G.pilgrimWon)return;const t=pathTileAt(P.z),k=Math.max(1,(t?t.k:G.hexAt||1)+PATH.from),has=RELICS.filter(r=>RL.on[r.k]===true),r=has.length?has[(Math.random()*has.length)|0].k:null,m=Math.floor(P.marrow/2);
   if(G.marrowDrop)clearMarrowDrop();HELM.laid=true;
   helmStore(m>0||r?{k,m,r,rav:!!PATH.only}:null);
 }
 function helmTick(){
   if(!HELM.read)helmRead();const d=HELM.d;if(!d)return;
-  if(!HELM.told&&(G.playTime||0)>4){HELM.told=true;toast('your helm lies at hex '+d.k);}
+  if(!HELM.told&&(G.playTime||0)>4&&d.k>PATH.from){HELM.told=true;toast('your helm lies at hex '+d.k);}
   if(HELM.laid){const q=G.marrowDrop;if(q&&q.helm&&q.z>player.z+55){clearMarrowDrop();}return;}
-  const t=PATH.tiles[d.k];if(!t||t.dead||!t.ground||t===PATH.job)return;
+  const t=d.k>PATH.from?PATH.tiles[d.k-PATH.from]:null;if(!t||t.dead||!t.ground||t===PATH.job)return;
   HELM.laid=true;
   // the road's middle if it is dry and clear, else the nearest place that is
   let bx=0,bz=t.zc,bc=1e9;for(const dz of[0,5,-5,10,-10])for(const x of[0,2.5,-2.5,5,-5]){const z=t.zc+dz;if(z>t.z0-3||z<t.z1+3)continue;const q={x,z};pushOut(q,.6);
@@ -16345,7 +16407,7 @@ const player={
         else if(el==='ice'){AudioSys.iceHit();e.chillT=12;}     // frost FREEZES them where they stand, and long
         else{ // lightning leaps to the next horror
           AudioSys.zapHit();
-          const wet=PATH.ebb&&wading(e.x,e.z);                                    // (through the water it goes twice as far, and into three: see THE EBB)
+          const wet=PATH.sea&&seaAt(e.z)!==null&&wading(e.x,e.z);                                    // (through the water it goes twice as far, and into three: see THE EBB)
           if(wet){const L=enemies.filter(o=>o!==e&&o.hp>0&&o.state!=='dormant'&&!o.untouchable&&Math.hypot(o.x-e.x,o.z-e.z)<9&&wading(o.x,o.z)).slice(0,2);for(const o of L){boltArc(e.x,heightAt(e.x,e.z)+.8,e.z,o.x,heightAt(o.x,o.z)+.8,o.z);o.takeHit(6,0,e.x,e.z,.3);elemBurst('lightning',o.x,heightAt(o.x,o.z)+1,o.z);}}
           let best=null,bd=4.5;
           for(const o of enemies){
@@ -17898,7 +17960,7 @@ class Enemy{
   takeHit(dmg,poise,fx,fz,kb,hv){
     dmg=heroDmg(dmg);
     if(this.hp<=0||this.state==='scatter')return; // a bone heap can't be cut
-    if(PATH.ebb&&ebbAbove(this)){dmg=Math.round(dmg*EB.ABOVE);poise+=2;}      // (struck from dry ground, where it stands in the sea: see THE EBB)
+    if(PATH.sea&&ebbAbove(this)){dmg=Math.round(dmg*EB.ABOVE);poise+=2;}      // (struck from dry ground, where it stands in the sea: see THE EBB)
     this.hp-=dmg;this.flash();this.lastDmg=dmg;
     if(this.zombie&&!this.mother)this.huntT=5;         // hurt, it remembers who did it
     {const dx=this.x-fx,dz=this.z-fz,l=Math.hypot(dx,dz)||1;
@@ -21870,104 +21932,164 @@ function cutDrover(e){
 /* ---- end of THE DROVER ---- */
 
 /* ======================= THE EBB =======================
-   A TEST, and nothing in a run yet: `?ebb=2` lays one hex of the shore at that number, and without the address there is none. What it is for is one
-   question: is a tide worth fighting in?
-     THE GROUND   (`ebbShape`) flat sand with a causeway along the middle of it that dips twice, four hards that stay dry, and a creek straight across
-                  that fills first and empties last. It shelves into the sea on both sides: nobody falls off this one, the deep hands him back (`ebbHold`).
-     THE CLOCK    (`EB.OUT`, `RISE`, `IN`, `FALL`; `ebbLevel`) runs from when you step on. The bell on the causeway goes `BELL` seconds before the turn.
-     TIDE OUT     the sand is quick and open, and marrow lies on it, off the road. What the water covers it takes.
+   The country past the castle: thirty hexes of shore (`PATH.shoreK`..`shoreEnd()`), where the host came ashore, and ONE tide through all of it.
+     THE GROUND   (`shoreShape`) sand, and a causeway along the middle with a dip or two in every hex. It shelves into the sea on both sides: nobody
+                  falls off this country, the deep hands him back (`ebbHold`). It lies `EB.DROP` under the castle's crag; the cathedrals stand on it as
+                  islands, `EB.ISLE` up. It is one function of the world's x and z, so a hex runs into the next with no join: what is a hex's own
+                  (`t.sh`) dies away at its two ends.
+     FIVE KINDS   (`SHORE`, `shoreKind`) flats, groynes, pans, stilts, dunes: each block of five between two cathedrals has every one of them, in an
+                  order the seed gives. The first hex of all is always the flats.
+     THE CLOCK    (`EB.OUT`, `RISE`, `IN`, `FALL`; `ebbLevel`) runs from the first step on the sand, through the cathedrals too. Bells go `BELL`
+                  seconds before the turn.
+     TIDE OUT     the sand is quick and open, and marrow lies in the wrack, off the road. What the water covers it takes.
      HIGH GROUND  a blow or a round from dry sand into something that stands in the water does half again, and staggers it (`ebbAbove`).
      TIDE IN      whoever stands in it is slowed (pilgrim and host), rolls short, gets his breath back slower, and burns no longer; lightning goes twice
-                  as far and into three. The whole hex comes to the ground he holds; and THE TIDE-DEAD get up round a man for as long as he stands
+                  as far and into three. Whatever is near comes to the ground he holds; and THE TIDE-DEAD get up round a man for as long as he stands
                   in it: quick in the water, and out of it, stranded and slow.
-   The level is ONE number (`f.level`, on the hex's own terrain feature), so `wading` and all that asks it follow the tide without being told. The sand,
-   its wet line and its foam are drawn by the ground's own shader (`EBB_GROUND`) from that number; the sea is one mesh, and takes the hour from the fog. */
-function ebbTile(z){const t=PATH.ebb;return t&&!t.dead&&Math.abs(z-t.zc)<=t.len/2?t:null;}
-function ebbW(t,z){return sstep(clamp((t.len/2-Math.abs(z-t.zc))/13,0,1));}
-// HIGH GROUND: a man on dry sand, and it is up to the thigh in the sea. What he does to it counts half again and puts it off its feet
-function ebbAbove(e){if(e.crow||!wading(e.x,e.z)||wading(player.x,player.z))return false;AudioSys.splash(.5);boneBurst(e.x,heightAt(e.x,e.z)+.7,e.z,0xb8ccc4,5,2);const t=PATH.ebb;if(!t.eb.above){t.eb.above=true;toast('from dry ground, half again');}return true;}
-function ebbCreek(x){return EB.CZ+5*Math.sin(x*.16+.6)+2*Math.sin(x*.37);}
-function ebbShape(x,zl){
-  let h=-.15+.16*Math.sin(x*.21+zl*.13+1)*Math.cos(zl*.17-.4)+.07*Math.sin(x*.55-zl*.31);
-  const ax=Math.abs(x),cr=(zl-ebbCreek(x))/1.9;h-=.95*Math.exp(-cr*cr*.5);
-  h-=2.7*sstep(clamp((ax-17.2-2.2*Math.sin(zl*.14+(x<0?2:0))-1.2*Math.sin(zl*.33))/7,0,1));                              // the shore, either side, and no straight line of it
-  for(const[hx,hz,r,H]of EB.HARDS){const d=Math.hypot(x-hx,(zl-hz)*.8)/r;if(d<1.5)h=Math.max(h,lerp(h,H,sstep(clamp((1.5-d)/.9,0,1))));}
-  let top=1.0;for(const dz of EB.DIPS){const u=(zl-dz)/3.6;top-=.92*Math.exp(-u*u*.5);}                                   // the causeway, and where it has gone down
-  return Math.max(h,lerp(h,top,sstep(clamp((5.4-ax)/2.9,0,1))));
+   The level is ONE number (`PATH.sea.level`), so `wading` and all that asks it follow the tide without being told. The sand, its wet line and its foam
+   are drawn by the ground's own shader (`EBB_GROUND`) from that number; the sea is one mesh that goes where the pilgrim goes, and takes the hour from
+   the fog. `?shore=2` lays the whole country from hex 2; `mode=shore` begins a run at its edge (`PATH.from`). */
+function shoreEnd(){const e=PATH.shoreK+EB.SPAN-1;return PATH.castleK>=PATH.shoreK?Math.min(e,PATH.castleK-2):e;}
+function inShore(k){return !PATH.only&&!PATH.codex&&k>=PATH.shoreK&&k<=shoreEnd();}
+function shoreKind(k){const h=k+PATH.from,b=Math.floor(h/6),L=SHORE_KINDS.slice(),S=RUN.seed%991;L.sort((a,c)=>posHash(b,S,SHORE_KINDS.indexOf(a)+7)-posHash(b,S,SHORE_KINDS.indexOf(c)+7));
+  const p=h%6-1;if(b===Math.floor((PATH.shoreK+PATH.from)/6)){const s=(PATH.shoreK+PATH.from)%6-1,i=L.indexOf('flats');[L[s],L[i]]=[L[i],L[s]];}return L[p]||'flats';}
+let _shK=0;
+function tileOfZ(z){const T=PATH.tiles;let k=_shK<T.length?_shK:T.length-1;for(let n=0;n<400&&k>=0;n++){const t=T[k];if(!t)return null;if(z>t.z0){if(!k)return null;k--;}else if(z<t.z1){if(!T[k+1])return null;k++;}else{_shK=k;return t;}}return null;}
+// how much of the country is shore at z: 0 on the land either end of it, 1 on it
+function shoreW(z){const s=PATH.sea;if(!s||z>=s.zs)return 0;return sstep(Math.min(1,(s.zs-z)/22))*(z<s.ze?1-sstep(Math.min(1,(s.ze-z)/20)):1);}
+function seaAt(z){const s=PATH.sea;return s&&z<s.zs-10&&z>s.ze-16?s.level:null;}
+// a hex of it is begun: how high the sea stands is fixed by the first (see startTile, before anything asks the ground)
+function shoreBegin(t,prev){
+  if(!PATH.sea){PATH.sea={S:(prev.b1||0)-EB.DROP,zs:t.z0,ze:-1e7,on:false,T:0,level:0,wet:0,toll:0,tollT:0,swing:0,washT:0,gullT:6,due:0,up:[],bells:[],mesh:null,lamp:null,cyc:0,got:0};const s=PATH.sea;s.level=s.S+EB.LOW;s.wet=s.level+.2;EBB.on.value=1;EBB.a.value.set(s.zs-5,s.ze,s.level,s.wet);}
+  const s=PATH.sea;if(t.cath)t.b0=t.b1=s.S+EB.ISLE;else{t.b0=t.k===PATH.shoreK?prev.b1||0:s.S;t.b1=s.S;}
+  if(t.k===shoreEnd()){s.ze=t.z1;}
+  if(t.cath)return;
+  const S=RUN.seed%997,h=i=>posHash(t.k*3.7+PATH.from,S,i),q=t.sh={kind:t.special,h,dips:[],hards:[],creek:null,wrack:[],dead:0,sown:0,cyc:-1,ph:h(1)*TAU,ph2:h(2)*TAU},K=q.kind;
+  q.dips.push((h(3)<.5?-1:1)*(6+h(4)*10));if(K==='flats'||K==='stilts')q.dips.push(-q.dips[0]+(h(5)-.5)*4);
+  const hard=(sd,z,r,H)=>q.hards.push([sd*(11+h(q.hards.length+10)*2.6),z,r,H]);const sd=h(6)<.5?1:-1;
+  if(K==='flats'){hard(sd,17+h(7)*4,5,1.15);hard(-sd,3-h(8)*6,4.6,1.05);hard(sd,-18-h(9)*3,5.2,1.15);q.creek={z:q.dips[0],ph:h(14)*TAU};}
+  else if(K==='groynes'){hard(sd,-20,4.4,1.1);}
+  else if(K==='pans'){hard(sd,-19.5,4.6,1.2);q.stack=q.hards[0];}
+  else if(K==='stilts'){hard(sd,20,4.4,1.15);hard(-sd,-12,4.2,1.1);}
 }
+const ROWZ=j=>-30.6+j*61.2/39;                                                // (where the ground's own mesh has its rows, in a hex sixty long: a dyke between two of them would not be drawn)
+const PAN={X:[5.999,12.001,17.999],Z:[5,10,15,20,25,30,35].map(j=>-30.6+j*61.2/39),TOP:.98,FLOOR:-.36};
+const SHORE_KINDS=['flats','groynes','pans','stilts','dunes'];
+// each kind's own hand on the sand: `h` as it lies, `m` how much of it is this hex's (0 at its ends)
+const SHORE={
+  flats:(x,zl,q,h,m)=>{const cr=(zl-q.creek.z-4*Math.sin(x*.17+q.ph)-1.6*Math.sin(x*.39))/1.9;return h-.95*m*Math.exp(-cr*cr*.5);},
+  groynes:(x,zl,q,h,m)=>{const ax=Math.abs(x);if(ax<4.5)return h;const u=(((zl+27+(x<0?6:0))%12)+12)%12/12,k=sstep(clamp((ax-4.5)/2,0,1))*sstep(clamp((18.5-ax)/3,0,1));return h+m*k*(.92*(1-u)*(1-u)-.24);},     // the sand heaped on one side of each and scoured from the other
+  pans:(x,zl,q,h,m)=>{const ax=Math.abs(x);if(ax<4.4||ax>19.5)return h;let d=9;for(const X of PAN.X)d=Math.min(d,Math.abs(ax-X));for(const Z of PAN.Z)d=Math.min(d,Math.abs(zl-Z));const k=m*sstep(clamp((ax-4.4)/1.2,0,1))*sstep(clamp((19.5-ax)/1.4,0,1));return lerp(h,lerp(PAN.TOP,PAN.FLOOR,clamp(d/1.9,0,1)),k);},
+  stilts:(x,zl,q,h,m)=>h-.10*m,
+  dunes:(x,zl,q,h,m)=>{const ax=Math.abs(x),a=.5+.5*Math.sin(zl*.20+x*.16+q.ph)*Math.cos(x*.25-zl*.09+q.ph2);return h+m*3.0*sstep(clamp((a-.16)/.52,0,1))*sstep(clamp((ax-4.6)/4.2,0,1))*sstep(clamp((20.5-ax)/4.5,0,1));}
+};
+function shoreShape(x,z){
+  let h=-.15+.16*Math.sin(x*.21+z*.13+1)*Math.cos(z*.17-.4)+.07*Math.sin(x*.55-z*.31);const ax=Math.abs(x),t=tileOfZ(z),q=t&&t.sh;let dip=0;
+  if(q){const zl=z-t.zc,m=sstep(clamp((t.len/2-Math.abs(zl))/6,0,1));h=SHORE[q.kind](x,zl,q,h,m);
+    for(const[hx,hz,r,H]of q.hards){const d=Math.hypot(x-hx,(zl-hz)*.8)/r;if(d<1.5)h=Math.max(h,lerp(h,H,sstep(clamp((1.5-d)/.9,0,1))));}
+    for(const dz of q.dips){const u=Math.max(0,Math.abs(zl-dz)-1.8)/3.0;dip+=.92*Math.exp(-u*u*.5);}}
+  h-=2.7*sstep(clamp((ax-17.2-2.2*Math.sin(z*.14+(x<0?2:0))-1.2*Math.sin(z*.33))/7,0,1));                                // the shore, either side, and no straight line of it
+  h=Math.max(h,lerp(h,1.0-Math.min(.95,dip),sstep(clamp((5.4-ax)/2.9,0,1))));                                            // the causeway, and where it has gone down
+  if(t&&t.cath){const d=rectSD(x,z-t.zc,PW,PL);h=lerp(EB.ISLE,h,sstep(clamp((d-1)/6.1,0,1)));}                          // the rock a cathedral stands on
+  return h;
+}
+// what the ground is made of there, for its shader: salt (+), turf (-), sand (0). It rides in `aTrail`, which means nothing on the shore
+function shoreSkin(t,x,zl){const q=t.sh;if(!q){if(!t.cath)return 0;const d=rectSD(x,zl,PW,PL);return -sstep(clamp((6.5-d)/3,0,1));}
+  const m=sstep(clamp((t.len/2-Math.abs(zl))/6,0,1)),ax=Math.abs(x);
+  if(q.kind==='pans'&&ax>5&&ax<19){let d=9;for(const X of PAN.X)d=Math.min(d,Math.abs(ax-X));for(const Z of PAN.Z)d=Math.min(d,Math.abs(zl-Z));return m*(d<.9?-.55:.95);}
+  if(q.kind==='dunes'){const h=shoreShape(x,zl+t.zc);return -m*sstep(clamp((h-1.05)/.8,0,1))*.9;}
+  return 0;}
+// HIGH GROUND: a man on dry sand, and it is up to the thigh in the sea. What he does to it counts half again and puts it off its feet
+function ebbAbove(e){if(e.crow||!wading(e.x,e.z)||wading(player.x,player.z)||seaAt(e.z)===null)return false;AudioSys.splash(.5);boneBurst(e.x,heightAt(e.x,e.z)+.7,e.z,0xb8ccc4,5,2);const s=PATH.sea;if(!s.above){s.above=true;toast('from dry ground, half again');}return true;}
 function ebbLevel(T){                                                       // seconds into the cycle -> the water
   const c=T%EB.ALL;if(c<EB.OUT)return EB.LOW;if(c<EB.OUT+EB.RISE)return lerp(EB.LOW,EB.HIGH,sstep((c-EB.OUT)/EB.RISE));
   if(c<EB.OUT+EB.RISE+EB.IN)return EB.HIGH;return lerp(EB.HIGH,EB.LOW,sstep((c-EB.OUT-EB.RISE-EB.IN)/EB.FALL));}
 // too deep to stand in: walked back up the way the ground rises, a little a frame
-function ebbHold(p){const t=ebbTile(p.z);if(!t||p.crow||p.flies||p.kind==='angel')return;const f=t.eb.f,w=p===player?EB.WAIST:EB.WAIST+.35;p.x=clamp(p.x,-20.5,20.5);
-  for(let i=0;i<7;i++){const h=pathHeightAt(p.x,p.z);if(f.level-h<=w)return;let gx=pathHeightAt(p.x+.5,p.z)-pathHeightAt(p.x-.5,p.z),gz=pathHeightAt(p.x,p.z+.5)-pathHeightAt(p.x,p.z-.5);const l=Math.hypot(gx,gz);
+function ebbHold(p){const L=seaAt(p.z);if(L===null||p.crow||p.flies||p.kind==='angel')return;const w=p===player?EB.WAIST:EB.WAIST+.35;p.x=clamp(p.x,-20.5,20.5);
+  for(let i=0;i<7;i++){const h=pathHeightAt(p.x,p.z);if(L-h<=w)return;let gx=pathHeightAt(p.x+.5,p.z)-pathHeightAt(p.x-.5,p.z),gz=pathHeightAt(p.x,p.z+.5)-pathHeightAt(p.x,p.z-.5);const l=Math.hypot(gx,gz);
     if(l<.02){gx=-Math.sign(p.x);gz=0;}else{gx/=l;gz/=l;}p.x+=gx*.055;p.z+=gz*.055;}
 }
-const EBB_GROUND=`if(uEbbOn>.5){float ez=smoothstep(0.,14.,uEbb.y-abs(vWP.z-uEbb.x)+(trNoise(vWP.xz*.35)-.5)*9.);
+const EBB_GROUND=`if(uEbbOn>.5){float ein=min(uEbb.x-vWP.z,vWP.z-uEbb.y),ez=smoothstep(0.,14.,ein+(trNoise(vWP.xz*.35)-.5)*9.);
   if(ez>.001){float en=trNoise(vWP.xz*.9),e2=trNoise(vWP.xz*3.1);
     float rip=sin((vWP.z+sin(vWP.x*.45)*1.2+en*1.6)*4.6)*.5+.5;                                                            // the sea's own hand on it
     float dry=smoothstep(uEbb.w-.03,uEbb.w+.20,vWP.y+(en-.5)*.10);
     vec3 sd=mix(vec3(.050,.045,.036),vec3(.118,.100,.074),dry)*(.80+.26*rip*(1.-.6*dry)+.22*e2);
+    sd=mix(sd,vec3(.300,.300,.285)*(.62+.38*dry)*(.80+.32*e2),smoothstep(.25,.75,vTrail+(en-.5)*.5));                       // salt
+    sd=mix(sd,vec3(.042,.047,.022)*(.65+.7*e2),smoothstep(.20,.70,-vTrail+(en-.5)*.6));                                     // turf
     float V=normalize(cameraPosition-vWP).y;sd=mix(sd,fogColor*.30,(1.-dry)*pow(1.-clamp(V,0.,1.),2.)*.70);                // wet, it holds a little of the sky
     float fo=1.-smoothstep(0.,.075,abs(vWP.y-uEbb.z-.03-(trNoise(vWP.xz*1.3+vec2(uEbbT*.5,-uEbbT*.3))-.5)*.10));
-    sd=mix(sd,vec3(.34,.35,.33),fo*step(.36,e2)*.8*step(6.5,uEbb.y-abs(vWP.z-uEbb.x)));
+    sd=mix(sd,vec3(.34,.35,.33),fo*step(.36,e2)*.8*step(6.,ein));
     diffuseColor.rgb=mix(diffuseColor.rgb,sd,ez*(1.-.6*uGB));}}`;
 let EBB_SEA=null,EBB_BED=null;
+const SEA_CUT='if((vWP.z>uEbb.x-6.||vWP.z<uEbb.y-2.)&&(abs(vWP.x)<27.||vWP.z>uEbb.x+45.||vWP.z<uEbb.y-45.))discard;';       // (it goes round the ends of the land either side, a little way)
 // what is under it past the end of the ground: dark, and the hour's own dark (without it the sunset came up through the shallows)
-function ebbBed(){if(EBB_BED)return EBB_BED;const m=EBB_BED=new THREE.MeshBasicMaterial({color:0xffffff});m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=fogColor*vec3(.13,.17,.15)+vec3(.003,.006,.005);');};return m;}
+const SEA_VERT=s=>{s.uniforms.uEbb=EBB.a;s.uniforms.uEbbT=EBB.t;s.vertexShader='varying vec3 vWP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');};
+function ebbBed(){if(EBB_BED)return EBB_BED;const m=EBB_BED=new THREE.MeshBasicMaterial({color:0xffffff});m.onBeforeCompile=s=>{SEA_VERT(s);s.fragmentShader='varying vec3 vWP;uniform vec4 uEbb;\n'+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+SEA_CUT+'diffuseColor.rgb=fogColor*vec3(.13,.17,.15)+vec3(.003,.006,.005);');};return m;}
 function ebbSea(){if(EBB_SEA)return EBB_SEA;const m=EBB_SEA=new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,depthWrite:false});
-  m.onBeforeCompile=s=>{s.uniforms.uEbbT=EBB.t;s.vertexShader='varying vec3 vWP;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvWP=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader='varying vec3 vWP;uniform float uEbbT;\n'+TRAIL_GROUND.glsl+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+  m.onBeforeCompile=s=>{SEA_VERT(s);
+    s.fragmentShader='varying vec3 vWP;uniform vec4 uEbb;uniform float uEbbT;\n'+TRAIL_GROUND.glsl+s.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+${SEA_CUT}
 {vec3 V=normalize(cameraPosition-vWP);float n=trNoise(vWP.xz*.55+vec2(uEbbT*.30,uEbbT*.17))*.6+trNoise(vWP.xz*1.9-vec2(uEbbT*.24,uEbbT*.42))*.4;
  float fr=pow(1.-clamp(V.y+(n-.5)*.42,0.,1.),2.6);
  vec3 c=mix(fogColor*vec3(.13,.20,.19)+vec3(.003,.007,.007),fogColor*.86,fr*.88);
  c+=fogColor*step(.74,n)*(1.-fr)*.16;diffuseColor.rgb=c;diffuseColor.a=mix(.70,.97,fr);}`);};
   return m;}
-/* ---- what the hex does, a frame at a time */
-function ebbTick(t,dt){
-  const E=t.eb,f=E.f,P=player,play=G.mode==='play'&&P.state!=='dead',here=Math.abs(P.z-t.zc)<t.len/2;
-  EBB.t.value+=dt;if(!play){return;}
-  if(!E.on&&here){E.on=true;E.T=EB.START;ebbSow(t);bannerShow('THE TIDE IS OUT','marrow lies on the sand');}
-  if(E.on){const was=E.T%EB.ALL;E.T+=dt;const c=E.T%EB.ALL,at=q=>was<q&&c>=q;
-    if(at(EB.OUT-EB.BELL)){E.toll=3;E.tollT=0;if(here)bannerShow('THE TIDE IS TURNING',E.told?'':'the high ground stays dry');E.told=true;}
-    if(at(EB.OUT)&&here)AudioSys.surf(1);
-    if(at(EB.OUT+EB.RISE*.4)&&here){E.due=EB.DEAD;AudioSys.graveRise();}
-    /* IT DRIVES THEM UP AS WELL. The first tide was a wait: whoever minded the bell stood on a dry stone for half a minute and lost more by it than the
-       man who took no notice (measured: 119 s and 5.5 hearts against 54 and .5). Now the whole hex comes to whatever ground he holds, slowly, through the
-       water; and the dead go on getting up for as long as he stands IN it, and not while he does not. */
-    const inT=c>EB.OUT+EB.RISE*.4&&c<EB.OUT+EB.RISE+EB.IN;
-    if(inT&&here){if((E.callT=(E.callT||0)-dt)<=0){E.callT=1;for(const e of enemies){if(e.hp<=0||e.mini||e.crow||!t.foes.includes(e)||Math.hypot(e.x-P.x,e.z-P.z)>42)continue;
-          if(e.state==='dormant'&&e.wake)e.wake();else if(isHost(e)&&(e.state==='patrol'||e.state==='guard'||e.state==='return'))Object.assign(e,{state:'chase',t:0});e.homeX=P.x;e.homeZ=P.z;}}
-      if(wading(P.x,P.z)){if((E.wadeT=(E.wadeT||0)+dt)>EB.WADE){E.wadeT=0;E.due++;}}else E.wadeT=Math.max(0,(E.wadeT||0)-dt);}
-    if(at(EB.OUT+EB.RISE+EB.IN)&&here){AudioSys.surf(.6);toast('the water is going');}
-    if(c<was)ebbSow(t);}
-  f.level=f.b+ebbLevel(E.on?E.T:0)+.018*Math.sin(EBB.t.value*1.1);
-  E.wet=Math.max(f.level+.05,E.wet-dt*.045);                                                                              // (the sand dries a good deal slower than it drains)
-  EBB.a.value.set(t.zc,t.len/2,f.level,E.wet);if(E.sea)E.sea.position.y=f.level;
-  if(E.toll>0&&(E.tollT-=dt)<=0){E.toll--;E.tollT=1.5;E.swing=1;AudioSys.bellToll(E.toll);}
-  E.swing*=Math.pow(.42,dt);if(E.bell)E.bell.rotation.x=Math.sin(EBB.t.value*4.4)*(.05+.55*E.swing);
-  if(here&&(E.washT-=dt)<=0){E.washT=3.4+Math.random()*2.2;AudioSys.surf(.16+.22*clamp((f.level-f.b-EB.LOW)/(EB.HIGH-EB.LOW),0,1));}
+function seaMesh(s){const g=new THREE.PlaneGeometry(320,320,4,4);g.rotateX(-Math.PI/2);const m=new THREE.Mesh(g,ebbSea());m.renderOrder=1;m.frustumCulled=false;const bed=new THREE.Mesh(g,ebbBed());bed.position.y=-3;bed.frustumCulled=false;m.add(bed);world.add(m);s.mesh=m;
+  s.lamp=addHaze(0,0,0,0xffe6b0,5.5,0);}                                      // (and a light, a long way up the coast, that goes round)
+function seaGone(){const s=PATH.sea;if(!s)return;if(s.mesh){world.remove(s.mesh);s.mesh.geometry.dispose();}if(s.lamp)hazeScene.remove(s.lamp);for(let i=MARROW.motes.length-1;i>=0;i--)if(MARROW.motes[i].ebb&&MARROW.motes[i].ph==='rest')MARROW.motes.splice(i,1);
+  PATH.sea=null;EBB.on.value=0;for(const e of enemies)if(e.sp0!==undefined)e.speed=e.sp0;}
+/* ---- what it does, a frame at a time */
+function seaTick(dt){
+  const s=PATH.sea,P=player,play=G.mode==='play'&&P.state!=='dead';if(!s.mesh)seaMesh(s);
+  if(P.z<s.ze-120){seaGone();return;}
+  EBB.t.value+=dt;
+  const t=tileOfZ(P.z),c0=pathCath(P.z),dry0=!!c0&&rectSD(P.x,P.z-c0.czc,PW,PL)<=0,here=shoreW(P.z)>.5&&!dry0&&!PATH.arena,HI=EB.HIGH-EB.LOW;
+  if(play){
+    if(!s.on&&shoreW(P.z)>.45){s.on=true;s.T=EB.START;bannerShow('THE EBB','where the host came ashore');}
+    if(s.on){const was=s.T%EB.ALL;s.T+=dt;const c=s.T%EB.ALL,at=q=>was<q&&c>=q;if(c<was)s.cyc++;
+      if(at(EB.OUT-EB.BELL)){s.toll=3;s.tollT=0;if(here)bannerShow('THE TIDE IS TURNING',s.told?'':'the high ground stays dry');s.told=true;}
+      if(at(EB.OUT)&&here)AudioSys.surf(1);
+      if(at(EB.OUT+EB.RISE*.4)){s.got=0;if(here){s.due=EB.DEAD;AudioSys.graveRise();}}
+      if(at(EB.OUT+EB.RISE+EB.IN)&&here){AudioSys.surf(.6);toast('the water is going');}
+      /* IT DRIVES THEM UP AS WELL. The first tide was a wait: whoever minded the bell stood on a dry stone for half a minute and lost more by it than
+         the man who took no notice. Now whatever is near comes to the ground he holds, slowly, through the water; and the dead go on getting up for as
+         long as he stands IN it, and not while he does not. */
+      if(here&&c>EB.OUT+EB.RISE*.4&&c<EB.OUT+EB.RISE+EB.IN){
+        if((s.callT=(s.callT||0)-dt)<=0){s.callT=1;for(const e of enemies){if(e.hp<=0||e.mini||e.boss||e.crow||e.guardOf||Math.hypot(e.x-P.x,e.z-P.z)>38||seaAt(e.z)===null)continue;const c1=pathCath(e.z);if(c1&&rectSD(e.x,e.z-c1.czc,PW,PL)<1)continue;
+            if(e.state==='dormant'&&e.wake)e.wake();else if(isHost(e)&&(e.state==='patrol'||e.state==='guard'||e.state==='return'))Object.assign(e,{state:'chase',t:0});if(isHost(e)){e.homeX=P.x;e.homeZ=P.z;}}}
+        if(wading(P.x,P.z)){if((s.wadeT=(s.wadeT||0)+dt)>EB.WADE){s.wadeT=0;s.due++;}}else s.wadeT=Math.max(0,(s.wadeT||0)-dt);}
+      // marrow in the wrack, once a tide, twice a hex
+      if(c<EB.OUT-4)for(let k=PATH.lo||0;k<PATH.tiles.length;k++){const q=PATH.tiles[k];if(q&&q.sh&&!q.dead&&q.step>1&&q.sh.cyc!==s.cyc&&q.sh.sown<2&&q.z0>P.z-75&&q.z1<P.z+10){q.sh.cyc=s.cyc;q.sh.sown++;ebbSow(q);}}}}
+  s.level=s.S+ebbLevel(s.on?s.T:0)+.018*Math.sin(EBB.t.value*1.1);
+  s.wet=Math.max(s.level+.05,s.wet-dt*.045);                                                                              // (the sand dries a good deal slower than it drains)
+  EBB.a.value.set(s.zs-5,s.ze-14,s.level,s.wet);s.mesh.position.set(0,s.level,Math.round(P.z/20)*20);
+  {const L=s.lamp,b=Math.pow(Math.max(0,Math.sin(EBB.t.value*.9)),14);L.position.set(16,s.S+9,P.z-125);L.material.opacity=(RUN.weather==='fog'||RUN.weather==='blizzard'?0:.55)*b*shoreW(P.z);}
+  if(!play)return;
+  if(s.toll>0&&(s.tollT-=dt)<=0){s.toll--;s.tollT=1.5;s.swing=1;if(shoreW(P.z)>.2)AudioSys.bellToll(dry0?0:s.toll);}
+  s.swing*=Math.pow(.42,dt);for(let i=s.bells.length-1;i>=0;i--){const b=s.bells[i];if(b.t.dead){s.bells.splice(i,1);continue;}b.o.rotation.x=Math.sin(EBB.t.value*4.4+i)*(.05+.55*s.swing);}
+  if(shoreW(P.z)>.2){if((s.washT-=dt)<=0){s.washT=3.4+Math.random()*2.2;AudioSys.surf((dry0?.5:1)*(.16+.22*clamp((s.level-s.S-EB.LOW)/HI,0,1)));}
+    if((s.gullT-=dt)<=0){s.gullT=7+Math.random()*13;if(RUN.time!=='night'&&RUN.weather!=='storm'&&RUN.weather!=='blizzard')AudioSys.gull(dry0?.4:1);}}
   // what it covers it takes
-  for(let i=MARROW.motes.length-1;i>=0;i--){const m=MARROW.motes[i];if(m.ebb&&m.ph==='rest'&&f.level>m.gy-.1)MARROW.motes.splice(i,1);}
+  for(let i=MARROW.motes.length-1;i>=0;i--){const m=MARROW.motes[i];if(m.ebb&&m.ph==='rest'&&s.level>m.gy-.1)MARROW.motes.splice(i,1);}
   // the tide-dead: bubbles first, a second of them, and then a hand
-  if(E.due>0&&(E.dueT=(E.dueT||0)-dt)<=0){E.dueT=.7;if(E.dead>=EB.DEADALL||E.up.length+enemies.reduce((n,e)=>n+(e.tide&&e.hp>0?1:0),0)>=EB.ALIVE)E.due=0;const p=E.due&&ebbSpot(t);if(p){E.due--;E.dead++;E.up.push({x:p[0],z:p[1],t:1.2});}}
-  for(let i=E.up.length-1;i>=0;i--){const u=E.up[i];u.t-=dt;if(Math.random()<dt*16)boneBurst(u.x+rr3(-.4,.4),f.level+.04,u.z+rr3(-.4,.4),0xb8ccc4,2,.9);
-    if(u.t<=0){E.up.splice(i,1);const e=new Enemy('hollow',u.x,u.z,{spawned:true,plain:true,tide:true});enemies.push(e);t.foes.push(e);AudioSys.splash(.9);}}
-  for(const e of enemies){if(!e.speed||e.hp<=0||e.mini||e.boss)continue;if(e.sp0===undefined)e.sp0=e.speed;const w=!e.crow&&wading(e.x,e.z);
+  if(s.due>0&&(s.dueT=(s.dueT||0)-dt)<=0){s.dueT=.7;if(!here||s.got>=EB.CYC||s.up.length+enemies.reduce((n,e)=>n+(e.tide&&e.hp>0?1:0),0)>=EB.ALIVE)s.due=0;const p=s.due&&ebbSpot();if(p){s.due--;s.got++;p[2].sh.dead++;s.up.push({x:p[0],z:p[1],t:1.2,q:p[2]});}}
+  for(let i=s.up.length-1;i>=0;i--){const u=s.up[i];u.t-=dt;if(Math.random()<dt*16)boneBurst(u.x+rr3(-.4,.4),s.level+.04,u.z+rr3(-.4,.4),0xb8ccc4,2,.9);
+    if(u.t<=0){s.up.splice(i,1);if(u.q.dead)continue;const e=new Enemy('hollow',u.x,u.z,{spawned:true,plain:true,tide:true});enemies.push(e);u.q.foes.push(e);AudioSys.splash(.9);}}
+  for(const e of enemies){if(!e.speed||e.hp<=0||e.mini||e.boss)continue;if(e.sp0===undefined)e.sp0=e.speed;const w=!e.crow&&seaAt(e.z)!==null&&wading(e.x,e.z);
     e.speed=e.sp0*(e.tide?(w?1.25:.52):w?.68:1);
     if(w&&(e.burnT>0||e.flames)){e.burnT=0;e.fireHits=0;dowseFlames(e);AudioSys.splash(.35);smokePuff(e.x,heightAt(e.x,e.z)+1.1,e.z,3);}}
 }
-// marrow on the sand: three heaps of it, off the road, where the water will come (a hash of the hex and of the tide, never of the run's stream)
-function ebbSow(t){const E=t.eb,n=E.sown=(E.sown||0)+1;if(n>3)return;let made=0;
-  for(let i=0;i<40&&made<3;i++){const sd=(made+n)%2?1:-1,x=sd*(8.5+posHash(i,t.k,n)*8),zl=(posHash(n,i,t.k+5)-.5)*(t.len-40),h=ebbShape(x,zl);if(h>.0||h<-.42)continue;made++;
-    for(let k=0;k<6;k++){const a=k/6*TAU+i,mx=x+Math.cos(a)*(.4+.5*posHash(k,i,n)),mz=t.zc+zl+Math.sin(a)*(.4+.5*posHash(i,k,n)),gy=heightAt(mx,mz)+.24;
-      MARROW.motes.push({x:mx,y:gy,z:mz,vx:0,vz:0,vy:0,v:4,ph:'rest',t:0,spd:0,bob:k,gy,ebb:true});}}
+function ebbSow(t){for(const[x,z]of t.sh.wrack)for(let k=0;k<5;k++){const a=k/5*TAU+x,mx=x+Math.cos(a)*(.35+.45*posHash(k,x,z)),mz=z+Math.sin(a)*(.35+.45*posHash(z,k,x)),gy=heightAt(mx,mz)+.34;if(gy-.3<PATH.sea.level)continue;
+    MARROW.motes.push({x:mx,y:gy,z:mz,vx:0,vz:0,vy:0,v:4,ph:'rest',t:0,spd:0,bob:k,gy,ebb:true});}}
+function ebbSpot(){const P=player,s=PATH.sea;for(let i=0;i<30;i++){const a=Math.random()*TAU,d=rr3(4.5,10),x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d,t=tileOfZ(z);if(Math.abs(x)>19||!t||!t.sh||t.dead||!t.ground||t.sh.dead>=EB.DEADALL||seaAt(z)===null)continue;const D=s.level-pathHeightAt(x,z);if(D<.24||D>1.35)continue;
+    if(s.up.some(u=>Math.hypot(u.x-x,u.z-z)<2.5))continue;return[x,z,t];}return null;}
+// the host of a hex of it: its purse spent on the sand and the hards, wide of the wedge the inland hexes sow by
+function shoreHost(t,budget){
+  const K=hostKit('causeway'),off=t.zc+37,S=PATH.sea.S,q=t.sh;let n=0,big=0;const at=(x,zl)=>pathHeightAt(x,t.zc+zl)-S,free=(x,zl)=>!obstacles.some(o=>o.tile===t.k&&(o.seg?false:Math.hypot(o.x-x,o.z+0-(t.zc+zl))<o.r+.7));
+  const spot=high=>{let best=null,bh=-9;for(let i=0;i<14;i++){const x=(rnd()<.5?-1:1)*rr(1.5,15),zl=rr(-26,26),h=at(x,zl);if(h<-.55||!free(x,zl))continue;if(!high)return[x,zl];if(h>bh){bh=h;best=[x,zl];}}return best;};
+  while(budget>=60&&n<11){const r=rnd(),kind=r<.28&&budget>=140&&big<2?'big':r<.46&&budget>=80?'caster':'hollow',p=spot(kind==='caster');budget-=kind==='big'?140:kind==='caster'?80:60;n++;if(!p)continue;if(kind==='big')big++;
+    K.sow(kind,p[0],p[1]+t.zc-off,{red:rnd()<.12||undefined,ambush:kind==='hollow'&&rnd()<(q.kind==='dunes'?.5:.22)||undefined,shield:kind==='hollow'&&rnd()<.15||undefined});}
 }
-function ebbSpot(t){const P=player,E=t.eb;for(let i=0;i<30;i++){const a=Math.random()*TAU,d=rr3(4.5,10),x=P.x+Math.cos(a)*d,z=P.z+Math.sin(a)*d;if(Math.abs(x)>19||Math.abs(z-t.zc)>t.len/2-15)continue;const D=E.f.level-pathHeightAt(x,z);if(D<.24||D>1.35)continue;
-    if(E.up.some(u=>Math.hypot(u.x-x,u.z-z)<2.5))continue;return[x,z];}return null;}
-// the host of it, set down by hand: a pair by the first dip, one on a hard with something to throw, a brute where the causeway is lowest
-function ebbHost(t){const K=hostKit('causeway'),Z=zl=>-37+zl,H=EB.HARDS;
-  for(const[k,x,zl,o]of[['hollow',-6,33,{}],['hollow',5.5,29,{}],['caster',H[0][0],H[0][1],{}],['hollow',-8,2,{}],['hollow',9,-4,{ambush:true}],['big',1.5,EB.DIPS[1]-4,{}],['hollow',H[3][0],H[3][1],{}],['hollow',-4,-38,{}]])K.sow(k,x,Z(zl),Object.assign({plain:true},o));}
 /* ---- end of THE EBB ---- */
 
 /* ======================= THE SHADE =======================
@@ -26964,7 +27086,7 @@ function poseGunCarry(r,t,P){
 const HUDS={};
 function updateHUD(){
   drawHearts();
-  {const s=''+(PATH.on&&!PATH.only?player.marrow+' \u00b7 hex '+(G.hexAt||0)+(G.pilgrimWon?'':' / '+PATH.castleK):G.cathedralOpen&&!PATH.on?player.marrow
+  {const s=''+(PATH.on&&!PATH.only?player.marrow+' \u00b7 hex '+hexNo()+(G.pilgrimWon||PATH.from?'':' / '+PATH.castleK):G.cathedralOpen&&!PATH.on?player.marrow
     :player.marrow+' / '+G.marrowGoal);if(s!==HUDS.marrow)$('marrowN').textContent=HUDS.marrow=s;}
   $('lowhp').style.animationPlayState=player.hp<player.maxHp*.3&&player.hp>0?'running':'paused';
   $('poison').style.opacity=player.poisonT>0?Math.min(1,player.poisonT/2):0;
@@ -27111,8 +27233,8 @@ function altarOffer(t){
     left.sort((a,b)=>posHash(t.k*7+t.turns,S,RELICS.indexOf(a)+300)-posHash(t.k*7+t.turns,S,RELICS.indexOf(b)+300));t.offer=left.slice(0,3).map(r=>r.k);}
   return t.offer;
 }
-const altarFree=t=>!t.sold&&(t.k===0||!!t.guardDone);
-const altarPrice=(t,r)=>altarFree(t)?0:Math.round(r.base*(1+.12*Math.floor(t.k/6))*Math.pow(1.6,Math.max(0,t.sold-(t.k===0||t.guardDone?1:0)))/10)*10;
+const altarGifts=t=>t.k===0?(PATH.from?3:1):t.guardDone?1:0,altarFree=t=>(t.sold||0)<altarGifts(t);   // (who begins past the castle has thirty hexes of altars behind him: three)
+const altarPrice=(t,r)=>altarFree(t)?0:Math.round(r.base*(1+.12*Math.floor((t.k+PATH.from)/6))*Math.pow(1.6,Math.max(0,t.sold-altarGifts(t)))/10)*10;
 function setAltar(t){
   if(!!t===!!RL.open)return;if(t&&G.mode!=='play')return;
   RL.open=t||null;G.paused=!!t;if(t){Input.releaseAll();Input.freeMouse();fillAltar();}
@@ -27120,7 +27242,7 @@ function setAltar(t){
 }
 function fillAltar(){
   const t=RL.open,m=player.marrow,free=altarFree(t),of=altarOffer(t);
-  $('relicSub').innerHTML=(free?(t.k===0?'take one, for the road':'the guard is down: take one'):'what the marrow buys')+' &middot; marrow <b>'+m+'</b>';
+  $('relicSub').innerHTML=(free?(t.k===0?(PATH.from?'take '+['three','two','one'][t.sold||0]+', for the road':'take one, for the road'):'the guard is down: take one'):'what the marrow buys')+' &middot; marrow <b>'+m+'</b>';
   const box=$('relicStones');box.textContent='';
   for(const k of of){const r=relicOf(k),have=!!RL.on[k],pr=altarPrice(t,r),d=document.createElement('div');d.className='stone'+(have?' have':'');
     d.appendChild(relicIcon(k));const w=document.createElement('div');w.style.cssText='display:flex;flex-direction:column;gap:6px;flex:1 1 auto;min-width:0';
@@ -27178,7 +27300,7 @@ function arenaTick(dt){
   AudioSys.bossMusic(1);
 }
 /* ---- the end of it */
-function pilgrimWon(){G.pilgrimWon=true;pathKeep(true,Math.floor(G.playTime||0));setTimeout(()=>{if(G.mode==='play')bannerShow('THE PILGRIMAGE IS WALKED','end it here, or go on past the castle');},4200);}
+function pilgrimWon(){G.pilgrimWon=true;pathKeep(true,Math.floor(G.playTime||0));setTimeout(()=>{if(G.mode==='play')bannerShow('THE PILGRIMAGE IS WALKED','end it here, or go on past the castle');setTimeout(()=>{if(G.mode==='play')toast('the shore is open from the title');},4200);},4200);}
 const pilgrimEnd=()=>{const t=G.pilgrimWon&&pathTileAt(player.z);return !!t&&t.k===PATH.castleK&&!enemies.some(e=>e.hp>0&&e.engaged&&Math.hypot(e.x-player.x,e.z-player.z)<20);};
 /* ---- what is earned: [what, how many, of which horror (the codex's key)] */
 const kitNeed=(slot,k)=>KIT[slot]&&KIT[slot][k],kitHas=(slot,k)=>{const n=kitNeed(slot,k);return !n||(LORE.felled[n[0]]||0)>=n[1];};
@@ -27268,7 +27390,7 @@ function saveIn(){
 }
 // a path's reach is kept when the page may not come back (hidden, closed, restarted), not only at its end
 const marrowHeld=()=>player.marrow+(player.state==='dead'&&G.marrowDrop?G.marrowDrop.amount:0);   // (`die` lays it down before the end is counted)
-function pathKeep(won,secs){const hex=G.hexAt||0,L=loreBest(PATH.only?'ravine':'path',{hex,marrow:marrowHeld(),secs,won:!!won},(a,b)=>a.hex>b.hex||(a.hex===b.hex&&(a.marrow>b.marrow||(a.won&&!b.won))));
+function pathKeep(won,secs){const hex=hexNo(),L=loreBest(PATH.only?'ravine':PATH.from?'shore':'path',{hex,marrow:marrowHeld(),secs,won:!!won},(a,b)=>a.hex>b.hex||(a.hex===b.hex&&(a.marrow>b.marrow||(a.won&&!b.won))));
   if(L.nb)G.bestKept=true;else if(G.bestKept&&L.b.hex===hex)L.nb=true;   // (kept once already on the way: it is still this run's)
   return L;}
 function runKeep(){if(CODEX.on||(G.mode!=='play'&&G.mode!=='dead'))return;
@@ -27277,6 +27399,7 @@ function recordFill(){
   const B=LORE.best,x=id=>$(id);
   x('rcPath').textContent=B.path?'hex '+B.path.hex+(B.path.won?' \u00b7 walked':''):'\u2014';
   x('rcRav').textContent=B.ravine?'hex '+B.ravine.hex+(B.ravine.won?' \u00b7 walked':''):'\u2014';
+  x('rcShore').textContent=B.shore?'hex '+B.shore.hex:'\u2014';
   x('rcField').textContent=B.field?'felled in '+fmtT(B.field.secs):'\u2014';
   const d=defBest(false);
   x('rcDef').textContent=d.round?'round '+d.round:'\u2014';
@@ -27326,7 +27449,7 @@ function endGame(won){
       (DEF.kills||0)+' of the drowned put down &middot; '+(G.kills||0)+((G.kills||0)===1?' horror':' horrors')+' felled &middot; '+marrowHeld()+' marrow unspent<br>'+
       (b.round>0?'<span style="opacity:.7">best: round '+(+b.round)+' &middot; '+(+b.kills)+' drowned</span>':'');}
   else if(PATH.on){won=won||!!G.pilgrimWon;h2.textContent=won?'The Path Walked':'The Path Ends';
-    const hex=G.hexAt||0,L=pathKeep(won,secs);
+    const hex=hexNo(),L=pathKeep(won,secs);
     $('stats').innerHTML=(won?(PATH.only?'six thousand marrow, in ':'the Rider unhorsed and put down, in '):'the path took you at ')+mm+':'+ss+'<br>'+hex+' hexes walked &middot; '+(G.kills||0)+((G.kills||0)===1?' horror':' horrors')+' felled &middot; '+marrowHeld()+' marrow'+
       (RL.n?'<br><span style="opacity:.75;font-size:.85em">carrying '+RELICS.filter(r=>RL.on[r.k]).map(r=>r.name).join(' &middot; ')+'</span>':'')+
       (felledLine()?'<br><span style="opacity:.75;font-size:.85em">'+felledLine()+'</span>':'')+
@@ -27772,7 +27895,7 @@ function begin(){
   $('fade').style.opacity=0;
   const el=document.documentElement;
   if(el.requestFullscreen)el.requestFullscreen().catch(()=>{});
-  bannerShow(DEF.on?'THE MIRE':PATH.only?'THE RAVINE':'THE BONE PATH',DEF.on?'hold the house':PATH.on?'walk it to its end':'gather a thousand marrow');
+  bannerShow(DEF.on?'THE MIRE':PATH.only?'THE RAVINE':PATH.from?'PAST THE CASTLE':'THE BONE PATH',DEF.on?'hold the house':PATH.on?'walk it to its end':'gather a thousand marrow');
   if(DEF.on)defStart();
 }
 /* THE TITLE MENU. Three ways in — the field, the path, the house — and the
@@ -27792,19 +27915,23 @@ const MENU_TX={
   path:{ep:'the pilgrimage',name:'The path',go:'begin',t:'Thirty hexes north to the castle, and the Rider in its yard. Every sixth is a cathedral: spend your marrow at the altar on a relic for the road, if what waits in the nave will let you. Death ends it where you fall; what you have earned you keep.'},
   house:{ep:'defender',name:'The house',go:'begin',t:'Hold a house in a drowned churchyard against the Drowned, round after endless round. The lull between rounds is the shop.'},
   codex:{ep:'to look at',name:'The codex',go:'open',t:'Every horror, place, weapon and weather, laid out to look at. It marks what you have met, and what you have felled.'}};
-const ROUTE_TX={open:'Open country: graves, woods, ruins, rivers and ravines, one into the next.',ravines:'The ravines: nothing but the wooded cuts, one into the next, and the highway overhead now and then.'};
-const pageKey=()=>DEF.on?'house':PATH.only?'path:ravines':PATH.on?'path:open':'field';
+const ROUTE_TX={open:'Open country: graves, woods, ruins, rivers and ravines, one into the next.',ravines:'The ravines: nothing but the wooded cuts, one into the next, and the highway overhead now and then.',shore:'Past the castle, where the host came ashore. You begin at the thirtieth hex, with three relics for the road. One tide runs the length of it: when the bells go, get to high ground. Every sixth hex is a cathedral still, and death still ends it where you fall.'};
+const pageKey=()=>DEF.on?'house':PATH.only?'path:ravines':PATH.from?'path:shore':PATH.on?'path:open':'field';
 const wantKey=()=>MENU.k==='path'?'path:'+MENU.route:MENU.k;
-const modeOf=k=>({'field':'','path:open':'path','path:ravines':'ravine','house':'defend','codex':'codex'})[k];
+const modeOf=k=>({'field':'','path:open':'path','path:ravines':'ravine','path:shore':'shore','house':'defend','codex':'codex'})[k];
+// the shore can be begun from once the Rider has been put down, in any run (or it has been walked on already)
+function shoreOpen(){const B=LORE.best;return !!(PATH.from||B.shore||(B.path&&(B.path.won||B.path.hex>30)));}
+const menuRoutes=()=>shoreOpen()?['open','ravines','shore']:['open','ravines'];
 function menuRec(){const B=LORE.best;
   if(MENU.k==='field')return B.field?'best \u00b7 the Warden in '+fmtT(B.field.secs):'';
-  if(MENU.k==='path'){const b=B[MENU.route==='ravines'?'ravine':'path'];return b?'best \u00b7 hex '+b.hex+' \u00b7 '+b.marrow+' marrow'+(b.won?' \u00b7 walked':''):'';}
+  if(MENU.k==='path'){const b=B[MENU.route==='ravines'?'ravine':MENU.route==='shore'?'shore':'path'];return b?'best \u00b7 hex '+b.hex+' \u00b7 '+b.marrow+' marrow'+(b.won?' \u00b7 walked':''):'';}
   if(MENU.k==='house'){const d=defBest(false);return d.round?'best \u00b7 round '+d.round+' held':'';}
   const n=Object.keys(LORE.met).length;return n?n+' kinds of horror met':'';}
 function menuShow(){
   for(const el of document.querySelectorAll('#menuList .mi'))el.classList.toggle('on',el.dataset.k===MENU.k);
   const T=MENU_TX[MENU.k];$('mcEp').textContent=T.ep;   // (the way's own name is chosen in the list beside: the card does not say it again)
-  $('mcText').textContent=T.t+(MENU.k==='path'?' '+ROUTE_TX[MENU.route]:'');
+  $('mcText').textContent=MENU.k==='path'&&MENU.route==='shore'?ROUTE_TX.shore:T.t+(MENU.k==='path'?' '+ROUTE_TX[MENU.route]:'');
+  if(MENU.route==='shore'&&!shoreOpen())MENU.route='open';$('routeShore').style.display=shoreOpen()?'':'none';
   $('mcRoute').style.display=MENU.k==='path'?'flex':'none';
   for(const el of document.querySelectorAll('#mcRoute .opt'))el.classList.toggle('on',el.dataset.r===MENU.route);
   const r=menuRec();$('mcRec').textContent=r||(MENU.k==='codex'?'':'not yet walked');$('mcRec').classList.toggle('none',!r);
@@ -27819,11 +27946,11 @@ function menuGo(){
 function menuPick(k){if(G.mode!=='title')return;if(k===MENU.k&&k!=='codex'){menuGo();return;}MENU.k=k;menuShow();AudioSys.tick();}
 function menuInit(){ // the menu's first state: the page's own way when one was asked for by the address, else the last chosen (called once the world is built: only then is the page's own way known)
   let saved=null;try{saved=JSON.parse(localStorage.getItem('bp_menu')||'null');}catch(e){}
-  const asked=/[?&]mode=(path|ravine|defend)/.test(location.search);
+  const asked=/[?&]mode=(path|ravine|shore|defend)/.test(location.search);
   const pk=pageKey();
-  if(asked||!saved||!MENU_TX[saved.k]){MENU.k=pk.split(':')[0];MENU.route=pk==='path:ravines'?'ravines':'open';if(saved&&!PATH.on&&saved.route)MENU.route=saved.route;}
-  else{MENU.k=saved.k;MENU.route=saved.route==='ravines'?'ravines':'open';}
-  if(PATH.on)MENU.route=PATH.only?'ravines':'open';
+  if(asked||!saved||!MENU_TX[saved.k]){MENU.k=pk.split(':')[0];MENU.route=pk==='path:ravines'?'ravines':pk==='path:shore'?'shore':'open';if(saved&&!PATH.on&&saved.route)MENU.route=saved.route;}
+  else{MENU.k=saved.k;MENU.route=menuRoutes().includes(saved.route)?saved.route:'open';}
+  if(PATH.on)MENU.route=PATH.only?'ravines':PATH.from?'shore':'open';
   menuShow();}
 for(const el of document.querySelectorAll('#menuList .mi'))el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();menuPick(el.dataset.k);});
 for(const el of document.querySelectorAll('#mcRoute .opt'))el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(G.mode!=='title')return;
@@ -27832,7 +27959,7 @@ $('menuGo').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagat
 addEventListener('keydown',e=>{if(G.mode!=='title'||e.repeat)return;const K=MENU.keys,i=K.indexOf(MENU.k);
   if(e.code==='ArrowDown'||e.code==='KeyS'){MENU.k=K[(i+1)%K.length];menuShow();}
   else if(e.code==='ArrowUp'||e.code==='KeyW'){MENU.k=K[(i+K.length-1)%K.length];menuShow();}
-  else if((e.code==='ArrowLeft'||e.code==='ArrowRight'||e.code==='KeyA'||e.code==='KeyD')&&MENU.k==='path'){MENU.route=MENU.route==='open'?'ravines':'open';menuShow();}
+  else if((e.code==='ArrowLeft'||e.code==='ArrowRight'||e.code==='KeyA'||e.code==='KeyD')&&MENU.k==='path'){const R=menuRoutes(),n=R.length;MENU.route=R[(R.indexOf(MENU.route)+(e.code==='ArrowRight'||e.code==='KeyD'?1:n-1))%n];menuShow();}
   else if(e.code==='Enter'||e.code==='Space'){e.preventDefault();menuGo();}});
 // a page that began without a touch (`?go=1`) has its sound held: the first touch lets it go, and asks for the full screen
 let wokeOnTouch=false;
@@ -27961,7 +28088,7 @@ const DASH_PATH ={PUSH:.02,LAND:99,ROLLED:.20,DUR:.32,SPD:16.5,RISE:0,IF0:.012,I
 //  init, which runs before this line is ever reached)
 function isThief(){return LOADOUT.armour==='thief';}
 function rollProf(){let R=isThief()?(PATH.on?DASH_PATH:DASH_FIELD):(PATH.on?ROLL_PATH:ROLL_FIELD);
-  if(PATH.ebb&&wading(player.x,player.z))R=R.wet||(R.wet=Object.assign({},R,{SPD:R.SPD*.62}));                            // (thigh deep, it takes him six parts in ten as far: see THE EBB)
+  if(PATH.sea&&seaAt(player.z)!==null&&wading(player.x,player.z))R=R.wet||(R.wet=Object.assign({},R,{SPD:R.SPD*.62}));                            // (thigh deep, it takes him six parts in ten as far: see THE EBB)
   return player.stumble?(R.bad||(R.bad=Object.assign({},R,{SPD:R.SPD*.6,IF1:R.IF0+(R.IF1-R.IF0)*.5,DUR:R.DUR+.2}))):R;}   // (a roll with no breath in it: see BREATH)
 /* the fade. Every material the hero wears is already gathered for the snow
    and the blood, so it is that list again — made transparent once when the
@@ -28189,7 +28316,7 @@ function fillPause(){
   $('psGhoul').textContent=slain('ghoul')?'slain':enemies.some(e=>e.kind==='ghoul'&&e.engaged)?'awake':'sleeping';
   $('psWarden').textContent=G.bossDead?'slain':G.bossActive?'awake':'waiting';
   $('psCath').textContent=G.bossDead?'yours':G.cathedralOpen?'open':'sealed';
-  if($('psRun'))$('psRun').textContent=RUN.time+', '+wxLabel()+' · '+(PATH.on?'the path · hex '+(G.hexAt||0):RUN.village);
+  if($('psRun'))$('psRun').textContent=RUN.time+', '+wxLabel()+' · '+(PATH.on?'the path · hex '+hexNo():RUN.village);
   fillField();
 }
 function setPaused(on){
@@ -28415,7 +28542,7 @@ if(/[?&]go=1/.test(location.search)&&!CODEX.on){try{const u=new URL(location.hre
 // debug/testing handle
 const WX_WHITE=new THREE.Color(0xd8e0ee);
 window.codexShowX=(c,i)=>codexShow(c,i);window.CX_N=()=>CODEX_CATS.map(c=>c.items.length);
-window.BP={CARRY,siteOut,isLych,wp,LongBurial,LYCH,Ploughman,TILTH,PM,isTilth,Anchoress,AH,AN,isAnchor,Drover,DV,DR,isDrove,EB,EBB,ebbShape,ebbLevel,ebbTile,droveEdge,lipCatch,BR,breathSpend,shotWait,HELM,helmTick,hearthWake,boneGeo,Enemy,LOADOUT,startRagdoll,ragdolls,bloodDecal,boneDust,kickRig,CK,RL,RELICS,relicTake,altarOffer,altarBuy,setAltar,altarNear,altarPrice,KIT,kitOpen,LORE,guardAt,arenaTick,LOOK,MOSS,PLANT,sowField,sowTile,SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
+window.BP={CARRY,siteOut,isLych,wp,LongBurial,LYCH,Ploughman,TILTH,PM,isTilth,Anchoress,AH,AN,isAnchor,Drover,DV,DR,isDrove,EB,EBB,MENU,menuShow,modeOf,shoreShape,shoreKind,shoreEnd,inShore,ebbLevel,seaAt,shoreW,tileOfZ,hexNo,droveEdge,lipCatch,BR,breathSpend,shotWait,HELM,helmTick,hearthWake,boneGeo,Enemy,LOADOUT,startRagdoll,ragdolls,bloodDecal,boneDust,kickRig,CK,RL,RELICS,relicTake,altarOffer,altarBuy,setAltar,altarNear,altarPrice,KIT,kitOpen,LORE,guardAt,arenaTick,LOOK,MOSS,PLANT,sowField,sowTile,SKY,GLOW,RIGFOLD,GP,paintScar,flushPaint,camera,LORE,cxKeyOf,MEET,CODEX,GARG,OssuaryKing,SHADE,ArmHorror,Hanged,lampNear,DrownedBride,Gargoyle,PERCH,ICE,icePatch,onIce,RavineWyrm,FogWraith,wraithTick,CASTLE,RiderHorror,winchStruck,castleStone,roads,_reg:()=>({geoCache:Object.keys(geoCache).length,roads:roads.length,roadMeshes:roadMeshes.length,rigFold:RIGFOLD.size,MARKABLE:MARKABLE.length,obstacles:obstacles.length,breakables:breakables.length,lanterns:lanternLights.length,wisps:wispSystems.length,effects:effects.length,world:world.children.length,scene:scene.children.length,enemies:enemies.length,tiles:PATH.tiles.length,terrain:PATH.terrain.length,baked:BAKED.size,bakedLost:[...BAKED.values()].filter(r=>{let p=r.mesh;while(p.parent)p=p.parent;return p!==scene;}).length,garg:GARG.a.length,decks:(PATH.decks||[]).length,spawnQ:(PATH.spawnQ||[]).length}),_heightAt:heightAt,_renderer:renderer,slopeHold,slopeY,xfStart,XF,turnDay,LEAF,worldLights,pathEdge,pathSurfaceY,strikeBreakables,streamAt,wading,PROG_KEEP,buildTile,teardownTile,RAVINE,batShatter,flyBone,boltCant,boltCycle,slideMotion,CLIP_WARM,renderFrame,updateLock,lockCands,BAKED,bakeWorld,unbake,unbakeGroup,markTree,markStone,G,player,IN,Input,enemies,DEF,HOUSE,bladeMeetsStone,buildStakes,siegeTargets,laneLamps,defSummon,hitscan,MARROW,shedMarrow,setShop,shopBuy,shopItems,defAlive,defNextRound,defBoss,defRoundHeld,spawnDrowned,severLimb,zombieGore,PL,PW,PH,STAIR_L,wading,bashSeg,mendSeg,segFall,houseFrac,bladeTrail,RUN,WX,lockScore,get boss(){return boss;},bonfires,AudioSys,scene,renderer,camera,decals,bloodDecal,elemDrops,spawnElemDrop,spawnFoe,heightAt,summonAngel,
   summonGhoul:(x,z)=>{const e=new GraveGhoul(x,z);enemies.push(e);return e;},summonBellHorror,CUT,cutPlay,cutEnd,cutWarden,cutAngel,cutGhoul,cutBell,lockReach,splitEnemy,effects,scars,slashArc,groundWave,breakables,breakPew,ragdolls,obstacles,LOADOUT,cycleLoadout,fillHero,setPaused,FPS,GUNS,CALIBRES,ATTACH,setPov,fireGun,hitscan,gunSpheres,gunAimBase,shootable,RELOAD,reloadPlan,cancelReload,reloadMotion,rlW,MAGDROPS,cycleGun,cycleAtt,attOf,applyAttachment,gunAmmo,resOf,startReload,gunRay,coneNow,gunHeld,gunOf,SHELLS,ejectShell,VIEW,applyFov,adsFovOf,saveView,fillView,dashGhost,rocketBurst,HOLES,punchHole,woundEnemy,clearWounds,popHead,calOf,surfaceHit,holeTargets,lanternLights,applyTime,setWeather,cycleField,snowStamp,TROD,TRAIL,printSnow,snowDeep,lodUpdate,lodSet,lodParts,snowSink,onStone,cathDist,snowPuff,SHADOW,shadeRigs,poseRise,poseBatCharge,poseHomerun,poseLight,homeRun,homeRunOK,resetPose,riseUp,poseWalk,poseWandCast,poseRun,plantHand,riseTip,GP,fireBite,setAblaze,tickBurn,markTree,get treeMarkCount(){return treeMarkCount;},get stoneMarkCount(){return stoneMarkCount;},MARKABLE,markStone,worldLights,texCache,wrapA,GP,paintScar,overBrink,brinkOut,groundGone,groundSurfaceY,fellTree,seamGrab,markY,foeY,lockMarker:()=>lockMarker,thorStrike,throwKatana,recallKatana,BUB:()=>BUBBLES,castBubble,camStone,updateCamera,LPOOL,PATH,buildTile,cathZ,pathHeightAt,constrain,endGame,cath:()=>{let c=null;scene.traverse(o=>{if(o.name==="cath")c=o;});return c;}};
 
 })(); /* end BONEPATH */
