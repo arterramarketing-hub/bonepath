@@ -664,7 +664,8 @@ cheekbones, teeth and a jaw that opens. What a body was buried in tells it apart
 a rag and a belt; a baldric; a rusted kettle helm and a shoulder plate; a winding
 sheet over one shoulder and the head; and, for the ones that throw, a hood, a
 mantle and a skirt. The Ossuary King, the Lamplighter, the Hanged and the Rider
-are the same bones (the Rider in a flat-topped great helm and a breastplate).
+are the same bones (the Rider in a flat-topped great helm and a breastplate), and his horse has its own:
+see The Rider.
 
 The **Gravewarden** is his own: ram's horns, a muzzle with tusks, half again the
 bone. His breastbone is gone and the ember hangs in the open cage. He wears a
@@ -2928,6 +2929,15 @@ path; `?castle=4` raises it at the fourth hex for testing.
 What the castle keeps: a dead knight in a great helm on a dead warhorse,
 waiting in the yard with its lance up. Walk in through the gate and it is
 introduced — the place, the rise, the horse rearing and screaming, its name.
+
+The horse is a skeleton, bone by bone from George Stubbs's *Anatomy of the Horse*
+(1766): the long skull with its round cheek and grinders, five neck bones under a dried
+cord and what is left of a mane, ribs over a dark core, the point of the hip, the wrist
+a rider calls a knee and the hock that bends back, one hoof to a leg. Over it a war
+saddle, half a chanfron with its spike, and a blood-red trapper in rags. It walks, trots
+and gallops as Eadweard Muybridge photographed horses doing it: the trot across the
+corners in pairs, the gallop hind, hind, fore, fore and then all four gathered in the
+air. It rears off planted hind feet and pulls up with its forelegs braced.
 
 - **The charge** — it trots to the end of the yard away from you, turns to
   face you, and the horse **rears and screams**: that is the tell. Then it

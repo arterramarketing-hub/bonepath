@@ -4217,6 +4217,47 @@ after `Two Flayed Men and Their Skeletons` (Met 358117) and Duerer's skull (3362
   painted material, iron and rust in the corners.
 - 111 kB of text. `sed`'s copies with one `make` forced are how each was judged.
 
+## The Rider's horse, from Stubbs (24 December 2026)
+
+The rider had been rebuilt and still sat on boxes and cylinders under a salmon blanket.
+`tools/blender/horse.py`; `GAIT`, `gaitAt`, `RiderHorror.gait` in the game.
+
+- **Sources, all the Met's open pictures.** The bones: the first skeleton table of Stubbs's
+  `Anatomy of the Horse` (359031, image DP353983; its other two images are the flesh). Hide,
+  mane and cloth on a dead horse: Stefano della Bella, `Death on the Battlefield` (363470).
+  Gallop: Muybridge 266441. Trot: 266439, which also keeps a leaping horse (hind feet planted,
+  forelegs folded) that the rear is after. **266429 to 266438 are people, an elephant and a
+  dog**, not horses. The museum has no plate of a walk: ours is the trot's leg on a walk's beat.
+- **Joints were read off the table in pixels** (1300 to the ground, 990 to the withers: `S`).
+  A leg has two joints here and a horse's has five, so the humerus and radius are one piece to
+  the wrist, the femur and tibia one piece to the hock. What that costs is a stifle that
+  cannot fold; the hock and a slide of the hip make it up.
+- **The old neck joint stood .33 m too far out**, and with real bones on it the horse was a
+  dragon. The neck is at the first rib now. The hit spheres were NOT moved: they ride
+  empties (`rig.hitP`, `hitB`, `hitN`, `hitH`) that move as the first horse did, and the head's
+  lands on the middle of the new face. (The rider's own two follow him, as they did: the new
+  pitch of the gallop moves them less than .1 m.)
+- **The gait was one bound for every speed**: the hind pair half a stride from the fore pair,
+  .12 apart, at a trot as at a gallop. A row of `GAIT` is one leg from the frame its hoof
+  lands, two angles measured on each of twelve frames (both legs of a pair measured, then
+  averaged: mostly within ten degrees, as much as forty just as a hind hoof swings through). Landings, as shares of the stride: hind .90,
+  hind .06, fore .23, fore .40.
+- **A hoof that is down should not slide**: the swing is scaled by ground speed over
+  `duty`, `hz` and `reach`. The beats are those the hoof sounds already had (.30 s a beat at a
+  walk and trot, .11 at a gallop), so no sound moved. Lowest corner of a hoof that is down:
+  within 6 cm of the soil at every gait; the old one stood 8 cm under it.
+- A shoulder hangs in muscle, so `L.dy` lets the joint slide up to 13 cm to meet the ground.
+- A skid solved like the hind leg buckled the forelegs at the wrist. A horse pulling up props
+  itself on straight ones: both angles the same.
+- **The tail curled up over the croup like a dog's** (positive x lifts what points at -z).
+- **The first horse was 3,200 triangles**; it is 1,900 (was 1,250) in 20 meshes (were 33). What
+  went was never seen: edges of flat bones (`leaf`), a fifth side on each leg bone, the ribs
+  behind the shoulder.
+- `drape` coloured by `k%2` over three breadths is the checkerboard again: `(k%n)%2`.
+- Its colours are its own list, hung on the end of `BONE_BLOCK.pal` (`p` in a part), so a new
+  colour for the host moves none of them.
+- To look: `node tools/models/turn.js index.html OUT rider`.
+
 ## The world's pieces, from Blender (23 December 2026)
 
 First of the list in `docs/blender/WORLD_AUDIT.md`: trees, lanterns, graves.
@@ -4773,8 +4814,8 @@ pictures all said the same thing: dead straight walls standing on bare soil.
       `Enemy('boss',{rider:true})`, so **every `this.boss` rule that means "the
       Warden in the nave" also checks `!this.rider`** (`onBossDead`, the nave
       clamp). `riderYard` holds it to the yard; `riderFell` opens the keep.
-      The horse's rigid parts are folded (`hbs`/`nks`/`hds`): anything that must
-      move goes on a joint group, never in those.
+      The horse was folded by material (`hbs`/`nks`/`hds`) until 24 December 2026;
+      now it is one part a joint ("The Rider's horse, from Stubbs").
 
     ### The world, the path and the modes
 
