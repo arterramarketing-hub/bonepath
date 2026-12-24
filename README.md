@@ -1327,7 +1327,7 @@ you can see from anywhere — and you wake again at the pilgrim's gate on
 the far southern edge: one long corpse-run to win it back. There is no rest and no fire to kindle: the only mending is
 what the fallen shed. Nothing on a horror's body glows before it
 strikes any more — the tell is in **the eyes**: every hollow has them
-now (dark in their sockets on the small ones), and a quarter second
+now (dark in their sockets on the small ones), and a third of a second
 before the arm comes down they **glow** — lit up hot in their own
 colour, swollen, with a halo of it. That quarter
 second is the moment to roll: a roll begun on the flare — even a beat
@@ -2525,6 +2525,45 @@ than three times it, which leaves it almost exactly where it stood before
 the host got tougher. Left at three, a red hollow would be sixteen swings
 of the greatsword — not a harder fight, only the same fight held down for
 twice as long.
+
+## Breath, and what greed costs
+
+Two cuts are safe. The third is greed.
+
+- **A parry is a choice.** Only the first cut of a chain can break a blow,
+  only while the arm is still rising, and never a brute's. It used to be any
+  cut at all, so a thumb that only mashed parried every brute it met.
+- **Past the flare the blow is coming.** Once a horror's eyes light, a light
+  cut hurts it and does not stop it. A brute and the Warden hold through the
+  whole raise. A charged blow still breaks through, and breaks a guard.
+- **The eyes give longer warning**: a third of a second, not a quarter.
+- **Patience pays.** A cut into a horror's recovery counts double toward the
+  stagger.
+- **A flick is never lost.** Asked for early in a swing, it is played as soon
+  as the swing allows.
+- **A brute's finishing cut** takes seventy of its life and lays it flat; it
+  no longer kills whatever is left.
+
+**Breath** is ten small bones under the hearts, there only while it is not
+whole. A full one is six cuts of the greatsword, and the last two bones are a
+roll kept back from the cuts. When only those are left the row goes red.
+Nothing is ever refused: a cut without breath is a third slower and does three
+fifths, and a roll without it is short and slow to rise. He bends, and his
+shoulders heave. It comes back in about two seconds of standing, walking or
+reeling. A finishing cut, a backstab and a parry give some back. Running is
+free until something awake is within fourteen metres. The guns cost none.
+
+## What death costs
+
+- **On the path** the run still ends, and your **helm waits** at the hex where
+  you fell, in your next run by the same route, with half your marrow and one
+  of your relics in it. Die short of it and it is gone.
+- **In the field** each death takes a **heart** from the row, and it lies in
+  the helm with your marrow. Reach it and both are yours again. Never below
+  five.
+- **In the house**, once a run, while the fire still burns, you are **dragged
+  to the hearth**: half your hearts, the fire out for good, the unspent marrow
+  gone and the two worst walls down.
 
 ## Life, in hearts
 

@@ -9,6 +9,8 @@
            fills the magazine); every horror in the codex is hit, maimed, cut in half and killed; nothing is left behind
    death   the pilgrim dies each of the ways there is and gets up again whole; the marrow is where he fell; the Warden falls
            and the altar ends the run
+   greed   what mashing costs: a parry is only a chain's first cut and never a brute's, a blow past the flare is not stopped by a light
+           cut, a flick is remembered, breath runs out and comes back, a charge breaks a guard; and the helm, the scar and the hearth
    pad     a controller's every button does what the README says, and a pad pulled out mid-stride lets go of the stick
    save    junk in every key the game keeps still boots, begins, pauses and ends a run; a save copied out and loaded back is
            the same record
@@ -24,7 +26,7 @@
 const fs=require('fs'),path=require('path');
 const argv=process.argv.slice(2);
 const FILE=path.resolve((argv.find(a=>a.startsWith('--file='))||'').slice(7)||path.join(__dirname,'../../index.html'));
-const ALL=['combat','death','pad','save','warden','mire','sky'];
+const ALL=['combat','greed','death','pad','save','warden','mire','sky'];
 const want=argv.filter(a=>!a.startsWith('--')),RUN=want.length?want:ALL;
 for(const w of RUN)if(!ALL.includes(w)){console.error('unknown check '+w+' — one of '+ALL.join(', '));process.exit(2);}
 function chromePath(){
@@ -152,6 +154,56 @@ async function checkCombat(){
   }
 }
 
+/* ---- what greed costs ---- */
+async function checkGreed(){
+  const p=await open(F);
+  const r=await p.pg.evaluate(()=>{const B=BP,P=B.player,G=B.G,BR=B.BR,bad=[],say={};const is=(c,m)=>{if(!c)bad.push(m);};
+    const foe=(k,d,o)=>{__clear();P.x=36;P.z=40;P.state='free';P.t=0;P.facing=Math.PI;P.hp=P.maxHp;P.hurtGrace=0;P.br=100;P.slack=false;P.flick=null;P.postRollT=9;G.hitstop=0;G.slowMo=1;const e=B.spawnFoe(k,36,40-d,o||{plain:true});e.state='chase';e.t=0;e.facing=0;e.x=36;e.z=40-d;
+      e.rig.root.visible=true;return e;};
+    const cut=(e,chain,at,atk)=>{P.state='attack';P.chain=chain;P.slack=false;e.begin(atk||'chop');e.t=at*e.windDur();e.hp=e.maxHp;e.poise=0;const k=Math.random;Math.random=()=>.5;P.meleeHit(14,2.6,1.15,1,.35,{});Math.random=k;return e.state;};
+    // 1 and 2: the parry and the armour
+    let e=foe('hollow',1.6);
+    is(cut(e,0,.42)==='stagger','the first cut of a chain did not parry a rising arm');
+    e=foe('hollow',1.6);is(cut(e,1,.42)==='windup','a chained cut parried');
+    e=foe('hollow',1.6);e.poiseMax=1;is(cut(e,1,.9)==='windup','a light cut stopped a blow past the flare');
+    e=foe('hollow',1.6);e.begin('chop');e.t=.9*e.windDur();P.chain=1;P.meleeHit(16,2.7,1.2,3,.45,{});is(e.state!=='windup','a heavy blow did not break it');
+    e=foe('big',1.8);is(cut(e,0,.6)==='windup','a brute was parried');
+    // a charge breaks a guard from in front
+    e=foe('hollow',1.7,{shield:true});if(e.shield){__pump(30);e.x=36;e.z=38.3;e.facing=0;e.shieldUp=1;P.x=36;P.z=40;P.facing=Math.PI;is(e.shieldBlocks(P.x,P.z,3)==='break','a charge does not break a guard');}
+    // 3: a flick asked for too early is played as soon as it can be
+    e=foe('hollow',30);P.state='attack';P.t=0;P.atkT0=0;P.combo=0;P.chain=0;P.hitDone=false;P.atkDur=.68;__pump(8);__tap('KeyK');let at=0;for(let i=0;i<60&&P.state==='attack';i++){__pump(1);at=P.t;}is(P.state==='roll','a flick early in a swing was lost ('+P.state+')');
+    // 4: breath
+    e=foe('hollow',30);__pump(40);P.br=100;let n=0;P.state='attack';while(!B.breathSpend('cut')&&n<30)n++;say.cuts=n;is(n>=5&&n<=7,'a full breath is '+n+' greatsword cuts');is(P.br>=BR.KEEP-.1,'the cuts took the last roll');
+    is(P.slack===true,'a cut with no breath is not a poor one');P.state='free';P.slack=false;let f=0;while(P.br<100&&f<400){__pump(1);f++;}say.back=(f/60).toFixed(1);is(f>70&&f<170,'breath came back in '+f+' frames');
+    P.br=4;__tap('KeyK');is(P.stumble===true,'a roll with no breath was a good one');__pump(70);P.br=100;__tap('KeyK');is(!P.stumble,'a roll with breath was a poor one');__pump(70);
+    // 5: a thumb that only mashes
+    const mash=(k,N)=>{let lost=0,won=0,clean=0,t=0;for(let j=0;j<N;j++){const e=foe(k,3+j%3);e.z=40-3-(j%3);let had=0;for(let i=0;i<60*25&&e.hp>0;i++){if(i%9===0)__key('KeyJ');if(i%9===2)__key('KeyJ',1);const h=P.hp;__pump(1);if(P.hp<h)had+=h-P.hp;P.hp=P.maxHp;t++;if(P.state==='dead')break;}
+        if(e.hp<=0)won++;lost+=had/10;if(!had)clean++;__pump(20);}return {won,hearts:+(lost/N).toFixed(1),clean:clean+' of '+N,secs:+(t/60/N).toFixed(1)};};
+    say.brute=mash('big',10);say.hollow=mash('hollow',10);
+    is(say.brute.hearts>=1,'mashing a brute costs '+say.brute.hearts+' hearts');is(say.brute.won===10,'a brute was never put down');
+    // 6: the scar
+    __clear();P.x=2;P.z=40;P.state='free';P.marrow=0;const m0=P.maxHp;P.hp=5;P.hurtGrace=0;P.takeHit(20,2,38,true,'blade');__pump(430);is(P.maxHp===m0-10&&P.hp===m0-10,'the field did not take a heart ('+P.maxHp+')');
+    const D=G.marrowDrop;is(D&&D.scar,'the heart is not in the helm');if(D){P.x=D.x;P.z=D.z;__pump(3);is(P.maxHp===m0&&!G.marrowDrop,'the heart was not given back');}
+    for(let i=0;i<4;i++){P.x=2;P.z=40;P.state='free';P.hp=5;P.hurtGrace=0;P.takeHit(20,2,38,true,'blade');__pump(430);}is(P.maxHp===50,'four deaths left '+P.maxHp/10+' hearts');
+    const nn=__nan();if(nn.length)bad.push('NaN '+nn);return {bad,say};});
+  const e1=await p.all();await p.ctx.close();
+  // the helm on the path, over two runs
+  const q=await open('mode=path&'+F,{init:()=>{if(!sessionStorage.seen){sessionStorage.seen=1;localStorage.setItem('bp_helm','{"k":2,"m":120,"r":"widow","rav":false}');}}});
+  const h=await q.pg.evaluate(()=>{const B=BP,P=B.player,G=B.G,bad=[],is=(c,m)=>{if(!c)bad.push(m);};
+    let i=0;for(;i<900&&!(G.marrowDrop&&G.marrowDrop.helm);i++){P.hp=P.maxHp;P.hurtGrace=1;P.x=0;if(P.z>-40)P.z-=.2;__pump(1);}const D=G.marrowDrop;is(D&&D.helm,'no helm waited on the path');
+    if(D){const t=B.PATH.tiles[2];is(D.z<t.z0&&D.z>t.z1,'the helm is not on its own hex');const m=P.marrow;P.x=D.x;P.z=D.z;P.state='free';__pump(3);is(P.marrow>=m+120,'the marrow was not in it ('+m+' to '+P.marrow+')');is(B.RL.on.widow===true,'the relic was not in it');is(!localStorage.getItem('bp_helm'),'the helm waits twice');}
+    __clear();P.marrow=300;P.hp=5;P.hurtGrace=0;P.state='free';P.takeHit(20,P.x,P.z-2,false,'blade');__pump(10);let o={};try{o=JSON.parse(localStorage.getItem('bp_helm'));}catch(e){}is(o&&o.m===150&&o.r==='widow'&&o.k>=1,'the helm he left is '+JSON.stringify(o));
+    __pump(420);is(G.mode==='victory','the path did not end where he fell ('+G.mode+')');return bad;});
+  const e2=await q.all();await q.ctx.close();
+  // the house wakes him once
+  const d=await open('mode=defend&'+F);
+  const w=await d.pg.evaluate(()=>{const B=BP,P=B.player,G=B.G,bad=[],is=(c,m)=>{if(!c)bad.push(m);};__pump(60);const die=()=>{P.hp=5;P.hurtGrace=0;P.state='free';P.takeHit(20,P.x,P.z-2,false,'blade');__pump(430);};
+    const n=B.HOUSE.segs.filter(s=>s.state<2).length;P.marrow=90;die();is(G.mode==='play'&&P.state==='free','the hearth did not wake him ('+G.mode+')');is(P.hp<=P.maxHp/2+5&&P.hp>0,'he woke on '+P.hp);is(P.marrow===0,'he kept his marrow');
+    is(!B.HOUSE.hearth.on,'the fire still burns');is(B.HOUSE.segs.filter(s=>s.state<2).length===n-2,'the walls stand');__pump(200);die();is(G.mode==='victory','the hearth woke him twice ('+G.mode+')');return bad;});
+  const e3=await d.all();await d.ctx.close();
+  verdict('greed',r.bad.concat(e1,h,e2,w,e3),r.say.cuts+' cuts to a breath, back in '+r.say.back+'s; mashing a brute: '+JSON.stringify(r.say.brute)+', a hollow: '+JSON.stringify(r.say.hollow));
+}
+
 /* ---- death, and the end of the field ---- */
 async function checkDeath(){
   const p=await open(F);
@@ -242,9 +294,9 @@ async function checkPad(){
 }
 
 /* ---- what is kept ---- */
-const KEYS=['bp_view','bp_sfx','bp_music','bp_defend_best','bonepath.loadout','bp_att','bp_pov','bp_lore','bp_menu','bp_lock','bp_perf','bp_tab_pause','bp_tab_shop'];
+const KEYS=['bp_helm','bp_view','bp_sfx','bp_music','bp_defend_best','bonepath.loadout','bp_att','bp_pov','bp_lore','bp_menu','bp_lock','bp_perf','bp_tab_pause','bp_tab_shop'];
 const JUNK={empty:'',word:'gone',nul:'null',list:'[]',number:'7',string:'"x"',cut:'{"best":{"field"',
-  shape:{bp_view:'{"fov":"wide","sens":null,"res":9}',bp_defend_best:'{"round":"x","kills":null}','bonepath.loadout':'{"weapon":"gone","armour":"gone","charge":"gone","bowCharge":7,"katanaCharge":"gone"}',bp_att:'{"m4":"gone","nogun":3}',bp_lore:'{"met":null,"felled":null,"best":null}',bp_menu:'{"k":"gone","route":4}',bp_pov:'1',bp_perf:'1',bp_tab_pause:'"]',bp_tab_shop:'gone'},
+  shape:{bp_helm:'{"k":"x","m":-4,"r":"gone"}',bp_view:'{"fov":"wide","sens":null,"res":9}',bp_defend_best:'{"round":"x","kills":null}','bonepath.loadout':'{"weapon":"gone","armour":"gone","charge":"gone","bowCharge":7,"katanaCharge":"gone"}',bp_att:'{"m4":"gone","nogun":3}',bp_lore:'{"met":null,"felled":null,"best":null}',bp_menu:'{"k":"gone","route":4}',bp_pov:'1',bp_perf:'1',bp_tab_pause:'"]',bp_tab_shop:'gone'},
   half:{bp_lore:'{"best":{"field":null,"path":{},"ravine":7}}',bp_menu:'{"k":"house"}',bp_defend_best:'null',bp_view:'{"fov":1e9,"sens":-4}'}};
 async function saveBoot(put,mode){ // boot on this storage, look at the menu, begin, pause, end the run: the first complaint, or ''
   let p;try{p=await open(F+(mode?'&mode='+mode:''),{stay:true,blind:true,init:s=>{if(!sessionStorage.put){sessionStorage.put=1;for(const k in s)localStorage.setItem(k,s[k]);}},arg:put});}catch(e){return String(e.message);}
@@ -380,7 +432,7 @@ async function checkSky(){
 
 (async()=>{
   if(!fs.existsSync(FILE)){console.error('no such file '+FILE);process.exit(2);}
-  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,death:checkDeath,pad:checkPad,save:checkSave,warden:checkWarden,mire:checkMire,sky:checkSky};
+  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,greed:checkGreed,death:checkDeath,pad:checkPad,save:checkSave,warden:checkWarden,mire:checkMire,sky:checkSky};
   for(const w of RUN){const t=Date.now();console.log('\n['+w+']');
     try{await D[w]();}catch(e){fail(w,'harness: '+String(e&&e.message||e).split('\n').slice(0,2).join(' '));}
     console.log('  ('+((Date.now()-t)/1000).toFixed(0)+'s)');}

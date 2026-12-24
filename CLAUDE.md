@@ -200,6 +200,14 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - Hitstop, shake and `camKick` go by the WEAPON (`HW` in `meleeHit`), never by `dmg` after the loop.
 - Stains go through `bloodDecal`/`boneDust`: painted on soil, a mesh only on stone.
 
+### Breath, greed and death
+- Every strike pays through `breathSpend('cut'|'dash'|'big')`, every dodge through `breathRoll()`. **Nothing is ever refused**: no
+  breath means `slack` (slower, weaker, no poise) or `stumble` (a short roll, through `rollProf`), never an ignored thumb.
+- `armoured()` holds a blow past the flare against poise under three. A charge that should break a guard or a blow has poise 3.
+- The flare is `EYE_CUE`; every roll's `IF1` must outlast it plus the strike (.42 s). Change one, change both.
+- `flick` keeps a dodge asked for too early. `play.js greed` tests all of it, and plays a masher: a brute must cost him.
+- What waits after a death is laid by `layHelm`; the path's is `bp_helm`, read only through `helmRead`.
+
 ### The hands on a sword
 - **The strong hand is under the cross, the other at the pommel** (`REGRIP`, `gripLo`..`gripHi`). Never swap them;
   a new two-handed weapon names its grip there. `node tools/check/grip.js`: left hand 0 cm off, wrist never past 110 degrees.
@@ -354,7 +362,8 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - Frost SLOWS a `this.boss` (`BOSS_CHILL`), never holds it. Rounds into the
   Warden go through `leadBite` (`LEAD`, `isWarden`): retune guns there, not
   in his life. `opts.bossK` scales one blow on a boss.
-- A parry is a blow aimed at you (not `bash`, facing him).
+- A parry is a blow aimed at you (not `bash`, facing him), met by the FIRST cut of a chain (`!this.chain`) while its
+  arm rises, never a brute's. A new way into a strike sets `chain` and calls `breathSpend`.
 - Bell-Called: the bell is `tough` + `onHit`; the skull is WARDED, not
   `untouchable`;
   `barFrac`; floaters set `flies` (`aloft(e)`); the jaw opens on +x; hands

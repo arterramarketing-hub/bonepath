@@ -4127,6 +4127,33 @@ about 3,000 a hero, 1,100 a host horror, 2,000 a mini-boss.
 - The cloth of the heaviest outfit (Wizard, 133 points) steps in .16 ms on the
   test machine; the old Knight's took .05.
 
+## Greed (24 December 2026)
+
+The owner wants it brutal. The first idea was stamina; a simulation of the swing, parry, poise and roll code said something else first.
+
+- **Stamina alone did nothing to a masher** (simulated: hex 12 before, hex 12 after). He was living on an accident: any cut landing after 40% of a
+  horror's raise parried it, a greatsword's chained cuts land every .50 s, and a brute's window was .53 s wide. He could not miss it. Making the parry
+  deliberate took him to hex 5 by itself.
+- **The same bot in the real game, 16 fights each, live build against this one** (hearts lost a fight, median seconds):
+
+  | | live | now |
+  |---|---|---|
+  | masher, one hollow | 0.0, 3.2 s | 0.6, 5.4 s |
+  | masher, one brute | 0.6, 3.9 s | 1.9, 5.9 s |
+  | masher, three hollows | 0.7, 9.8 s | 1.5, 10.4 s |
+  | two cuts then waits, one hollow | 0.0, 4.0 s | 0.0, 4.8 s |
+  | two cuts then waits, one brute | 0.0, 3.8 s | 0.0, 8.3 s |
+  | two cuts then waits, three hollows | 1.5, 13.3 s | 0.4, 13.4 s |
+
+  The careful player is not punished; his brute takes twice as long. If that drags under a real thumb, raise `BR.BACK` before cutting costs.
+- **This is the MILDER of two packages.** Left out, by the owner's choice: horrors that answer a third cut at once, a smaller life orb, poise that
+  drains, weapon kills lost on a path death. The guns pay nothing yet and are still the easy way through the host.
+- **The double slash never broke a guard.** Its first cut had poise two, was thrown back off the planks, and the recoil ate the second. It has three now,
+  as has the whirlwind's first turn.
+- The flare went from .25 to .33 s because the old one asked for a roll within .31 s, near a thumb's limit. The short rolls (the path's, the thief's)
+  ended before the blow at that length: `IF1` grew with it.
+- "Patience pays" is not for rounds: a held trigger would have staggered the Warden for free.
+
 ## The hands on the sword (24 December 2026)
 
 The owner: "the animations are getting better, but there's something off", and then, of the fencing books, "depictions are second source data;
