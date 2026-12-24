@@ -4139,7 +4139,7 @@ Measured first, twenty seconds of trigger into a hollow that cannot die: M4 99 a
 - **Holding the trigger beat pacing it** while a winded round did three fifths, because a gun loses no footing by it. A winded round grazes (`GRAZE` .45): paced, the M4
   does 60 and held 56.
 - Five horrors at once, trigger held: the M4 lost no hearts, now 1.5. The Long Burial: 48 s with it, was 34.
-- The SPAS and the Kar98k were never the trouble and barely moved.
+- The SPAS and the Kar98k were never the trouble and barely moved. (The Kar98k is the one gun still better held: 39 to 30.)
 - `gunHit` reads `player.slack`, set by the round itself; the cone and the heaving sights ask `winded()`.
 
 ## The Long Burial (24 December 2026)
