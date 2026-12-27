@@ -514,7 +514,7 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 cd tools/check && npm install     # once
 node run.js                       # everything, ~8 minutes
 node run.js parse boot            # the quick pass, ~1 minute
-node play.js                      # the game PLAYED: blows, greed, the Long Burial, the Ploughman, the Anchoress, the Drover, the Ebb, what the audits found (`mended`, `phone`), walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
+node play.js                      # the game PLAYED: blows, greed, the Long Burial, the Ploughman, the Anchoress, the Drover, the Ebb, what the audits found (`mended`, `mended2`, `phone`), walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
 ```
 
 `parse` (scripts compile; the three line carries every name), `pilgrim` (altar,

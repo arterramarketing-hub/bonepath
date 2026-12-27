@@ -12,6 +12,7 @@
    greed   what mashing costs: a parry is only a chain's first cut and never a brute's, a blow past the flare is not stopped by a light
            cut, a flick is remembered, breath runs out and comes back, a charge breaks a guard; and the helm, the scar and the hearth
    mended  what the audit of 27 December 2026 found, one test a fault: burns past a gate, the mark, the chain, the gate, breath, saves, helms, the stairs, the shore's back edge
+   mended2 the rest of it: the thrown blade, the broken share, the altar's price, trees in the road, bodies in the river, what the pad reaches
    phone   the same audit, on the screen: what a thumb can reach, what lies over the pilgrim, the lessons, the levels, calm, a weak signal (sw.js)
    ebb     the shore: its start, the bell, the water, what it covers and gets up, eight hexes of it on foot, the deep, its far end, and its place on the title
    drove   the causeway: the edge (his own feet, a throw, a stone that holds once, the lip, the drop), each blow of the Drover, the chain cut, the rope
@@ -35,7 +36,7 @@
 const fs=require('fs'),path=require('path');
 const argv=process.argv.slice(2);
 const FILE=path.resolve((argv.find(a=>a.startsWith('--file='))||'').slice(7)||path.join(__dirname,'../../index.html'));
-const ALL=['combat','greed','burial','plough','anchor','drove','ebb','mended','phone','death','pad','save','warden','mire','sky'];
+const ALL=['combat','greed','burial','plough','anchor','drove','ebb','mended','mended2','phone','death','pad','save','warden','mire','sky'];
 const want=argv.filter(a=>!a.startsWith('--')),RUN=want.length?want:ALL;
 for(const w of RUN)if(!ALL.includes(w)){console.error('unknown check '+w+' — one of '+ALL.join(', '));process.exit(2);}
 function chromePath(){
@@ -417,7 +418,8 @@ async function checkMended(){
     const m0=P.marrow;for(let i=0;i<200&&e.untouchable;i++)hold(0,3,1);e.hp=3;B.fireBite(e);B.fireBite(e);let had=0;for(let i=0;i<900&&!(e.hp<=0);i++){P.hp=P.maxHp;P.hurtGrace=1;if(P.state==='grabbed'){had=1;if(i%8===0)__tap('KeyJ');}__pump(1);}for(let i=0;i<400;i++)hold(0,0,1);is(e.hp<=0,'fire did not finish him ('+e.state+')');{const paid=P.marrow-m0+B.MARROW.motes.reduce((n,m)=>n+(m.v||0),0);is(paid>=890,'he paid '+paid);}is(B.MARROW.motes.every(m=>isFinite(m.x)),'marrow nowhere');});
   // the coffin: no standing across the grave, nor with a back to the wall
   await site('lych=3','lych',({B,P,G,is,t,e})=>{{const h=e.hp;e.hp=Math.ceil(e.maxHp*.4)+1;B.fireBite(e);B.fireBite(e);for(let i=0;i<260;i++){P.hp=P.maxHp;P.hurtGrace=1;__pump(1);}is(e.hp>=e.maxHp*.4-.1&&e.men.some(m=>m.hp>0),'fire on the hand ended it ('+e.hp+')');e.hp=h;e.burnT=0;}
-    for(const [x,z,ph]of[[0,7.1,1],[13.6,0,1],[-13.6,3,1],[0,16.6,1]]){let hits=0;for(const m of e.men){m.hp=m.maxHp;}e.cx=x?-Math.sign(x)*6:4;e.cz=t.zc-6;e.go('walk');e.cool=.5;for(let i=0;i<60*45;i++){P.hp=P.maxHp;P.hurtGrace=0;if(P.state==='free'||P.state==='hurt'){P.state='free';P.x=x;P.z=t.zc+z;}for(const m of e.men)m.hp=m.maxHp;const h=P.hp;__pump(1);if(P.hp<h){hits++;if(hits>1)break;}}is(hits>1,'forty-five seconds at '+x+','+z+' and '+hits+' blows found him');}});
+    for(const m of e.men)m.takeHit=()=>{};const S0=P.takeHit,F0=P.floored;let hits=0;P.takeHit=function(){hits++;return 'immune';};P.floored=function(){hits++;};
+    for(const[x,z]of[[0,7.1],[10.8,14],[-10.8,14],[15.4,0],[-15.4,0],[0,18.2],[0,-18.2]]){hits=0;let i=0;for(;i<60*40&&hits<3;i++){P.state='free';P.hp=P.maxHp;P.hurtGrace=0;P.x=x;P.z=t.zc+z;P.vx=P.vz=0;__pump(1);}is(hits>2,'forty seconds at '+x+','+z+' and '+hits+' blows found him');}P.takeHit=S0;P.floored=F0;});
   // the shut gate, the share, the back, the crook, no breath
   {const p=await open('mode=path&castle=4&'+F),r=await p.pg.evaluate(()=>{const B=BP,P=B.player,PA=B.PATH,G=B.G,bad=[],is=(c,m)=>{if(!c)bad.push(m);};B.LOADOUT.weapon='katana';B.LOADOUT.katanaCharge='iai';P.rebuild();for(let i=0;i<1500&&!(PA.castle&&PA.castle.step>2&&P.z<PA.castle.zc+34);i++){P.hp=P.maxHp;P.hurtGrace=1;P.state='free';P.x=0;P.z-=.4;for(const e of B.enemies)if(e.kind!=='rider')e.x=300;__pump(1);}
       const t=PA.castle;is(!!t,'no castle');const g=t.zc+B.CASTLE.FZ;for(const dt of[1,2,3]){const h=B.spawnFoe('hollow',0,g-7);h.maxHp=h.hp=1e5;P.x=0;P.z=g+4.4;P.facing=Math.PI;P.state='iai';P.t=0;P.iaiGo=0;P.iaiDist=12;P.iaiHits=[];P.hitDone=false;P.sfxDone=false;for(let i=0;i<60/dt;i++){P.hurtGrace=1;P.hp=P.maxHp;__pump(1);}is(P.z>g+.2,'the draw went through the shut gate to '+(P.z-g).toFixed(1));B.scene.remove(h.rig.root);B.enemies.splice(B.enemies.indexOf(h),1);}
@@ -448,6 +450,26 @@ async function checkMended(){
   verdict('mended',[...new Set(bad.map(m=>m.slice(0,190)))],n+' things the audit of December found, and none of them back');
 }
 
+async function checkMended2(){
+  const bad=[];let n=0;const at=async(q,f,opt)=>{const p=await open(q,opt);const r=await p.pg.evaluate(f);bad.push(...r,...await p.all());n++;await p.ctx.close();};
+  // the thrown blade on a guard at a third of his life; the broken share: at the blow of a full charge, and at nothing else
+  await at('mode=path&'+F,()=>{const B=BP,P=B.player,bad=[],is=(c,m)=>{if(!c)bad.push(m);};__clear();const foe=(z,mini)=>{__clear();const h=B.spawnFoe('hollow',20,z);h.maxHp=h.hp=1000;h.state='chase';if(mini)h.mini=true;return h;};
+    B.LOADOUT.weapon='katana';B.LOADOUT.katanaCharge='throw';P.rebuild();{const h=foe(14,true);h.hp=330;P.x=20;P.z=20;P.facing=Math.PI;P.state='free';P.br=100;B.throwKatana(P,h,true);let hit=false;for(let i=0;i<60;i++){P.hp=P.maxHp;P.hurtGrace=1;h.x=20;h.z=14;h.state='chase';h.t=0;__pump(1);if(h.hp<330){hit=true;break;}}is(hit&&h.hp>200,'the thrown blade left a guard at '+h.hp+' of 330');if(P.katThrown){if(P.katThrown.mesh.parent)P.katThrown.mesh.parent.remove(P.katThrown.mesh);P.katThrown=null;P.rig.weapon.visible=true;}}
+    B.LOADOUT.weapon='sword';B.LOADOUT.charge='double';P.rebuild();B.RL.on.share=true;B.RL.n=1;
+    const run=(hold,hurt)=>{const h=foe(15.2);h.maxHp=h.hp=1e5;P.x=20;P.z=20;P.facing=Math.PI;P.state='free';P.br=100;for(let i=0;i<170;i++){P.hp=P.maxHp;P.hurtGrace=hurt&&i===hurt?0:1;h.x=20;h.z=15.2;h.state='chase';h.t=0;h.vx=h.vz=0;h.poise=0;if(P.state==='free'||P.state==='charge'){P.x=20;P.z=20;P.facing=Math.PI;}if(i===1)__key('KeyL');if(i===hold)__key('KeyL',1);if(hurt&&i===hurt){P.state='hurt';P.t=0;P.hitDone=true;}if(hurt&&i===hurt+30)__tap('KeyJ');__pump(1);}__key('KeyL',1);return 1e5-h.hp;};
+    is(run(50)>0,'a full charge does not open the ground');is(run(12)===0,'a charge let go early opens it');is(run(70,45)===0,'a charge he was struck out of opens it at the next cut');delete B.RL.on.share;B.RL.n=0;
+    B.PATH.from=0;const a=B.altarMend({k:6});B.PATH.from=30;const b=B.altarMend({k:6});B.PATH.from=0;is(b===a+100,'bread at the shore\'s seventh hex is '+b+', at the road\'s '+a);return bad;});
+  // no trunk in the road and nobody raised in a river, over three seeds' first dozen hexes
+  const walk=()=>{const B=BP,P=B.player,PA=B.PATH,bad=[],born=new Set(B.enemies);let riv=0,woods=0;for(let i=0;i<1500&&PA.far<13;i++){P.hp=P.maxHp;P.hurtGrace=1;P.state='free';P.x=0;P.z-=.8;__pump(1);for(const e of B.enemies)if(!born.has(e)){born.add(e);if(e.kind==='bride'||e.crow||e.flies||e.y>4)continue;for(const k in PA.tiles){const t=PA.tiles[k];for(const f of t.terrain||[])if(f.t==='river'&&f.deck){riv=1;if(Math.abs(e.z-f.zr)<Math.abs(f.deck.za-f.zr)+.3&&Math.abs(e.z-f.zr)<f.w)bad.push(e.kind+' was raised in the river at '+k);}}}
+      for(const k in PA.tiles){const t=PA.tiles[k];if(t.seenT||t.step<3||t.rav)continue;t.seenT=1;woods+=t.kind==='wood';const q=PA.tiles[+k-1];for(const o of t.obs||[])if(o.tree&&Math.abs(o.x)<1.9)bad.push('a tree stands in the road at '+k+' ('+t.kind+' after '+(q&&q.kind)+') x '+o.x.toFixed(1));}}
+    window.__saw=[riv,woods];return [...new Set(bad)];};
+  await Promise.all([3,7,21].map(s=>at('mode=path&time=noon&wx=clear&seed='+s,walk,{blind:true})));
+  // the pad reaches the update, and what stands after the first button in the codex
+  const pad=()=>{const b=()=>({pressed:false,value:0});window.__pad={connected:true,index:0,id:'DualSense',mapping:'standard',axes:[0,0,0,0],buttons:Array.from({length:18},b)};navigator.getGamepads=()=>[window.__pad];window.__pb=i=>{window.__pad.buttons[i]={pressed:true,value:1};__pump(3);window.__pad.buttons[i]={pressed:false,value:0};__pump(3);};};
+  await at(F,()=>{let hit=0;document.getElementById('verBtn').addEventListener('pointerdown',()=>hit++);__pb(12);__pb(2);return hit?[]:['square on the title does not look for an update'];},{stay:true,init:pad});
+  await at('mode=codex',()=>{const bad=[],tab=[...document.querySelectorAll('#cxTabs div')].find(d=>d.textContent==='arms');tab.dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));__pump(4);const acts=[...document.getElementById('cxActs').children].map(d=>d.textContent);[2,3,7].slice(0,acts.length-1).forEach((b,j)=>{let hit=0;const d=document.getElementById('cxActs').children[j+1];d.addEventListener('pointerdown',()=>hit++);__pb(b);if(!hit)bad.push('the pad cannot reach "'+acts[j+1]+'" in the codex');});if(acts.length<3)bad.push('the arms have '+acts);return bad;},{init:pad});
+  verdict('mended2',[...new Set(bad)],n+' more of them: the thrown blade, the share, the altar, trees, the river, the pad');
+}
 /* ---- what a phone is told, and what a thumb can reach (the same audit) ---- */
 async function checkPhone(){
   const bad=[];let n=0;const at=async(q,w,h,f,opt)=>{const p=await open(q,opt);await p.pg.setViewportSize({width:w,height:h});await p.pg.evaluate(()=>__pump(4));const r=await p.pg.evaluate(f);bad.push(...r.map(m=>w+'x'+h+' '+m),...await p.all());n++;await p.ctx.close();};
@@ -752,7 +774,7 @@ async function checkSky(){
 
 (async()=>{
   if(!fs.existsSync(FILE)){console.error('no such file '+FILE);process.exit(2);}
-  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,greed:checkGreed,burial:checkBurial,plough:checkPlough,anchor:checkAnchor,drove:checkDrove,ebb:checkEbb,mended:checkMended,phone:checkPhone,death:checkDeath,pad:checkPad,save:checkSave,warden:checkWarden,mire:checkMire,sky:checkSky};
+  console.log('playing '+FILE);const t0=Date.now(),D={combat:checkCombat,greed:checkGreed,burial:checkBurial,plough:checkPlough,anchor:checkAnchor,drove:checkDrove,ebb:checkEbb,mended:checkMended,mended2:checkMended2,phone:checkPhone,death:checkDeath,pad:checkPad,save:checkSave,warden:checkWarden,mire:checkMire,sky:checkSky};
   for(const w of RUN){const t=Date.now();console.log('\n['+w+']');
     try{await D[w]();}catch(e){fail(w,'harness: '+String(e&&e.message||e).split('\n').slice(0,2).join(' '));}
     console.log('  ('+((Date.now()-t)/1000).toFixed(0)+'s)');}

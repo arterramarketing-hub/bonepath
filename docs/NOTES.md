@@ -4258,8 +4258,9 @@ Measured first, twenty seconds of trigger into a hollow that cannot die: M4 99 a
 ## The audit of 27 December, and what it found (28 December 2026)
 
 Four readers and a set of bots went over the whole game; thirty-four faults
-were mended together. `play.js mended` and `play.js phone` hold a test for
-each, so read those for the exact case. The ones with a lesson in them:
+were mended together. `play.js mended`, `mended2` and `phone` hold the tests
+(the first two were run against the old build too, and fail there), so read
+those for the exact case. The ones with a lesson in them:
 
 - **A burn passes no `takeHit`.** It takes `e.hp` down by itself. The
   Ploughman's half was tested as "was above, is below" inside `takeHit`, so
@@ -4288,6 +4289,12 @@ each, so read those for the exact case. The ones with a lesson in them:
   the TURN of the weather: at its end the grass sheet has the snow in it and
   the uniform goes back to nought, and the beach went bare in a frame. It
   has its own (`uEbbSnow`).
+- **The coffin had places it never touched**, and only the last was found by
+  re-running the audit's own script: exactly level with the grave on its far
+  side, `Math.sign(0)` gave it no end to go round by and it stood there. A
+  man across the grave was charged at for ever, always into the hole
+  (`shyRam`), and one against the wall stood past where a charge stops. (The
+  audit's "corners" were outside the oval wall: nobody can stand there.)
 - **Three helms.** One key was read by the path, the shore and the ravines.
 
 **What the weapons do**, measured on a body that cannot die, twenty-four
