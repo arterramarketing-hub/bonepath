@@ -472,7 +472,7 @@ async function checkMended2(){
 }
 /* ---- what a phone is told, and what a thumb can reach (the same audit) ---- */
 async function checkPhone(){
-  const bad=[];let n=0;const at=async(q,w,h,f,opt)=>{const p=await open(q,opt);await p.pg.setViewportSize({width:w,height:h});await p.pg.evaluate(()=>__pump(4));const r=await p.pg.evaluate(f);bad.push(...r.map(m=>w+'x'+h+' '+m),...await p.all());n++;await p.ctx.close();};
+  const bad=[];let n=0;const at=async(q,w,h,f,opt)=>{const p=await open(q,Object.assign({vw:w,vh:h},opt));await p.pg.evaluate(()=>__pump(4));   /* (the size from the start: the first tap asks for the full screen, and a full window will not be resized) */const r=await p.pg.evaluate(f);bad.push(...r.map(m=>w+'x'+h+' '+m),...await p.all());n++;await p.ctx.close();};
   // everything pressed is a thumb wide: a touch 20 px from its middle, to a side and up, still finds it
   const reach=()=>{const bad=[];window.__reach=(sel,min)=>{for(const el of document.querySelectorAll(sel)){const r=el.getBoundingClientRect();if(!r.width||el.offsetParent===null)continue;const cx=r.left+r.width/2,cy=r.top+r.height/2;const box=el.closest('.cols');if(box){const q=box.getBoundingClientRect();if(cy-min<q.top||cy+min>q.bottom)continue;}
       for(const[dx,dy]of[[min,0],[-min,0],[0,min],[0,-min]]){const x=cx+dx,y=cy+dy;if(x<1||y<1||x>innerWidth-1||y>innerHeight-1)continue;const h=document.elementFromPoint(x,y);if(!(h&&(h===el||el.contains(h)))){bad.push('"'+(el.textContent||el.id).trim().slice(0,16)+(el.dataset.k?' '+el.dataset.k:'')+'" cannot be pressed '+min+' px from its middle ('+dx+','+dy+'): '+(h&&(h.id||h.className)));break;}}}};return bad;};
