@@ -210,7 +210,8 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 - `armoured()` holds a blow past the flare against poise under three. A charge that should break a guard or a blow has poise 3.
 - The flare is `EYE_CUE`; every roll's `IF1` must outlast it plus the strike (.42 s). Change one, change both.
 - `flick` keeps a dodge asked for too early. `play.js greed` tests all of it, and plays a masher: a brute must cost him.
-- What waits after a death is laid by `layHelm`; the path's is `bp_helm`, read only through `helmRead`.
+- What waits after a death is laid by `layHelm`; each route's has its own key (`helmKey`), read only through `helmRead`.
+- A blow that does not go through `meleeHit` asks `tire(d)` and `tireP(p)` for its harm and its weight, and `crookK(kb)` for its throw.
 
 ### The hands on a sword
 - **The strong hand is under the cross, the other at the pommel** (`REGRIP`, `gripLo`..`gripHi`). Never swap them;
@@ -403,7 +404,8 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
   `kind` maps in `cxKeyOf`; one with its own entrance goes in `MEET_SCENE`.
 - `DEF.might` is applied inside every `takeHit`.
 - Siege-walkers need `zombieMove`'s tree detour. `reaperFinish` spends
-  kills, not the Warden. `fellTree` pivots at the foot.
+  kills, not what `markBlunt(e)` names (the Warden, a guard, `MARK_KEEP`: a new boss's `kind` goes in it).
+- **A boss with a second half has `gate()`**, asked by `takeHit` AND by the burn (`e.hp` falls there with no `takeHit`): never write the half into `takeHit` alone. `fellTree` pivots at the foot.
 - NaN spheres: the guard is in `tip()` and `boltLine`/`boltArc`.
 - **A shield is decided BEFORE the blow** (`shieldBlocks` from `meleeHit`,
   `gunHit`, `arrowStrike`); area attacks pass it; `gunHit`'s early return
@@ -476,9 +478,11 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 ### Interface
 - Records are localStorage under `bp_`, and `LOADOUT_KEY` (`saveOut` copies
   both). A run left early is kept by `runKeep()`: every way out calls it.
-- **`sw.js` is NETWORK FIRST, never cache first**, and keeps ONE page
+- **`sw.js` is NETWORK FIRST, never cache first** (the kept page only after `WAIT`, five seconds, of a weak signal), and keeps ONE page
   (`HOME`) for every address; only over http(s); lets
   `?check` through; fetches the page `no-cache`. Never under `file://`.
+- **A new pressable thing is 44 px to a thumb** (a clear `::after` edge; `play.js phone` measures it) and nothing new lies over the pilgrim. Shake and flash go through `calmK(k)`. A pause row for one way only carries `data-in`.
+- While a save is loading (`saveLoading`) nothing is written: a new saver asks it. A win once written is never unwritten (`pathKeep`).
 - `#toast` z-index 12. Panels tab with `panelTab`; `setPaused` refuses
   while the shop is open. Thin sliders get a 22px hit box and stopped events.
 - **The title is a menu** (`MENU`, `menuInit`, `menuGo`): three ways and
@@ -510,7 +514,7 @@ checked at build or load. Proof: `docs/three-r187/README.md`.
 cd tools/check && npm install     # once
 node run.js                       # everything, ~8 minutes
 node run.js parse boot            # the quick pass, ~1 minute
-node play.js                      # the game PLAYED: blows, greed, the Long Burial, the Ploughman, the Anchoress, the Drover, the Ebb, walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
+node play.js                      # the game PLAYED: blows, greed, the Long Burial, the Ploughman, the Anchoress, the Drover, the Ebb, what the audits found (`mended`, `phone`), walls, the Warden, deaths, the pad, saves, the Mire, ~4 minutes
 ```
 
 `parse` (scripts compile; the three line carries every name), `pilgrim` (altar,

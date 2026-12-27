@@ -548,10 +548,20 @@ screen, begin the same way again at once.
 
 No flask. No stamina. Only nerve.
 
-The first lessons are at the lower right, three lines at a time, in the
-words of whatever is in your hands: thumbs, keys or a controller. Each line
-goes once you have done the thing, the next takes its place, and what is
-learned is not told again.
+The first lessons are at the upper left, two or three lines at a time, in
+the words of whatever is in your hands: thumbs, keys or a controller. Each
+line goes once you have done the thing, the next takes its place, and what
+is learned is not told again. They tell of breath and of the parry too, and
+have lines of their own behind the eyes. The first altar is pointed out
+as you pass it, and a relic somebody leaves you says what it does; what you
+carry, and what each thing does, is at the top of *this run* on the pause
+screen.
+
+**Everything you press is a thumb wide** (about 44 pixels), whatever it is
+drawn as. **Settings**, on the pause screen, has the sound (effects, and
+music and ambience, each on a slider) and **calm**: a fifth of the shaking
+and a third of the flash, on by itself where the device asks for less
+motion.
 
 ## A controller
 
@@ -2219,8 +2229,9 @@ twenty draws.
   from the bottom to the top (or down, when the land is already high). A
   low parapet runs either side and has come down in places, its blocks
   lying on the slope below; posts stand in pairs at every third landing,
-  some with an urn, one now and then knocked flat. Step through a gap and
-  you are out on the hillside.
+  some with an urn, one now and then knocked flat. Every ninth stone of it
+  is open on both sides: the way on and off. It is waist high, and a blow
+  goes over it, yours and theirs.
 Never two special hexes running, never inside a ravine or next to one,
 and never on the ravine-only path.
 
@@ -2801,7 +2812,10 @@ through a reload. One breath is:
 | Kar98k | 6 | 37 | 39 |
 | rocket | 3 | 47 | 40 |
 
-(The katana does 47 to 59, the greatsword 22 to 30.) With none left a gun
+(Tapping, the katana does 47, the slab 59, the greatsword and the bat 32; a
+full charge let go at once does as much as tapping or a little more.) With
+no breath nothing strikes as hard: not an arrow, a bubble, a charge or the
+iaido draw, any more than a cut. With none left a gun
 still fires: slower, wide even on the sights, not half as hard, and it stops
 nothing. The last roll is kept back from the trigger too. Fire in bursts:
 that beats holding it down, or matches it, with all but the Kar98k.
@@ -2810,7 +2824,8 @@ that beats holding it down, or matches it, with all but the Kar98k.
 
 - **On the path** the run still ends, and your **helm waits** at the hex where
   you fell, in your next run by the same route, with half your marrow and one
-  of your relics in it. Die short of it and it is gone.
+  of your relics in it. Die short of it and it is gone. The path, the shore
+  and the ravines each keep a helm of their own.
 - **In the field** each death takes a **heart** from the row, and it lies in
   the helm with your marrow. Reach it and both are yours again. Never below
   five.
@@ -2978,8 +2993,9 @@ imbued, and fire or frost already burning on the steel keeps burning
 underneath it — the only mark on the weapon is a pale cold rim, and only
 when nothing else has claimed the light. A parried blade is nowhere near a
 body, so a parry takes nothing with it. And the **Warden is too heavy to
-simply take**: the mark leans on it — near three times the damage — and no
-more.
+simply take**, and so is whatever keeps a nave or a place of its own (the
+Long Burial, the Ploughman, the Anchoress, the Drover): the mark leans on
+them — near three times the damage — and no more.
 
 In the last three seconds the skull begins to gutter, the way an imbued
 blade does. Death lets it go, with everything else.
@@ -3397,7 +3413,8 @@ The game keeps one record in this browser, across every run and mode.
 Everything the game remembers — the records, the lore, the loadout, the
 settings — is stored on the device itself. Once the page has loaded, it
 is kept by the phone (`sw.js`) and **plays with no signal**; with one, it
-always fetches the latest version first. When a run begins the game asks
+always fetches the latest version first. On a weak signal it waits five
+seconds and then opens the copy it has. When a run begins the game asks
 the browser to keep its storage for good.
 - **On an iPhone, add it to the Home Screen** (share, then *Add to Home
   Screen*). Safari clears a site's records after a week unused; the Home

@@ -4255,6 +4255,61 @@ Measured first, twenty seconds of trigger into a hollow that cannot die: M4 99 a
 - The SPAS and the Kar98k were never the trouble and barely moved. (The Kar98k is the one gun still better held: 39 to 30.)
 - `gunHit` reads `player.slack`, set by the round itself; the cone and the heaving sights ask `winded()`.
 
+## The audit of 27 December, and what it found (28 December 2026)
+
+Four readers and a set of bots went over the whole game; thirty-four faults
+were mended together. `play.js mended` and `play.js phone` hold a test for
+each, so read those for the exact case. The ones with a lesson in them:
+
+- **A burn passes no `takeHit`.** It takes `e.hp` down by itself. The
+  Ploughman's half was tested as "was above, is below" inside `takeHit`, so
+  a burn that carried him over the line left him under it for good, and
+  every blow after put him back to half: he could not be killed. The gate is
+  now a method (`gate()`), asked by both, and it looks at where the life IS,
+  not at what crossed.
+- **The mark came before the bosses did.** `reaperFinish` spared `e.boss`,
+  which is the Warden alone; the four with a place of their own went from
+  full life in one cut, their second halves never seen. `markBlunt`.
+- **The chain between the Drover and his line is a body** (so a blade can
+  find it) and had no `die`, so fire on it threw every frame.
+- **`e.hp-=` anywhere skips the relics.** The backstab did it. `heroDmg`.
+- **`pagehide` saves.** Loading a save reloads the page, and leaving wrote
+  the run that was on over the save just loaded. `saveLoading`.
+- **A record was "better" by marrow alone at the same hex**, so a man who won
+  at the thirtieth and walked off with more marrow lost the win.
+- **The iaido draw went through a shut portcullis**: one step a frame, up to
+  a metre long. It goes in pieces of .3 with a `pushOut` each, as the thrust
+  did already, and ends where it is stopped.
+- **The stairs' parapets were stone**, and stone stops a blow and a throw
+  (`stoneBars`, `bladeMeetsStone`): fifty metres of it, and a thing on the
+  hill beside you could neither reach nor be reached. They are waist high
+  now to a blow, and open at every ninth stone.
+- **The snow on the sand** was the ground's own cover (`uGB`), which is only
+  the TURN of the weather: at its end the grass sheet has the snow in it and
+  the uniform goes back to nought, and the beach went bare in a frame. It
+  has its own (`uEbbSnow`).
+- **Three helms.** One key was read by the path, the shore and the ravines.
+
+**What the weapons do**, measured on a body that cannot die, twenty-four
+seconds each, the charge let go the moment it is full (harm a second):
+
+| | tap | charges |
+|---|---|---|
+| greatsword | 32 | double slash 31, spin 36, wave 37, thrust 52, quake 22, Thor 24 |
+| slab | 59 | thrust 121, quake 36 |
+| katana | 47 | thrust 38, draw 33, storm 55 |
+| bat | 32 | |
+
+The katana had done 63: its cut went from 30 to 22. That costs no more cuts
+on the host (it still cleaves a hollow at the second and a brute at the
+third, because it cleaves at HALF a life); only a boss is longer about it.
+The first measure of the charges had been wrong by holding each a second and
+a half; held `.6` and let go they are mostly worth it.
+
+**A weak signal** was tried with a server that answers after twenty seconds:
+the kept page came up at five. `respondWith` races the network with the
+clock, and the answer that comes late is still kept.
+
 ## The Long Burial (24 December 2026)
 
 The first boss designed for this game and nothing else. Four were drawn up (the Ploughman, the Anchoress and the Drover wait); this one first because it has no
